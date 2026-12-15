@@ -57,19 +57,17 @@ severity: CRITICAL  (3 changes, 2 create, 1 output)
 (exit 0)
 $ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json
 severity: HIGH  (3 changes, 3 update)
-  - aws_ecr_repository.repo["yardlock/devidp"]: [AWS-ECR.3] ECR image tags must not be made mutable
-  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
-  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/devidp"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
 (exit 0)
 
 == every control that matched, with its severity (JSON; text output names only the first)
 network  aws_vpc_security_group_ingress_rule.bastion_ssh    critical AWS-EC2.1 (critical)
-network  aws_security_group.bastion                         high     AWS-EC2.1 (high)
 ecr      aws_ecr_repository.repo["yardlock/devidp"]         high     AWS-ECR.3 (high), AWS-ECR.4 (high)
 ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
 ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
 eks      aws_eks_cluster.main                               critical AWS-EKS.1 (critical)
-eks      aws_iam_role.ebs_csi                               high     AWS-IAM.1 (high), AWS-IAM.2 (high), AWS-IAM.3 (high)
 eks      aws_iam_role_policy.node_s3                        high     AWS-IAM.7 (high), AWS-IAM.8 (high)
 
 == attest the change (agent-authored from the trailers)

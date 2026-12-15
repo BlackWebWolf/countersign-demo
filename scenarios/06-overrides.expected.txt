@@ -41,8 +41,8 @@ ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (
 ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
 $ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides policy/overrides.json
 severity: HIGH  (3 changes, 3 update)
-  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
-  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
   note: override AWS-ECR.3 disabled (devidp is a test-only identity provider image, re-tagged by its nightly build), until 2027-03-31: 1 resource(s): aws_ecr_repository.repo["yardlock/devidp"]
   note: override AWS-ECR.4 lowered to medium (registry-level enhanced scanning (Amazon Inspector) replaces scan on push), until 2027-06-30: 3 resource(s): aws_ecr_repository.repo["yardlock/devidp"], aws_ecr_repository.repo["yardlock/gateway"], aws_ecr_repository.repo["yardlock/scanner"]
   note: override of AWS-ECR.3 expired on 2026-06-30: not applied
@@ -93,8 +93,8 @@ attested ecr.json: high severity, agent-authored -> attestation.json
 ]
 $ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides policy/overrides.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice -approved-by bob
 severity: HIGH  (3 changes, 3 update)
-  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
-  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3, AWS-ECR.4] ECR image tags must not be made mutable
 author:   agent
 opened by: alice
 approved: bob

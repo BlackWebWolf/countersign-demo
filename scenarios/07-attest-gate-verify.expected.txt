@@ -28,7 +28,7 @@ predicateType: https://github.com/blackwebwolf/infra-countersign/blob/main/docs/
   subject: network sha256:<digest>
   subject: ecr.tfplan sha256:<digest>
   subject: network.tfplan sha256:<digest>
-author: agent | severity: critical | tool: infra-countersign main-563439b
+author: agent | severity: critical | tool: infra-countersign k8s-input-4d85282
 
 == gate with the verify key
 $ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json -plan network=network.json
@@ -75,7 +75,7 @@ $ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation
 infra-countersign: attestation attestation.json also covers plan network, which was not given to the gate
 (exit 2)
 $ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json -plan network=network.json -plan ecr2=ecr-replanned.json
-infra-countersign: attestation attestation.json was made for a different plan than ecr-replanned.json (digest mismatch)
+infra-countersign: plan ecr-replanned.json is not in the attestation attestation.json
 (exit 2)
 
 OK: signed attestation binds the plans; gate and verify refuse edits, wrong keys, re-plans and partial sets

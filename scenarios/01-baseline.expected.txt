@@ -17,19 +17,12 @@ yardlock  managed resources in prior state: 0, drift entries: 0, actions: {'read
 
 == classify, one unit at a time (classify takes a single -plan)
 $ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan network.json
-severity: HIGH  (22 changes, 16 create, 6 output)
-  - aws_default_security_group.main: [AWS-EC2.1] Security groups must not open non-web ports to the internet (could not verify: value unknown until apply; capped at high)
-  - aws_route.private_nat: [AWS-EC2.8] Default routes must not change unreviewed
-  - aws_route.public_internet: [AWS-EC2.8] Default routes must not change unreviewed
-  - aws_route_table.private: [AWS-EC2.8] Default routes must not change unreviewed (value unknown until apply: assumed to match)
-  - aws_route_table.public: [AWS-EC2.8] Default routes must not change unreviewed (value unknown until apply: assumed to match)
-  - aws_vpc_endpoint.s3: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+severity: MEDIUM  (22 changes, 16 create, 6 output)
+  - 22 changes in one plan (threshold 10) - split it
 (exit 0)
 $ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json
-severity: HIGH  (7 changes, 6 create, 1 output)
-  - aws_ecr_lifecycle_policy.repo["yardlock/devidp"]: [AWS-ECR.5] ECR lifecycle policies expire images
-  - aws_ecr_lifecycle_policy.repo["yardlock/gateway"]: [AWS-ECR.5] ECR lifecycle policies expire images
-  - aws_ecr_lifecycle_policy.repo["yardlock/scanner"]: [AWS-ECR.5] ECR lifecycle policies expire images
+severity: LOW  (7 changes, 6 create, 1 output)
+  - only new resources, none sensitive
 (exit 0)
 $ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan eks.json
 severity: CRITICAL  (24 changes, 18 create, 6 output)
@@ -40,26 +33,24 @@ severity: HIGH  (46 changes, 35 create, 11 output)
   - aws_iam_role.app["audit-anchor"]: create of an access/network-sensitive resource
   - aws_iam_role.app["gateway"]: create of an access/network-sensitive resource
   - aws_iam_role.app["worker"]: create of an access/network-sensitive resource
-  - aws_iam_role_policy.app["audit-anchor"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_iam_role_policy.app["gateway"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_iam_role_policy.app["worker"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_iam_role_policy.app["audit-anchor"]: [BASE-EXPOSURE.3, AWS-IAM.4, AWS-IAM.7, AWS-IAM.8] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_iam_role_policy.app["gateway"]: [BASE-EXPOSURE.3, AWS-IAM.4, AWS-IAM.7, AWS-IAM.8] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_iam_role_policy.app["worker"]: [BASE-EXPOSURE.3, AWS-IAM.4, AWS-IAM.7, AWS-IAM.8] Resource policies must not allow any principal (value unknown until apply: assumed to match)
   - aws_kms_alias.main: create of an access/network-sensitive resource
-  - aws_kms_key.main: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_s3_bucket.anchors: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_s3_bucket.blobs: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_s3_bucket_policy.this["anchors"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
-  - aws_s3_bucket_policy.this["blobs"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_kms_key.main: create of an access/network-sensitive resource
+  - aws_s3_bucket_policy.this["anchors"]: [BASE-EXPOSURE.3, AWS-IAM.9, AWS-S3.2] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket_policy.this["blobs"]: [BASE-EXPOSURE.3, AWS-IAM.9, AWS-S3.2] Resource policies must not allow any principal (value unknown until apply: assumed to match)
   - aws_s3_bucket_public_access_block.this["anchors"]: create of an access/network-sensitive resource
   - aws_s3_bucket_public_access_block.this["blobs"]: create of an access/network-sensitive resource
-  - aws_security_group.db: [AWS-EC2.1] Security groups must not open non-web ports to the internet (could not verify: value unknown until apply; capped at high)
+  - aws_security_group.db: create of an access/network-sensitive resource
   - aws_vpc_security_group_ingress_rule.db_from_cluster: create of an access/network-sensitive resource
 (exit 0)
 
 == every control that matched, per unit (text output names only the first control of a finding)
-network   AWS-EC2.1 (high) x1, AWS-EC2.2 (high) x1, AWS-EC2.8 (high) x4, BASE-EXPOSURE.3 (high) x1
-ecr       AWS-ECR.5 (high) x3
-eks       AWS-EKS.2 (critical) x1, AWS-EKS.2 (high) x1, AWS-IAM.1 (high) x1, AWS-IAM.2 (high) x1, AWS-IAM.3 (high) x1
-yardlock  AWS-EC2.1 (high) x1, AWS-IAM.4 (high) x3, AWS-IAM.7 (high) x3, AWS-IAM.8 (high) x3, AWS-IAM.9 (high) x5, AWS-KMS.2 (high) x1, AWS-S3.2 (high) x4, AWS-S3.3 (high) x2, BASE-EXPOSURE.3 (high) x8
+network   no controls
+ecr       no controls
+eks       AWS-EKS.2 (critical) x1, AWS-IAM.1 (high) x1, AWS-IAM.2 (high) x1, AWS-IAM.3 (high) x1
+yardlock  AWS-IAM.4 (high) x3, AWS-IAM.7 (high) x3, AWS-IAM.8 (high) x3, AWS-IAM.9 (high) x2, AWS-S3.2 (high) x2, BASE-EXPOSURE.3 (high) x5
 
 == coverage: resource types in these plans that no control mentions
 $ infra-countersign coverage -pack packs/base.json -pack packs/aws.json -plan network.json

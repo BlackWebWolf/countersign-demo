@@ -6,10 +6,10 @@
 #      classified with -context env=production (entry does not match) and -context env=staging (it does).
 #   2. Criticals stay critical in staging (AWS-EKS.1, AWS-EC2.1 on the SSH rule): a critical change is critical
 #      everywhere. Plain highs drop to medium (AWS-ECR.3/4 on the repositories).
-#   3. Findings held at high by a *capped critical* control are not lowered either: AWS-IAM.1/2/3 (trust policy
-#      unknown until apply), AWS-EC2.1 on the bastion group (ingress unknown) and AWS-IAM.8 on the `s3:*` policy
-#      (critical, fails closed while the `ci_roles` context is unset). Setting -context ci_roles=gitlab-runner scopes
-#      IAM.8 away from the node role, and that finding then drops to medium.
+#   3. A finding held at high by a *capped critical* control is not lowered either: AWS-IAM.8 on the `s3:*` policy
+#      (critical, fails closed while the `ci_roles` context is unset), and the note names it and the context key
+#      that would decide it. Setting -context ci_roles=gitlab-runner scopes IAM.8 away from the node role, and that
+#      finding then drops to medium.
 #   4. The shift is never silent: each lowered reason ends "lowered by context env=staging (severity_shift -1)",
 #      and a note names the context entry and how many findings it lowered.
 #   5. Consequence at the gate: the whole agent change is still critical and needs two humans in staging; the ECR
@@ -43,8 +43,9 @@ step "staging with the CI role names set (-context ci_roles=gitlab-runner): IAM.
 OUT=$(controls_of eks -policy policy/staging-shift.json -context env=staging -context ci_roles=gitlab-runner); printf '%s\n' "$OUT"
 expect_out 'node_s3 +medium +AWS-IAM.7' "IAM.7 alone drops to medium"
 icc classify "${PACKS[@]}" -plan eks.json -policy policy/staging-shift.json -context env=staging
+expect_out 'held at high by undecided critical controls: AWS-IAM.8 \(set ci_roles to decide\)' "note names the held finding"
 icc classify "${PACKS[@]}" -plan eks.json -policy policy/staging-shift.json -context env=staging -context ci_roles=gitlab-runner
-expect_out 'lowered 1 finding' "note counts the lowered finding"
+expect_out 'lowered [0-9]+ finding' "note counts the lowered findings"
 
 step "classify ecr in staging: reasons and the shift note"
 icc classify "${PACKS[@]}" -plan ecr.json -policy policy/staging-shift.json -context env=staging

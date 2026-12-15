@@ -63,7 +63,7 @@ policy.packs                             [2 items]
 attestation.name                         attestation.json
 attestation.digest.sha256                <digest>
 createdAt                                <time>
-tool                                     infra-countersign main-563439b
+tool                                     infra-countersign k8s-input-4d85282
 
 == report-only with two approvals: would allow
 $ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob,carol -report-only
