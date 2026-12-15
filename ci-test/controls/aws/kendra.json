@@ -1,0 +1,15 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_kendra_data_source",
+        "aws_kendra_experience",
+        "aws_kendra_faq",
+        "aws_kendra_index",
+        "aws_kendra_query_suggestions_block_list",
+        "aws_kendra_thesaurus"
+      ],
+      "reason": "Kendra indexes are search indexes rebuilt from data sources; document-level access follows the source ACLs, and deletes are already high via built-ins."
+    }
+  ]
+}

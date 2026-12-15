@@ -1,0 +1,132 @@
+[
+  {
+    "name": "AWS-MQ.1 fires: public broker",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mq_broker.a",
+          "type": "aws_mq_broker",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-MQ.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MQ.1 quiet: private broker",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mq_broker.a",
+          "type": "aws_mq_broker",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-MQ.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MQ.2 fires: audit logs off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mq_broker.a",
+          "type": "aws_mq_broker",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "engine_type": "ActiveMQ",
+              "logs": [
+                {
+                  "audit": "true",
+                  "general": true
+                }
+              ]
+            },
+            "after": {
+              "engine_type": "ActiveMQ",
+              "logs": [
+                {
+                  "audit": "false",
+                  "general": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-MQ.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MQ.2 quiet: general logs on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mq_broker.a",
+          "type": "aws_mq_broker",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "engine_type": "ActiveMQ",
+              "logs": [
+                {
+                  "audit": "true",
+                  "general": false
+                }
+              ]
+            },
+            "after": {
+              "engine_type": "ActiveMQ",
+              "logs": [
+                {
+                  "audit": "true",
+                  "general": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-MQ.2"
+      ]
+    }
+  }
+]

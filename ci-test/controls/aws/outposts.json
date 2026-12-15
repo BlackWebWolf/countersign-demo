@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_outposts_capacity_task"
+      ],
+      "reason": "Outposts capacity tasks only rebalance instance slots on an Outpost."
+    }
+  ]
+}

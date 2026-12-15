@@ -1,0 +1,56 @@
+[
+  {
+    "name": "ASG max lowered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_autoscaling_group.this",
+          "type": "aws_autoscaling_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "g", "max_size": 10, "min_size": 2},
+            "after": {"name": "g", "max_size": 4, "min_size": 2}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-AUTOSCALING.1"]}
+  },
+  {
+    "name": "ECS target max lowered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_appautoscaling_target.this",
+          "type": "aws_appautoscaling_target",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"max_capacity": 20, "min_capacity": 2},
+            "after": {"max_capacity": 5, "min_capacity": 2}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-AUTOSCALING.1"]}
+  },
+  {
+    "name": "ASG max raised",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_autoscaling_group.this",
+          "type": "aws_autoscaling_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "g", "max_size": 4},
+            "after": {"name": "g", "max_size": 10}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-AUTOSCALING.1"]}
+  }
+]

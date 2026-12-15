@@ -1,0 +1,1396 @@
+{
+  "controls": [
+    {
+      "id": "AWS-EC2.1",
+      "title": "Security groups must not open non-web ports to the internet",
+      "severity": "critical",
+      "description": "Ingress from 0.0.0.0/0 or ::/0 to anything other than TCP 80 or 443 exposes administration, database and internal service ports to the whole internet.",
+      "remediation": "Allow the specific source ranges or security groups that need access; reach instances through SSM Session Manager or a VPN instead of open SSH or RDP.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.13",
+          "EC2.14",
+          "EC2.18",
+          "EC2.19"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_ingress_rule"
+      ],
+      "match": {
+        "types": [
+          "aws_security_group",
+          "aws_default_security_group",
+          "aws_security_group_rule",
+          "aws_vpc_security_group_ingress_rule"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "ingress",
+                    "op": "changed"
+                  },
+                  {
+                    "path": "ingress",
+                    "unknown": "ignore",
+                    "element": [
+                      {
+                        "any_of": [
+                          {
+                            "path": "cidr_blocks",
+                            "op": "contains",
+                            "value": "0.0.0.0/0"
+                          },
+                          {
+                            "path": "ipv6_cidr_blocks",
+                            "op": "contains",
+                            "value": "::/0"
+                          }
+                        ]
+                      },
+                      {
+                        "not": {
+                          "all_of": [
+                            {
+                              "path": "protocol",
+                              "op": "in",
+                              "value": [
+                                "tcp",
+                                "6"
+                              ]
+                            },
+                            {
+                              "any_of": [
+                                {
+                                  "all_of": [
+                                    {
+                                      "path": "from_port",
+                                      "op": "eq",
+                                      "value": 80
+                                    },
+                                    {
+                                      "path": "to_port",
+                                      "op": "eq",
+                                      "value": 80
+                                    }
+                                  ]
+                                },
+                                {
+                                  "all_of": [
+                                    {
+                                      "path": "from_port",
+                                      "op": "eq",
+                                      "value": 443
+                                    },
+                                    {
+                                      "path": "to_port",
+                                      "op": "eq",
+                                      "value": 443
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "path": "protocol",
+                          "op": "in",
+                          "value": [
+                            "icmp",
+                            "1",
+                            "icmpv6",
+                            "58"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "type",
+                    "op": "eq",
+                    "value": "ingress"
+                  },
+                  {
+                    "any_of": [
+                      {
+                        "path": "cidr_blocks",
+                        "op": "contains",
+                        "value": "0.0.0.0/0"
+                      },
+                      {
+                        "path": "ipv6_cidr_blocks",
+                        "op": "contains",
+                        "value": "::/0"
+                      }
+                    ]
+                  },
+                  {
+                    "not": {
+                      "all_of": [
+                        {
+                          "path": "protocol",
+                          "op": "in",
+                          "value": [
+                            "tcp",
+                            "6"
+                          ]
+                        },
+                        {
+                          "any_of": [
+                            {
+                              "all_of": [
+                                {
+                                  "path": "from_port",
+                                  "op": "eq",
+                                  "value": 80
+                                },
+                                {
+                                  "path": "to_port",
+                                  "op": "eq",
+                                  "value": 80
+                                }
+                              ]
+                            },
+                            {
+                              "all_of": [
+                                {
+                                  "path": "from_port",
+                                  "op": "eq",
+                                  "value": 443
+                                },
+                                {
+                                  "path": "to_port",
+                                  "op": "eq",
+                                  "value": 443
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "path": "protocol",
+                      "op": "in",
+                      "value": [
+                        "icmp",
+                        "1",
+                        "icmpv6",
+                        "58"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "any_of": [
+                      {
+                        "path": "cidr_ipv4",
+                        "op": "eq",
+                        "value": "0.0.0.0/0"
+                      },
+                      {
+                        "path": "cidr_ipv6",
+                        "op": "eq",
+                        "value": "::/0"
+                      }
+                    ]
+                  },
+                  {
+                    "not": {
+                      "all_of": [
+                        {
+                          "path": "ip_protocol",
+                          "op": "in",
+                          "value": [
+                            "tcp",
+                            "6"
+                          ]
+                        },
+                        {
+                          "any_of": [
+                            {
+                              "all_of": [
+                                {
+                                  "path": "from_port",
+                                  "op": "eq",
+                                  "value": 80
+                                },
+                                {
+                                  "path": "to_port",
+                                  "op": "eq",
+                                  "value": 80
+                                }
+                              ]
+                            },
+                            {
+                              "all_of": [
+                                {
+                                  "path": "from_port",
+                                  "op": "eq",
+                                  "value": 443
+                                },
+                                {
+                                  "path": "to_port",
+                                  "op": "eq",
+                                  "value": 443
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "path": "ip_protocol",
+                      "op": "in",
+                      "value": [
+                        "icmp",
+                        "1",
+                        "icmpv6",
+                        "58"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.2",
+      "title": "Default security groups must not allow traffic",
+      "severity": "high",
+      "description": "Resources launched without an explicit security group land in the VPC default group; rules added to it apply to all of them.",
+      "remediation": "Keep the default security group empty and attach purpose-built groups to every resource.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.2"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/default_security_group"
+      ],
+      "match": {
+        "types": [
+          "aws_default_security_group"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "ingress",
+                    "op": "changed"
+                  },
+                  {
+                    "path": "ingress",
+                    "unknown": "ignore",
+                    "element": [
+                      {
+                        "path": "protocol",
+                        "op": "exists"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "egress",
+                    "op": "changed"
+                  },
+                  {
+                    "path": "egress",
+                    "unknown": "ignore",
+                    "element": [
+                      {
+                        "path": "protocol",
+                        "op": "exists"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.3",
+      "title": "Network ACLs must not allow SSH or RDP from the internet",
+      "severity": "high",
+      "description": "An inbound network ACL entry allowing 0.0.0.0/0 or ::/0 to port 22 or 3389 removes the subnet-level backstop for remote administration ports.",
+      "remediation": "Deny or omit these ports in network ACLs; administer instances through SSM Session Manager or a VPN.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.21"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/network_acl_rule"
+      ],
+      "match": {
+        "types": [
+          "aws_network_acl_rule",
+          "aws_network_acl"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "not": {
+                      "path": "egress",
+                      "op": "eq",
+                      "value": true
+                    }
+                  },
+                  {
+                    "path": "rule_action",
+                    "op": "eq",
+                    "value": "allow"
+                  },
+                  {
+                    "any_of": [
+                      {
+                        "path": "cidr_block",
+                        "op": "eq",
+                        "value": "0.0.0.0/0"
+                      },
+                      {
+                        "path": "ipv6_cidr_block",
+                        "op": "eq",
+                        "value": "::/0"
+                      }
+                    ]
+                  },
+                  {
+                    "any_of": [
+                      {
+                        "path": "protocol",
+                        "op": "in",
+                        "value": [
+                          "-1",
+                          "all"
+                        ]
+                      },
+                      {
+                        "all_of": [
+                          {
+                            "path": "protocol",
+                            "op": "in",
+                            "value": [
+                              "tcp",
+                              "6"
+                            ]
+                          },
+                          {
+                            "any_of": [
+                              {
+                                "all_of": [
+                                  {
+                                    "path": "from_port",
+                                    "op": "lt",
+                                    "value": 23
+                                  },
+                                  {
+                                    "path": "to_port",
+                                    "op": "gt",
+                                    "value": 21
+                                  }
+                                ]
+                              },
+                              {
+                                "all_of": [
+                                  {
+                                    "path": "from_port",
+                                    "op": "lt",
+                                    "value": 3390
+                                  },
+                                  {
+                                    "path": "to_port",
+                                    "op": "gt",
+                                    "value": 3388
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "ingress",
+                    "op": "changed"
+                  },
+                  {
+                    "path": "ingress",
+                    "element": [
+                      {
+                        "path": "action",
+                        "op": "eq",
+                        "value": "allow"
+                      },
+                      {
+                        "any_of": [
+                          {
+                            "path": "cidr_block",
+                            "op": "eq",
+                            "value": "0.0.0.0/0"
+                          },
+                          {
+                            "path": "ipv6_cidr_block",
+                            "op": "eq",
+                            "value": "::/0"
+                          }
+                        ]
+                      },
+                      {
+                        "any_of": [
+                          {
+                            "path": "protocol",
+                            "op": "in",
+                            "value": [
+                              "-1",
+                              "all"
+                            ]
+                          },
+                          {
+                            "all_of": [
+                              {
+                                "path": "protocol",
+                                "op": "in",
+                                "value": [
+                                  "tcp",
+                                  "6"
+                                ]
+                              },
+                              {
+                                "any_of": [
+                                  {
+                                    "all_of": [
+                                      {
+                                        "path": "from_port",
+                                        "op": "lt",
+                                        "value": 23
+                                      },
+                                      {
+                                        "path": "to_port",
+                                        "op": "gt",
+                                        "value": 21
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "all_of": [
+                                      {
+                                        "path": "from_port",
+                                        "op": "lt",
+                                        "value": 3390
+                                      },
+                                      {
+                                        "path": "to_port",
+                                        "op": "gt",
+                                        "value": 3388
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.4",
+      "title": "Instances must require IMDSv2",
+      "severity": "high",
+      "description": "With http_tokens optional, the instance metadata service answers IMDSv1 requests, which server-side request forgery can use to steal the instance role credentials.",
+      "remediation": "Set http_tokens to required on instances, launch templates and the account default.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.8"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_instance_metadata_defaults"
+      ],
+      "match": {
+        "types": [
+          "aws_instance",
+          "aws_launch_template",
+          "aws_ec2_instance_metadata_defaults"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "metadata_options.*.http_tokens",
+                    "op": "eq",
+                    "value": "optional"
+                  },
+                  {
+                    "path": "metadata_options.*.http_tokens",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "http_tokens",
+                    "op": "in",
+                    "value": [
+                      "optional",
+                      "no-preference"
+                    ]
+                  },
+                  {
+                    "path": "http_tokens",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.5",
+      "title": "EBS encryption by default must not be turned off",
+      "severity": "critical",
+      "description": "Account-level EBS encryption by default guarantees every new volume and snapshot copy is encrypted; turning it off (or destroying the setting) lets unencrypted volumes be created.",
+      "remediation": "Keep aws_ebs_encryption_by_default enabled in every Region in use.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.7"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ebs_encryption_by_default"
+      ],
+      "match": {
+        "types": [
+          "aws_ebs_encryption_by_default"
+        ],
+        "attributes": [
+          {
+            "path": "enabled",
+            "op": "eq",
+            "value": true,
+            "side": "before"
+          },
+          {
+            "any_of": [
+              {
+                "path": "enabled",
+                "op": "eq",
+                "value": false
+              },
+              {
+                "path": "enabled",
+                "op": "exists",
+                "value": false,
+                "side": "after"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.6",
+      "title": "EBS snapshots and AMIs must not be made public",
+      "severity": "critical",
+      "description": "Sharing an AMI with \"all\" or unblocking public sharing for snapshots and images lets any AWS account copy disks that may contain data and credentials.",
+      "remediation": "Keep block public access on for snapshots and images; share with named accounts or organizational units.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/ebs/latest/userguide/block-public-access-snapshots.html",
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/block-public-access-to-amis.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ami_launch_permission"
+      ],
+      "match": {
+        "types": [
+          "aws_ebs_snapshot_block_public_access",
+          "aws_ec2_image_block_public_access",
+          "aws_ami_launch_permission"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "state",
+                    "op": "eq",
+                    "value": "unblocked"
+                  },
+                  {
+                    "path": "state",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "path": "group",
+                "op": "eq",
+                "value": "all"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.7",
+      "title": "Subnets must not start assigning public IP addresses",
+      "severity": "high",
+      "description": "A subnet that assigns public addresses on launch makes every new instance in it reachable from the internet, subject only to its security groups.",
+      "remediation": "Keep map_public_ip_on_launch false and attach Elastic IPs or load balancers deliberately.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EC2.15"
+        ]
+      },
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-public-ip.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet"
+      ],
+      "match": {
+        "types": [
+          "aws_subnet",
+          "aws_default_subnet"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "map_public_ip_on_launch",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "map_public_ip_on_launch",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "assign_ipv6_address_on_creation",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "assign_ipv6_address_on_creation",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.8",
+      "title": "Default routes must not change unreviewed",
+      "severity": "high",
+      "description": "The 0.0.0.0/0 or ::/0 route of a route table in use decides where all outbound and return traffic goes; changing it reroutes or cuts off production traffic. Default routes of a route table created by the same change carry no traffic yet and do not match.",
+      "remediation": "Change default routes in a dedicated change with a rollback plan.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route"
+      ],
+      "match": {
+        "types": [
+          "aws_route",
+          "aws_route_table",
+          "aws_default_route_table"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "destination_cidr_block",
+                "op": "eq",
+                "value": "0.0.0.0/0"
+              },
+              {
+                "path": "destination_ipv6_cidr_block",
+                "op": "eq",
+                "value": "::/0"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "route",
+                    "op": "changed"
+                  },
+                  {
+                    "path": "route",
+                    "side": "either",
+                    "element": [
+                      {
+                        "any_of": [
+                          {
+                            "path": "cidr_block",
+                            "op": "eq",
+                            "value": "0.0.0.0/0"
+                          },
+                          {
+                            "path": "ipv6_cidr_block",
+                            "op": "eq",
+                            "value": "::/0"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "any_of": [
+              {
+                "path": "route_table_id",
+                "op": "exists",
+                "unknown": "ignore"
+              },
+              {
+                "path": "default_route_table_id",
+                "op": "exists",
+                "unknown": "ignore"
+              },
+              {
+                "path": "id",
+                "op": "exists",
+                "unknown": "ignore"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.9",
+      "title": "VPC flow logs must not be removed",
+      "severity": "critical",
+      "description": "Flow logs are the network audit trail used in incident response; deleting one stops recording traffic for that VPC, subnet or interface.",
+      "remediation": "Keep flow logs; change their destination or format in place rather than deleting them.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/flow_log"
+      ],
+      "match": {
+        "types": [
+          "aws_flow_log"
+        ],
+        "actions": [
+          "delete"
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.10",
+      "title": "VPC Block Public Access must not be loosened",
+      "severity": "critical",
+      "description": "VPC Block Public Access stops internet gateway traffic account-wide; lowering the mode or adding an exclusion reopens internet paths for the VPCs it covers.",
+      "remediation": "Keep the block mode; for a VPC that must be public, review the exclusion with its owner.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_block_public_access_options"
+      ],
+      "match": {
+        "types": [
+          "aws_vpc_block_public_access_options",
+          "aws_vpc_block_public_access_exclusion"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "internet_gateway_block_mode",
+                "op": "decreased",
+                "order": [
+                  "off",
+                  "block-ingress",
+                  "block-bidirectional"
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "internet_gateway_block_mode",
+                    "op": "ne",
+                    "value": "off",
+                    "side": "before"
+                  },
+                  {
+                    "path": "internet_gateway_block_mode",
+                    "op": "exists",
+                    "value": false,
+                    "side": "after"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "internet_gateway_exclusion_mode",
+                    "op": "exists",
+                    "side": "after"
+                  },
+                  {
+                    "path": "internet_gateway_exclusion_mode",
+                    "op": "exists",
+                    "value": false,
+                    "side": "before"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.11",
+      "title": "VPC endpoint services must not allow any principal",
+      "severity": "critical",
+      "description": "Allowing principal \"*\" on an endpoint service lets any AWS account create an endpoint to the service behind it.",
+      "remediation": "Allow named accounts or organization principals, and keep acceptance_required true.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/privatelink/configure-endpoint-service.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_endpoint_service_allowed_principal"
+      ],
+      "match": {
+        "types": [
+          "aws_vpc_endpoint_service",
+          "aws_vpc_endpoint_service_allowed_principal"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "allowed_principals",
+                "op": "contains",
+                "value": "*"
+              },
+              {
+                "path": "principal_arn",
+                "op": "eq",
+                "value": "*"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.12",
+      "title": "Transit gateway routing changes reroute traffic between networks",
+      "severity": "high",
+      "description": "Transit gateway attachments, route tables, propagations and routes decide which VPCs, VPNs and peers can reach each other.",
+      "remediation": "Review the reachable networks before and after the change; keep production and non-production route tables apart.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_transit_gateway_route"
+      ],
+      "match": {
+        "types": [
+          "aws_ec2_transit_gateway_route",
+          "aws_ec2_transit_gateway_route_table_association",
+          "aws_ec2_transit_gateway_route_table_propagation",
+          "aws_ec2_transit_gateway_vpc_attachment",
+          "aws_ec2_transit_gateway_vpc_attachment_accepter",
+          "aws_ec2_transit_gateway_peering_attachment",
+          "aws_ec2_transit_gateway_peering_attachment_accepter",
+          "aws_ec2_transit_gateway_default_route_table_association",
+          "aws_ec2_transit_gateway_default_route_table_propagation",
+          "aws_ec2_transit_gateway_connect",
+          "aws_ec2_transit_gateway_connect_peer",
+          "aws_ec2_transit_gateway_prefix_list_reference",
+          "aws_ec2_transit_gateway_policy_table_entry",
+          "aws_ec2_transit_gateway_policy_table_association"
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.13",
+      "title": "Instance termination and stop protection must not be turned off",
+      "severity": "high",
+      "description": "Termination and stop protection guard instances that hold state or cannot be rebuilt quickly; turning them off is the step before removing them.",
+      "remediation": "Keep the protection; turn it off only in a reviewed change right before a planned decommission.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Using_ChangingDisableAPITermination.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance"
+      ],
+      "match": {
+        "types": [
+          "aws_instance"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "disable_api_termination",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "disable_api_termination",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "disable_api_stop",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "disable_api_stop",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.14",
+      "title": "EC2 serial console access must not be turned on",
+      "severity": "high",
+      "description": "The serial console gives interactive access to instances below the network layer, bypassing security groups.",
+      "remediation": "Keep serial console access off; turn it on temporarily for a break-glass recovery only.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configure-access-to-serial-console.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_serial_console_access"
+      ],
+      "match": {
+        "types": [
+          "aws_ec2_serial_console_access"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "enabled",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "path": "enabled",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.15",
+      "title": "Client VPN must not authorize all groups",
+      "severity": "high",
+      "description": "An authorization rule with authorize_all_groups lets every authenticated VPN user reach the target network.",
+      "remediation": "Authorize the specific identity provider groups that need the network.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-working-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_client_vpn_authorization_rule"
+      ],
+      "match": {
+        "types": [
+          "aws_ec2_client_vpn_authorization_rule"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "authorize_all_groups",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.16",
+      "title": "Allowed AMIs must not be turned off",
+      "severity": "high",
+      "description": "Allowed AMIs restricts which images instances can launch from; disabling it or switching to audit mode lets any image run.",
+      "remediation": "Keep state enabled and add approved image providers to the criteria.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-allowed-amis.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_allowed_images_settings"
+      ],
+      "match": {
+        "types": [
+          "aws_ec2_allowed_images_settings"
+        ],
+        "attributes": [
+          {
+            "path": "state",
+            "op": "eq",
+            "value": "enabled",
+            "side": "before"
+          },
+          {
+            "not": {
+              "path": "state",
+              "op": "eq",
+              "value": "enabled",
+              "side": "after"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EC2.17",
+      "title": "Traffic mirroring sessions copy instance traffic",
+      "severity": "high",
+      "description": "A traffic mirror session copies every packet of a network interface to another target, which can capture credentials and data in transit.",
+      "remediation": "Mirror only to approved inspection targets and review the source interfaces and filters.",
+      "category": "network",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_traffic_mirror_session"
+      ],
+      "match": {
+        "types": [
+          "aws_ec2_traffic_mirror_session",
+          "aws_ec2_traffic_mirror_target"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_default_network_acl",
+        "aws_network_acl_association",
+        "aws_security_group",
+        "aws_security_group_rule",
+        "aws_vpc_security_group_egress_rule",
+        "aws_vpc_security_group_rules_exclusive",
+        "aws_vpc_security_group_vpc_association"
+      ],
+      "reason": "egress rules, rule bookkeeping and ACL associations: security groups and network ACLs are built-in sensitive types (high); world-open ingress is checked by AWS-EC2.1 and AWS-EC2.3"
+    },
+    {
+      "types": [
+        "aws_default_vpc",
+        "aws_default_vpc_dhcp_options",
+        "aws_ec2_carrier_gateway",
+        "aws_ec2_managed_prefix_list",
+        "aws_ec2_managed_prefix_list_entry",
+        "aws_ec2_secondary_network",
+        "aws_ec2_secondary_subnet",
+        "aws_ec2_subnet_cidr_reservation",
+        "aws_egress_only_internet_gateway",
+        "aws_eip",
+        "aws_eip_association",
+        "aws_eip_domain_name",
+        "aws_internet_gateway",
+        "aws_internet_gateway_attachment",
+        "aws_nat_gateway",
+        "aws_nat_gateway_eip_association",
+        "aws_route_table_association",
+        "aws_subnet",
+        "aws_vpc",
+        "aws_vpc_dhcp_options",
+        "aws_vpc_dhcp_options_association",
+        "aws_vpc_encryption_control",
+        "aws_vpc_ipv4_cidr_block_association",
+        "aws_vpc_ipv6_cidr_block_association",
+        "aws_vpc_network_performance_metric_subscription"
+      ],
+      "reason": "VPC topology (address space, gateways, addresses, associations, prefix lists): deletes are rated by built-ins; exposure is decided by routes (AWS-EC2.8), subnets (AWS-EC2.7) and security groups (AWS-EC2.1)"
+    },
+    {
+      "types": [
+        "aws_vpc_endpoint",
+        "aws_vpc_endpoint_connection_accepter",
+        "aws_vpc_endpoint_connection_notification",
+        "aws_vpc_endpoint_policy",
+        "aws_vpc_endpoint_private_dns",
+        "aws_vpc_endpoint_route_table_association",
+        "aws_vpc_endpoint_security_group_association",
+        "aws_vpc_endpoint_service_private_dns_verification",
+        "aws_vpc_endpoint_subnet_association"
+      ],
+      "reason": "VPC endpoints and their associations: private connectivity to AWS services; an endpoint policy only narrows access for traffic that uses the endpoint, and the service-side principal allow list is checked by AWS-EC2.11"
+    },
+    {
+      "types": [
+        "aws_vpc_ipam",
+        "aws_vpc_ipam_organization_admin_account",
+        "aws_vpc_ipam_pool",
+        "aws_vpc_ipam_pool_cidr",
+        "aws_vpc_ipam_pool_cidr_allocation",
+        "aws_vpc_ipam_preview_next_cidr",
+        "aws_vpc_ipam_resource_discovery",
+        "aws_vpc_ipam_resource_discovery_association",
+        "aws_vpc_ipam_scope"
+      ],
+      "reason": "IPAM pools, scopes and allocations: address planning, no traffic or access effect"
+    },
+    {
+      "types": [
+        "aws_vpc_route_server",
+        "aws_vpc_route_server_endpoint",
+        "aws_vpc_route_server_peer",
+        "aws_vpc_route_server_propagation",
+        "aws_vpc_route_server_vpc_association"
+      ],
+      "reason": "VPC Route Server: BGP route propagation inside a VPC; route changes it makes are not in the plan, and deletes are rated by built-ins"
+    },
+    {
+      "types": [
+        "aws_vpc_peering_connection",
+        "aws_vpc_peering_connection_accepter",
+        "aws_vpc_peering_connection_options"
+      ],
+      "reason": "VPC peering is a built-in sensitive type (high); the routes that use it are checked by AWS-EC2.8"
+    },
+    {
+      "types": [
+        "aws_ec2_transit_gateway",
+        "aws_ec2_transit_gateway",
+        "aws_ec2_transit_gateway_metering_policy",
+        "aws_ec2_transit_gateway_metering_policy_entry",
+        "aws_ec2_transit_gateway_multicast_domain",
+        "aws_ec2_transit_gateway_multicast_domain_association",
+        "aws_ec2_transit_gateway_multicast_group_member",
+        "aws_ec2_transit_gateway_multicast_group_source",
+        "aws_ec2_transit_gateway_policy_table",
+        "aws_ec2_transit_gateway_route_table"
+      ],
+      "reason": "transit gateway itself, multicast and metering: no routing decision; routing is checked by AWS-EC2.12"
+    },
+    {
+      "types": [
+        "aws_ec2_local_gateway_route",
+        "aws_ec2_local_gateway_route_table",
+        "aws_ec2_local_gateway_route_table_virtual_interface_group_association",
+        "aws_ec2_local_gateway_route_table_vpc_association"
+      ],
+      "reason": "Outposts local gateway routes: on-premises routing for Outposts racks only; deletes are rated by built-ins"
+    },
+    {
+      "types": [
+        "aws_ec2_client_vpn_endpoint",
+        "aws_ec2_client_vpn_network_association",
+        "aws_ec2_client_vpn_route",
+        "aws_ec2_instance_connect_endpoint"
+      ],
+      "reason": "remote-access endpoints: who may use them is decided by authorization rules (AWS-EC2.15), IAM and security groups (AWS-EC2.1)"
+    },
+    {
+      "types": [
+        "aws_ec2_network_insights_access_scope",
+        "aws_ec2_network_insights_analysis",
+        "aws_ec2_network_insights_path",
+        "aws_ec2_traffic_mirror_filter",
+        "aws_ec2_traffic_mirror_filter_rule"
+      ],
+      "reason": "Reachability Analyzer and mirror filters: analysis objects; mirroring itself is checked by AWS-EC2.17"
+    },
+    {
+      "types": [
+        "aws_ec2_availability_zone_group",
+        "aws_ec2_capacity_block_reservation",
+        "aws_ec2_capacity_manager",
+        "aws_ec2_capacity_reservation",
+        "aws_ec2_default_credit_specification",
+        "aws_ec2_fleet",
+        "aws_ec2_host",
+        "aws_ec2_instance_state",
+        "aws_ec2_tag",
+        "aws_instance",
+        "aws_key_pair",
+        "aws_launch_template"
+      ],
+      "reason": "compute capacity, instance shape and tags: IMDS and protection flags are checked by AWS-EC2.4 and AWS-EC2.13; replacements are visible as replace actions"
+    },
+    {
+      "types": [
+        "aws_ami",
+        "aws_ami_copy",
+        "aws_ami_from_instance",
+        "aws_ebs_default_kms_key",
+        "aws_ebs_fast_snapshot_restore",
+        "aws_ebs_snapshot",
+        "aws_ebs_snapshot_copy",
+        "aws_ebs_snapshot_import",
+        "aws_ebs_volume",
+        "aws_ebs_volume_copy"
+      ],
+      "reason": "images, volumes and snapshots: aws_ebs_volume is a built-in stateful type; public sharing is checked by AWS-EC2.6 and default encryption by AWS-EC2.5"
+    },
+    {
+      "types": [
+        "aws_default_route_table",
+        "aws_route",
+        "aws_route_table"
+      ],
+      "reason": "non-default routes: reroute only the listed destination; the default route is checked by AWS-EC2.8"
+    }
+  ]
+}

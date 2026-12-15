@@ -1,0 +1,143 @@
+{
+  "controls": [
+    {
+      "id": "AWS-BEDROCK.1",
+      "title": "Bedrock model invocation logging must not be removed",
+      "severity": "high",
+      "description": "Invocation logs are the only record of prompts and responses sent to foundation models in the account.",
+      "remediation": "Keep model invocation logging configured with a CloudWatch or S3 destination.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/bedrock_model_invocation_logging_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_bedrock_model_invocation_logging_configuration"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "logging_config.0",
+                "op": "removed"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "logging_config.*.text_data_delivery_enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "logging_config.*.text_data_delivery_enabled",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-BEDROCK.2",
+      "title": "Bedrock guardrail policy must not allow any principal unconditionally",
+      "severity": "critical",
+      "description": "A statement that allows Principal \"*\" without a condition opens the Bedrock guardrail resource to every AWS account and anonymous callers.",
+      "remediation": "Name specific account or role principals, or add a condition such as aws:PrincipalOrgID or aws:SourceAccount.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/bedrock_guardrail_resource_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_bedrock_guardrail_resource_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {
+                "path": "Effect",
+                "op": "eq",
+                "value": "Allow"
+              },
+              {
+                "any_of": [
+                  {
+                    "path": "Principal",
+                    "op": "eq",
+                    "value": "*"
+                  },
+                  {
+                    "path": "Principal.AWS",
+                    "op": "eq",
+                    "value": "*"
+                  }
+                ]
+              },
+              {
+                "path": "Condition",
+                "op": "empty"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-BEDROCK.3",
+      "title": "Enforced Bedrock guardrails must not be removed",
+      "severity": "high",
+      "description": "An enforced guardrail configuration applies content safeguards to every model call in the account; removing it lifts them all.",
+      "remediation": "Replace the guardrail version in place instead of deleting the enforcement.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/bedrock_enforced_guardrail_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_bedrock_enforced_guardrail_configuration"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_bedrock_custom_model",
+        "aws_bedrock_evaluation_job",
+        "aws_bedrock_foundation_model_agreement",
+        "aws_bedrock_guardrail",
+        "aws_bedrock_guardrail_version",
+        "aws_bedrock_inference_profile",
+        "aws_bedrock_model_invocation_job",
+        "aws_bedrock_provisioned_model_throughput",
+        "aws_bedrock_use_case_for_model_access"
+      ],
+      "reason": "Bedrock custom models, evaluation and invocation jobs, guardrail definitions, inference profiles, provisioned throughput and model agreements are model-usage configuration; access is through IAM, cost commitments are visible as provisioned throughput creates, and deletes are already high via built-ins."
+    }
+  ]
+}

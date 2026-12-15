@@ -1,0 +1,84 @@
+{
+  "controls": [
+    {
+      "id": "AWS-NETWORKFIREWALL.1",
+      "title": "Network Firewall protections must not be turned off",
+      "severity": "high",
+      "description": "Turning off delete, policy-change or subnet-change protection, or removing the logging configuration, makes the firewall easier to remove or change unnoticed.",
+      "remediation": "Keep the protection flags on and logging configured.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/network-firewall/latest/developerguide/firewall-settings.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/networkfirewall_firewall"
+      ],
+      "match": {
+        "types": ["aws_networkfirewall_firewall", "aws_networkfirewall_logging_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "delete_protection", "op": "eq", "value": true, "side": "before"},
+                  {"path": "delete_protection", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "firewall_policy_change_protection", "op": "eq", "value": true, "side": "before"},
+                  {"path": "firewall_policy_change_protection", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "subnet_change_protection", "op": "eq", "value": true, "side": "before"},
+                  {"path": "subnet_change_protection", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "firewall_arn", "op": "exists", "side": "before"},
+                  {"path": "firewall_arn", "op": "exists", "value": false, "side": "after"},
+                  {"path": "logging_configuration", "op": "exists", "side": "before"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NETWORKFIREWALL.2",
+      "title": "Network Firewall policy and rule group changes alter what traffic passes",
+      "severity": "high",
+      "description": "Firewall policies, rule groups and TLS inspection configurations decide which traffic is inspected, passed or dropped between VPCs and the internet.",
+      "remediation": "Review the rule diff and test it in alert mode before enforcing a broader pass.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/network-firewall/latest/developerguide/firewall-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/networkfirewall_firewall_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_networkfirewall_firewall_policy",
+          "aws_networkfirewall_rule_group",
+          "aws_networkfirewall_tls_inspection_configuration"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_networkfirewall_container_association",
+        "aws_networkfirewall_firewall_transit_gateway_attachment_accepter",
+        "aws_networkfirewall_resource_policy",
+        "aws_networkfirewall_vpc_endpoint_association"
+      ],
+      "reason": "resource sharing policy, endpoint and transit gateway attachments and container associations: placement and sharing of a firewall whose rules are checked by AWS-NETWORKFIREWALL.2"
+    }
+  ]
+}

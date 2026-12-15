@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Macie paused",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_macie2_account.this",
+          "type": "aws_macie2_account",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"status": "ENABLED"}, "after": {"status": "PAUSED"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-MACIE.1"]}
+  },
+  {
+    "name": "Macie disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_macie2_account.this",
+          "type": "aws_macie2_account",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"status": "ENABLED"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-MACIE.1"]}
+  },
+  {
+    "name": "Macie enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_macie2_account.this",
+          "type": "aws_macie2_account",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"status": "PAUSED"}, "after": {"status": "ENABLED"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-MACIE.1"]}
+  },
+  {
+    "name": "archive filter",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_macie2_findings_filter.this",
+          "type": "aws_macie2_findings_filter",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "f", "action": "ARCHIVE"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-MACIE.2"]}
+  },
+  {
+    "name": "noop filter",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_macie2_findings_filter.this",
+          "type": "aws_macie2_findings_filter",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "f", "action": "NOOP"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-MACIE.2"]}
+  }
+]

@@ -1,0 +1,148 @@
+[
+  {
+    "name": "AWS-AMPLIFY.1 fires: branch basic auth off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_amplify_branch.a",
+          "type": "aws_amplify_branch",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "enable_basic_auth": true
+            },
+            "after": {
+              "enable_basic_auth": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-AMPLIFY.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AMPLIFY.1 fires: auto-created branches lose basic auth",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_amplify_app.a",
+          "type": "aws_amplify_app",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "enable_basic_auth": false,
+              "auto_branch_creation_config": [
+                {
+                  "enable_basic_auth": true
+                }
+              ]
+            },
+            "after": {
+              "enable_basic_auth": false,
+              "auto_branch_creation_config": [
+                {
+                  "enable_basic_auth": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-AMPLIFY.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AMPLIFY.1 quiet: basic auth turned on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_amplify_branch.a",
+          "type": "aws_amplify_branch",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "enable_basic_auth": false
+            },
+            "after": {
+              "enable_basic_auth": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-AMPLIFY.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AMPLIFY.2 fires: sub-domain mapping changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_amplify_domain_association.a",
+          "type": "aws_amplify_domain_association",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "domain_name": "example.invalid"
+            },
+            "after": {
+              "domain_name": "example.invalid"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-AMPLIFY.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AMPLIFY.2 quiet: new domain association",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_amplify_domain_association.a",
+          "type": "aws_amplify_domain_association",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "domain_name": "example.invalid"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-AMPLIFY.2"
+      ]
+    }
+  }
+]

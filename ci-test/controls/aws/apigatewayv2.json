@@ -1,0 +1,85 @@
+{
+  "controls": [
+    {
+      "id": "AWS-APIGATEWAYV2.1",
+      "title": "API Gateway v2 route authorization must not be removed",
+      "severity": "critical",
+      "description": "Changing a route from JWT, IAM or a Lambda authorizer to NONE makes it callable by anyone who can reach the API.",
+      "remediation": "Keep an authorizer on the route; create intentionally public routes as NONE and review them.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_route"
+      ],
+      "match": {
+        "types": ["aws_apigatewayv2_route"],
+        "attributes": [
+          {"path": "authorization_type", "op": "ne", "value": "NONE", "side": "before"},
+          {"path": "authorization_type", "op": "eq", "value": "NONE"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAYV2.2",
+      "title": "API Gateway v2 stage access logging must not be removed",
+      "severity": "high",
+      "description": "Removing the stage access log destination stops the request record used in incident response.",
+      "remediation": "Keep access_log_settings on every stage.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-logging.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_stage"
+      ],
+      "match": {
+        "types": ["aws_apigatewayv2_stage"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "access_log_settings", "op": "empty", "value": false, "side": "before"},
+          {"path": "access_log_settings", "op": "empty"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAYV2.3",
+      "title": "API Gateway v2 default endpoint must not be re-enabled",
+      "severity": "high",
+      "description": "Re-enabling the execute-api endpoint opens a path to the API that bypasses the custom domain and anything in front of it (mTLS, WAF on CloudFront).",
+      "remediation": "Keep disable_execute_api_endpoint true when clients must use the custom domain.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-disable-default-endpoint.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api"
+      ],
+      "match": {
+        "types": ["aws_apigatewayv2_api", "aws_api_gateway_rest_api"],
+        "attributes": [
+          {"path": "disable_execute_api_endpoint", "op": "eq", "value": true, "side": "before"},
+          {"path": "disable_execute_api_endpoint", "op": "eq", "value": false}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_apigatewayv2_api_mapping",
+        "aws_apigatewayv2_authorizer",
+        "aws_apigatewayv2_deployment",
+        "aws_apigatewayv2_domain_name",
+        "aws_apigatewayv2_integration",
+        "aws_apigatewayv2_integration_response",
+        "aws_apigatewayv2_model",
+        "aws_apigatewayv2_route_response",
+        "aws_apigatewayv2_routing_rule",
+        "aws_apigatewayv2_vpc_link"
+      ],
+      "reason": "integrations, responses, models, deployments, API mappings, routing rules, domains and VPC links: API wiring; authorization, logging and endpoint exposure are checked by AWS-APIGATEWAYV2.1-.3"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_document_ai_processor",
+        "google_document_ai_processor_default_version",
+        "google_document_ai_schema",
+        "google_document_ai_schema_version",
+        "google_document_ai_warehouse_document_schema",
+        "google_document_ai_warehouse_location"
+      ],
+      "reason": "Document AI processors and schemas: model configuration, no stored customer data or access grant"
+    }
+  ]
+}

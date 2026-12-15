@@ -1,0 +1,43 @@
+{
+  "controls": [
+    {
+      "id": "AWS-MSKCONNECT.1",
+      "title": "MSK Connect connectors must use TLS to the Kafka cluster",
+      "severity": "high",
+      "description": "PLAINTEXT encryption in transit sends every record the connector reads or writes unencrypted.",
+      "remediation": "Set kafka_cluster_encryption_in_transit encryption_type TLS.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/mskconnect_connector"
+      ],
+      "match": {
+        "types": [
+          "aws_mskconnect_connector"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "kafka_cluster_encryption_in_transit.*.encryption_type",
+            "op": "eq",
+            "value": "PLAINTEXT"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_mskconnect_custom_plugin",
+        "aws_mskconnect_worker_configuration"
+      ],
+      "reason": "MSK Connect custom plugins and worker configurations are connector code and settings; deletes are already high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "AWS-SERVICEDISCOVERY.1 fires: public namespace created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_service_discovery_public_dns_namespace.a",
+          "type": "aws_service_discovery_public_dns_namespace",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "name": "svc.example.invalid"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SERVICEDISCOVERY.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SERVICEDISCOVERY.1 quiet: private namespace created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_service_discovery_private_dns_namespace.a",
+          "type": "aws_service_discovery_private_dns_namespace",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "name": "svc.example.invalid"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SERVICEDISCOVERY.1"
+      ]
+    }
+  }
+]

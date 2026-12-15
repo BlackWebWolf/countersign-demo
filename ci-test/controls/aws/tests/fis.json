@@ -1,0 +1,61 @@
+[
+  {
+    "name": "AWS-FIS.1 fires: template without alarm",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fis_experiment_template.a",
+          "type": "aws_fis_experiment_template",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "stop_condition": [
+                {
+                  "source": "none"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-FIS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-FIS.1 quiet: template deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fis_experiment_template.a",
+          "type": "aws_fis_experiment_template",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "stop_condition": [
+                {
+                  "source": "none"
+                }
+              ]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-FIS.1"
+      ]
+    }
+  }
+]

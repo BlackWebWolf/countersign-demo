@@ -1,0 +1,367 @@
+[
+  {
+    "name": "endpoint made public to world",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "c",
+              "vpc_config": [{"endpoint_public_access": false, "endpoint_private_access": true, "public_access_cidrs": []}]
+            },
+            "after": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["0.0.0.0/0"]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.1"]}
+  },
+  {
+    "name": "public endpoint widened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["192.0.2.0/24"]
+                }
+              ]
+            },
+            "after": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["0.0.0.0/0"]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.1"]}
+  },
+  {
+    "name": "cluster created public",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["0.0.0.0/0"]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.1"]}
+  },
+  {
+    "name": "public endpoint restricted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["0.0.0.0/0"]
+                }
+              ]
+            },
+            "after": {
+              "name": "c",
+              "vpc_config": [
+                {
+                  "endpoint_public_access": true,
+                  "endpoint_private_access": true,
+                  "public_access_cidrs": ["192.0.2.0/24"]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.1"]}
+  },
+  {
+    "name": "cluster admin association",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_access_policy_association.this",
+          "type": "aws_eks_access_policy_association",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "policy_arn": "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy",
+              "access_scope": [{"type": "cluster", "namespaces": []}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.2"]}
+  },
+  {
+    "name": "system:masters entry",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_access_entry.this",
+          "type": "aws_eks_access_entry",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"principal_arn": "r", "kubernetes_groups": ["system:masters"]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.2"]}
+  },
+  {
+    "name": "namespace-scoped admin",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_access_policy_association.this",
+          "type": "aws_eks_access_policy_association",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "policy_arn": "arn:aws:eks::aws:cluster-access-policy/AmazonEKSAdminPolicy",
+              "access_scope": [{"type": "namespace", "namespaces": ["app"]}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.2"]}
+  },
+  {
+    "name": "audit log removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "c", "enabled_cluster_log_types": ["api", "audit"]},
+            "after": {"name": "c", "enabled_cluster_log_types": ["api"]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.3"]}
+  },
+  {
+    "name": "log type added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "c", "enabled_cluster_log_types": ["api"]},
+            "after": {"name": "c", "enabled_cluster_log_types": ["api", "audit"]}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.3"]}
+  },
+  {
+    "name": "OIDC provider added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_identity_provider_config.this",
+          "type": "aws_eks_identity_provider_config",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"cluster_name": "c"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.4"]}
+  },
+  {
+    "name": "OIDC provider removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_identity_provider_config.this",
+          "type": "aws_eks_identity_provider_config",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"cluster_name": "c"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.4"]}
+  },
+  {
+    "name": "launch template version bump",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_node_group.this",
+          "type": "aws_eks_node_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "3"}]
+            },
+            "after": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "4"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"severity": "high", "rules": ["AWS-EKS.5"]}
+  },
+  {
+    "name": "node group on $Latest",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_node_group.this",
+          "type": "aws_eks_node_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "$Latest"}],
+              "scaling_config": [{"desired_size": 2}]
+            },
+            "after": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "$Latest"}],
+              "scaling_config": [{"desired_size": 3}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.5"]}
+  },
+  {
+    "name": "node group scaled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_node_group.this",
+          "type": "aws_eks_node_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "4"}],
+              "scaling_config": [{"desired_size": 2}]
+            },
+            "after": {
+              "node_group_name": "n",
+              "launch_template": [{"name": "lt", "version": "4"}],
+              "scaling_config": [{"desired_size": 3}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.5"]}
+  },
+  {
+    "name": "deletion protection off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "c", "deletion_protection": true},
+            "after": {"name": "c", "deletion_protection": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-EKS.6"]}
+  },
+  {
+    "name": "deletion protection on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_eks_cluster.this",
+          "type": "aws_eks_cluster",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "c", "deletion_protection": false},
+            "after": {"name": "c", "deletion_protection": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-EKS.6"]}
+  }
+]

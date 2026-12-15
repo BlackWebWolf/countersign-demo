@@ -1,0 +1,27 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_discovery_engine_acl_config",
+        "google_discovery_engine_assistant",
+        "google_discovery_engine_chat_engine",
+        "google_discovery_engine_cmek_config",
+        "google_discovery_engine_control",
+        "google_discovery_engine_data_connector",
+        "google_discovery_engine_data_store",
+        "google_discovery_engine_license_config",
+        "google_discovery_engine_project_provision",
+        "google_discovery_engine_recommendation_engine",
+        "google_discovery_engine_schema",
+        "google_discovery_engine_search_engine",
+        "google_discovery_engine_serving_config",
+        "google_discovery_engine_sitemap",
+        "google_discovery_engine_target_site",
+        "google_discovery_engine_user_store",
+        "google_discovery_engine_widget_config"
+      ],
+      "reason": "Vertex AI Search/Agentspace engines, data stores and connectors: indexes over sources controlled elsewhere; data store deletes are high via built-ins and access is IAM (GCP-IAM.1)"
+    }
+  ]
+}

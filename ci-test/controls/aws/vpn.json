@@ -1,0 +1,39 @@
+{
+  "controls": [
+    {
+      "id": "AWS-VPN.1",
+      "title": "Site-to-Site VPN routing changes reroute hybrid traffic",
+      "severity": "high",
+      "description": "Static VPN routes, route propagation and gateway attachments decide which on-premises networks are reachable and from which route tables.",
+      "remediation": "Change VPN routes and propagation in dedicated changes with the network team.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpn_connection_route"
+      ],
+      "match": {
+        "types": [
+          "aws_vpn_connection_route",
+          "aws_vpn_gateway_route_propagation",
+          "aws_vpn_gateway_attachment",
+          "aws_vpn_connection",
+          "aws_vpn_gateway"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_vpn_concentrator"
+      ],
+      "reason": "VPN concentrators are capacity endpoints for VPN connections; replacement is already high via built-ins and routing is AWS-VPN.1."
+    }
+  ]
+}

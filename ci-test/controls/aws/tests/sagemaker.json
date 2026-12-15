@@ -1,0 +1,457 @@
+[
+  {
+    "name": "AWS-SAGEMAKER.1 fires: internet access on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_notebook_instance.a",
+          "type": "aws_sagemaker_notebook_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "direct_internet_access": "Enabled",
+              "root_access": "Disabled"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SAGEMAKER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.1 quiet: VPC only",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_notebook_instance.a",
+          "type": "aws_sagemaker_notebook_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "direct_internet_access": "Disabled",
+              "root_access": "Disabled"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.2 fires: root on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_notebook_instance.a",
+          "type": "aws_sagemaker_notebook_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "direct_internet_access": "Disabled",
+              "root_access": "Enabled"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SAGEMAKER.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.2 quiet: root off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_notebook_instance.a",
+          "type": "aws_sagemaker_notebook_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "direct_internet_access": "Disabled",
+              "root_access": "Disabled"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.3 fires: isolation off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model.a",
+          "type": "aws_sagemaker_model",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "enable_network_isolation": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-SAGEMAKER.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.3 quiet: isolation on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model.a",
+          "type": "aws_sagemaker_model",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "enable_network_isolation": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.4 fires: public domain",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_domain.a",
+          "type": "aws_sagemaker_domain",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "app_network_access_type": "PublicInternetOnly"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SAGEMAKER.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.4 quiet: VPC-only domain",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_domain.a",
+          "type": "aws_sagemaker_domain",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "app_network_access_type": "VpcOnly"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.5 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model_package_group_policy.a",
+          "type": "aws_sagemaker_model_package_group_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-SAGEMAKER.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.5 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model_package_group_policy.a",
+          "type": "aws_sagemaker_model_package_group_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-SAGEMAKER.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.5 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model_package_group_policy.a",
+          "type": "aws_sagemaker_model_package_group_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.5 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_model_package_group_policy.a",
+          "type": "aws_sagemaker_model_package_group_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "resource_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.6 fires: domain and home EFS deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_domain.a",
+          "type": "aws_sagemaker_domain",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "retention_policy": [
+                {
+                  "home_efs_file_system": "Delete"
+                }
+              ]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-SAGEMAKER.6"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.6 quiet: domain deleted, EFS retained",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_domain.a",
+          "type": "aws_sagemaker_domain",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "retention_policy": [
+                {
+                  "home_efs_file_system": "Retain"
+                }
+              ]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.6"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.7 fires: deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_feature_group.a",
+          "type": "aws_sagemaker_feature_group",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-SAGEMAKER.7"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.7 fires: replaced",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_feature_group.a",
+          "type": "aws_sagemaker_feature_group",
+          "change": {
+            "actions": [
+              "delete",
+              "create"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "y"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-SAGEMAKER.7"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SAGEMAKER.7 quiet: updated in place",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sagemaker_feature_group.a",
+          "type": "aws_sagemaker_feature_group",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SAGEMAKER.7"
+      ]
+    }
+  }
+]

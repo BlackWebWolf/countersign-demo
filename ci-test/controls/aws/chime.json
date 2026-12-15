@@ -1,0 +1,47 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CHIME.1",
+      "title": "Voice connector termination must not accept calls from the whole internet",
+      "severity": "high",
+      "description": "An open termination allow-list lets anyone place outbound calls billed to the account (toll fraud).",
+      "remediation": "Allow only the carrier or PBX CIDRs that originate calls.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/chime_voice_connector_termination"
+      ],
+      "match": {
+        "types": [
+          "aws_chime_voice_connector_termination"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "cidr_allow_list",
+            "op": "contains",
+            "value": "0.0.0.0/0"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_chime_voice_connector",
+        "aws_chime_voice_connector_group",
+        "aws_chime_voice_connector_logging",
+        "aws_chime_voice_connector_origination",
+        "aws_chime_voice_connector_streaming",
+        "aws_chime_voice_connector_termination_credentials"
+      ],
+      "reason": "Other Chime voice connector settings (origination, streaming, logging, groups, credentials) are telephony wiring; credentials are write-only and deletes are already high via built-ins."
+    }
+  ]
+}

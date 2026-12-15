@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_cloud9_environment_ec2",
+        "aws_cloud9_environment_membership"
+      ],
+      "reason": "Cloud9 environments and memberships are developer IDEs; membership grants access to one IDE instance only, and deletes are already high via built-ins."
+    }
+  ]
+}

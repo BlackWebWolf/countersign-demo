@@ -1,0 +1,138 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-DEFENDER.1",
+      "title": "Defender for Cloud plans must not be downgraded",
+      "severity": "critical",
+      "description": "Downgrading a Defender plan to Free, or deleting its pricing resource, turns off threat detection for every resource of that type in the subscription.",
+      "remediation": "Keep Defender plans on the Standard tier; scope exceptions with per-resource settings instead.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction",
+        "https://learn.microsoft.com/en-us/azure/defender-for-cloud/connect-azure-subscription"
+      ],
+      "match": {
+        "types": ["azurerm_security_center_subscription_pricing"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "tier", "op": "eq", "value": "Standard", "side": "before"},
+                  {"path": "tier", "op": "eq", "value": "Free"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "tier", "op": "eq", "value": "Standard", "side": "before"},
+                  {"path": "tier", "op": "removed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-DEFENDER.2",
+      "title": "Defender security contact notifications must not be weakened",
+      "severity": "high",
+      "description": "Turning off alert notifications or removing the security contact means high-severity Defender alerts reach nobody.",
+      "remediation": "Keep alert notifications on with a monitored security contact address.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://learn.microsoft.com/en-us/azure/defender-for-cloud/configure-email-notifications"],
+      "match": {
+        "types": ["azurerm_security_center_contact"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "alert_notifications", "op": "eq", "value": true, "side": "before"},
+                  {"path": "alert_notifications", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "alerts_to_admins", "op": "eq", "value": true, "side": "before"},
+                  {"path": "alerts_to_admins", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "email", "op": "removed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-DEFENDER.3",
+      "title": "Defender integrations, scanners and exports must not be switched off",
+      "severity": "high",
+      "description": "Disabling MDE/MCAS integration, storage malware scanning, sensitive-data discovery, threat protection, plan extensions or continuous export reduces what Defender detects or where alerts go.",
+      "remediation": "Keep integrations, scanners and continuous export enabled.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-storage-introduction",
+        "https://learn.microsoft.com/en-us/azure/defender-for-cloud/continuous-export"
+      ],
+      "match": {
+        "types": [
+          "azurerm_security_center_setting",
+          "azurerm_security_center_storage_defender",
+          "azurerm_advanced_threat_protection",
+          "azurerm_security_center_automation",
+          "azurerm_security_center_subscription_pricing"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "malware_scanning_on_upload_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "malware_scanning_on_upload_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "sensitive_data_discovery_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "sensitive_data_discovery_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "extension", "op": "removed", "set": true}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_security_center_workspace",
+        "azurerm_security_center_server_vulnerability_assessments_setting",
+        "azurerm_security_center_server_vulnerability_assessment_virtual_machine"
+      ],
+      "reason": "Workspace target and vulnerability-assessment provider selection; removals are deletes rated high via built-ins and plan downgrades are AZURE-DEFENDER.1."
+    },
+    {
+      "types": ["azurerm_security_center_assessment", "azurerm_security_center_assessment_policy"],
+      "reason": "Custom security assessments add findings; they do not suppress Defender detection."
+    },
+    {
+      "types": ["azurerm_iot_security_solution", "azurerm_iot_security_device_group"],
+      "reason": "Defender for IoT solution and device allow-lists for IoT Hub telemetry; removal is high via built-ins."
+    }
+  ]
+}

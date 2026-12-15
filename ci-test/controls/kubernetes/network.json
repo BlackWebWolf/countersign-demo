@@ -1,0 +1,237 @@
+{
+  "controls": [
+    {
+      "id": "K8S-NETWORK.1",
+      "title": "Network policy changes must be reviewed",
+      "severity": "high",
+      "description": "Network policies are the pod firewall: a changed or deleted policy can open traffic between namespaces or to the internet.",
+      "remediation": "Review selectors and ingress/egress rules; add allow policies rather than removing deny defaults.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/network_policy_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_network_policy", "kubernetes_network_policy_v1"]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.2",
+      "title": "Services must not be newly exposed through load balancers or node ports",
+      "severity": "high",
+      "description": "Changing a Service to LoadBalancer or NodePort publishes it outside the cluster.",
+      "remediation": "Expose services through the reviewed ingress path; restrict load_balancer_source_ranges.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/service_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_service", "kubernetes_service_v1"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.*.type", "op": "added", "set": true, "value": "LoadBalancer"},
+            {"path": "spec.*.type", "op": "added", "set": true, "value": "NodePort"},
+            {"path": "spec.*.external_ips", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.3",
+      "title": "Ingress and API aggregation changes must be reviewed",
+      "severity": "high",
+      "description": "Ingress rules route external hostnames to services; an APIService sends API requests for a group to a backend service.",
+      "remediation": "Review hostnames, paths, TLS and backends before applying.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/ingress/",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/api_service_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_ingress", "kubernetes_ingress_v1", "kubernetes_ingress_class", "kubernetes_ingress_class_v1", "kubernetes_api_service", "kubernetes_api_service_v1"]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.4",
+      "title": "Services must not be newly exposed through load balancers or node ports",
+      "severity": "high",
+      "description": "A Service created as or switched to LoadBalancer or NodePort, or given externalIPs, is reachable from outside the cluster network.",
+      "remediation": "Expose services through the reviewed ingress path; restrict loadBalancerSourceRanges or use an internal load balancer.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types"
+      ],
+      "match": {
+        "types": ["k8s:core/Service"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.type", "op": "added", "set": true, "value": "LoadBalancer"},
+            {"path": "spec.type", "op": "added", "set": true, "value": "NodePort"},
+            {"path": "spec.externalIPs", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.5",
+      "title": "Network policies must not be deleted",
+      "severity": "high",
+      "description": "Deleting a NetworkPolicy removes the isolation it gave the pods it selected; when it was the only policy selecting them, they accept traffic from everywhere.",
+      "remediation": "Replace the policy with a narrower one in the same change, or delete it in a separate reviewed change.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+      ],
+      "match": {
+        "types": ["k8s:networking.k8s.io/NetworkPolicy"],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.6",
+      "title": "Network policies must not allow all ingress to every pod",
+      "severity": "critical",
+      "description": "A policy with an empty podSelector selects every pod in the namespace; an ingress rule with neither from nor ports then admits all traffic to all of them and overrides every deny-by-default policy there.",
+      "remediation": "Allow specific sources with podSelector, namespaceSelector or ipBlock, and specific ports.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/#allow-all-ingress-traffic"
+      ],
+      "match": {
+        "types": ["k8s:networking.k8s.io/NetworkPolicy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.ingress", "op": "changed"},
+            {"path": "spec.podSelector", "op": "changed"}
+          ]},
+          {"path": "spec.podSelector", "op": "empty"},
+          {"path": "spec.ingress", "element": [
+            {"path": "from", "op": "empty"},
+            {"path": "ports", "op": "empty"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.7",
+      "title": "Network policies must not newly allow ingress from any address",
+      "severity": "high",
+      "description": "An ipBlock of 0.0.0.0/0 or ::/0 in an ingress rule admits traffic from every address, including the internet when the pods are reachable from outside.",
+      "remediation": "Allow the specific CIDRs, namespaces or pods that need access.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource"
+      ],
+      "match": {
+        "types": ["k8s:networking.k8s.io/NetworkPolicy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.ingress.*.from.*.ipBlock.cidr", "op": "added", "set": true, "value": "0.0.0.0/0"},
+            {"path": "spec.ingress.*.from.*.ipBlock.cidr", "op": "added", "set": true, "value": "::/0"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.8",
+      "title": "Ingresses must not serve hosts without TLS",
+      "severity": "high",
+      "description": "An Ingress without spec.tls, or a host dropped from it, serves that host over plain HTTP unless the load balancer in front adds TLS.",
+      "remediation": "Keep a spec.tls entry with a certificate secret for every host, or document where TLS is terminated.",
+      "category": "network",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/ingress/#tls"
+      ],
+      "match": {
+        "types": ["k8s:networking.k8s.io/Ingress"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "spec.tls", "op": "empty"},
+              {"any_of": [
+                {"path": "spec.tls", "op": "changed"},
+                {"path": "spec.rules", "op": "changed"}
+              ]}
+            ]},
+            {"path": "spec.tls.*.hosts", "op": "removed", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.9",
+      "title": "Ingress hostnames and default backends must change only when reviewed",
+      "severity": "high",
+      "description": "A host added to or removed from an Ingress, or a new default backend, routes external names to a different service or stops serving them.",
+      "remediation": "Check the DNS records, certificates and backends of every host the change touches.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://kubernetes.io/docs/concepts/services-networking/ingress/#name-based-virtual-hosting",
+        "https://kubernetes.io/docs/concepts/services-networking/ingress/#default-backend"
+      ],
+      "match": {
+        "types": ["k8s:networking.k8s.io/Ingress"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.rules.*.host", "op": "added", "set": true},
+            {"path": "spec.rules.*.host", "op": "removed", "set": true},
+            {"path": "spec.defaultBackend", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-NETWORK.10",
+      "title": "APIServices must not skip TLS verification",
+      "severity": "critical",
+      "description": "With insecureSkipTLSVerify the API server sends every request for the group, with the caller's identity, to its backend without checking who answers.",
+      "remediation": "Set caBundle to the CA that signed the backend's serving certificate.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/",
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/"
+      ],
+      "match": {
+        "types": ["k8s:apiregistration.k8s.io/APIService"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "spec.insecureSkipTLSVerify", "op": "added", "set": true, "value": true}
+        ]
+      }
+    }
+  ],
+
+  "reviewed": [
+    {"types": ["kubernetes_endpoints", "kubernetes_endpoints_v1", "kubernetes_endpoint_slice_v1"], "reason": "manual endpoints: backends of a Service, changes rated by built-ins and the Service itself is K8S-NETWORK.2"},
+    {"types": ["k8s:core/Endpoints", "k8s:discovery.k8s.io/EndpointSlice"], "reason": "native manual endpoints: backends of a Service without a selector; controller-owned ones are left out of the comparison, the Service itself is K8S-NETWORK.4 and high on update or delete by built-ins"},
+    {"types": ["k8s:networking.k8s.io/IngressClass"], "reason": "picks the controller that serves an Ingress; sensitive, so any change is high by built-ins, and the routes themselves are K8S-NETWORK.8 and K8S-NETWORK.9"},
+    {"types": ["k8s:networking.k8s.io/IPAddress", "k8s:networking.k8s.io/ServiceCIDR"], "reason": "cluster IP allocation: no exposure outside the cluster; a deleted range blocks new Service IPs and is high by built-ins"}
+  ]
+}

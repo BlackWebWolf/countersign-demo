@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_bcmdataexports_export"
+      ],
+      "reason": "Billing data exports write cost reports to an S3 bucket the export names; access to that data is governed by the bucket policy (S3 controls), and deletes are already high via built-ins."
+    }
+  ]
+}

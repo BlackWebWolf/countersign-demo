@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_autoscalingplans_scaling_plan"
+      ],
+      "reason": "Scaling plans set target tracking over Auto Scaling groups; capacity minimums live on the groups themselves (aws_autoscaling_*, reviewed with the autoscaling service), and deletes are already high via built-ins."
+    }
+  ]
+}

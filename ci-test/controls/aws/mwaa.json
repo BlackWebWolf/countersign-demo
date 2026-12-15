@@ -1,0 +1,38 @@
+{
+  "controls": [
+    {
+      "id": "AWS-MWAA.1",
+      "title": "MWAA web server must not be switched to public access",
+      "severity": "high",
+      "description": "PUBLIC_ONLY puts the Airflow UI, which can trigger DAGs with the execution role, on the internet behind only IAM sign-in.",
+      "remediation": "Keep webserver_access_mode PRIVATE_ONLY and reach the UI through VPC endpoints or a VPN.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/mwaa_environment"
+      ],
+      "match": {
+        "types": [
+          "aws_mwaa_environment"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "webserver_access_mode",
+            "op": "eq",
+            "value": "PUBLIC_ONLY"
+          },
+          {
+            "path": "webserver_access_mode",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,341 @@
+[
+  {
+    "name": "repository policy public",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository_policy.this",
+          "type": "aws_ecr_repository_policy",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "repository": "r",
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"ecr:BatchGetImage\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"severity": "critical", "rules": ["AWS-ECR.1", "AWS-ECR.2"]}
+  },
+  {
+    "name": "repository policy org-scoped",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository_policy.this",
+          "type": "aws_ecr_repository_policy",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "repository": "r",
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"ecr:BatchGetImage\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"severity": "high", "rules": ["AWS-ECR.2"], "not_rules": ["AWS-ECR.1"]}
+  },
+  {
+    "name": "repository policy deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository_policy.this",
+          "type": "aws_ecr_repository_policy",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"repository": "r"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ECR.2"]}
+  },
+  {
+    "name": "tags made mutable",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository.this",
+          "type": "aws_ecr_repository",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "r", "image_tag_mutability": "IMMUTABLE"},
+            "after": {"name": "r", "image_tag_mutability": "MUTABLE"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ECR.3"]}
+  },
+  {
+    "name": "tags made immutable",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository.this",
+          "type": "aws_ecr_repository",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "r", "image_tag_mutability": "MUTABLE"},
+            "after": {"name": "r", "image_tag_mutability": "IMMUTABLE"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ECR.3"]}
+  },
+  {
+    "name": "scan on push off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository.this",
+          "type": "aws_ecr_repository",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "image_scanning_configuration": [{"scan_on_push": true}]
+            },
+            "after": {
+              "name": "r",
+              "image_scanning_configuration": [{"scan_on_push": false}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ECR.4"]}
+  },
+  {
+    "name": "registry scanning to basic",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_registry_scanning_configuration.this",
+          "type": "aws_ecr_registry_scanning_configuration",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"scan_type": "ENHANCED"}, "after": {"scan_type": "BASIC"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ECR.4"]}
+  },
+  {
+    "name": "scan on push on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_repository.this",
+          "type": "aws_ecr_repository",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "image_scanning_configuration": [{"scan_on_push": false}]
+            },
+            "after": {
+              "name": "r",
+              "image_scanning_configuration": [{"scan_on_push": true}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ECR.4"]}
+  },
+  {
+    "name": "lifecycle policy changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "repository": "r",
+              "policy": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":100},\"action\":{\"type\":\"expire\"}}]}"
+            },
+            "after": {
+              "repository": "r",
+              "policy": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":10},\"action\":{\"type\":\"expire\"}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ECR.5"]}
+  },
+  {
+    "name": "lifecycle policy reformatted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"repository": "r", "policy": "{\"rules\": []}"},
+            "after": {"repository": "r", "policy": "{\"rules\":[]}"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ECR.5"]}
+  },
+  {
+    "name": "public repository created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecrpublic_repository.this",
+          "type": "aws_ecrpublic_repository",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"repository_name": "r"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ECR.6"]}
+  },
+  {
+    "name": "public repository description",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecrpublic_repository.this",
+          "type": "aws_ecrpublic_repository",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"repository_name": "r"},
+            "after": {"repository_name": "r", "force_destroy": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ECR.6"]}
+  },
+  {
+    "name": "lifecycle policy created: tagged images expire by age",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "repository": "r",
+              "policy": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"tagged\",\"countType\":\"sinceImagePushed\",\"countNumber\":30,\"countUnit\":\"days\",\"tagPrefixList\":[\"v\"]},\"action\":{\"type\":\"expire\"}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-ECR.5"
+      ]
+    }
+  },
+  {
+    "name": "lifecycle policy created: keeps the newest 20 tagged releases",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "repository": "r",
+              "policy": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"tagged\",\"countType\":\"imageCountMoreThan\",\"countNumber\":20,\"tagPrefixList\":[\"v\"]},\"action\":{\"type\":\"expire\"}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-ECR.5"
+      ]
+    }
+  },
+  {
+    "name": "lifecycle policy created: untagged images expire by age",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "repository": "r",
+              "policy": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"untagged\",\"countType\":\"sinceImagePushed\",\"countNumber\":14,\"countUnit\":\"days\"},\"action\":{\"type\":\"expire\"}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-ECR.5"
+      ]
+    }
+  },
+  {
+    "name": "lifecycle policy known only after apply",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ecr_lifecycle_policy.this",
+          "type": "aws_ecr_lifecycle_policy",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "repository": "r"
+            },
+            "after_unknown": {
+              "policy": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "rules": [
+        "AWS-ECR.5"
+      ]
+    }
+  }
+]

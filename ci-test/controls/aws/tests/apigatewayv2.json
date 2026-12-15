@@ -1,0 +1,116 @@
+[
+  {
+    "name": "route authorization removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_route.this",
+          "type": "aws_apigatewayv2_route",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"route_key": "GET /a", "authorization_type": "JWT"},
+            "after": {"route_key": "GET /a", "authorization_type": "NONE"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-APIGATEWAYV2.1"]}
+  },
+  {
+    "name": "route authorization added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_route.this",
+          "type": "aws_apigatewayv2_route",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"route_key": "GET /a", "authorization_type": "NONE"},
+            "after": {"route_key": "GET /a", "authorization_type": "JWT"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-APIGATEWAYV2.1"]}
+  },
+  {
+    "name": "stage logging removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_stage.this",
+          "type": "aws_apigatewayv2_stage",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "$default",
+              "access_log_settings": [{"destination_arn": "a", "format": "f"}]
+            },
+            "after": {"name": "$default", "access_log_settings": []}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-APIGATEWAYV2.2"]}
+  },
+  {
+    "name": "stage logging added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_stage.this",
+          "type": "aws_apigatewayv2_stage",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "$default", "access_log_settings": []},
+            "after": {
+              "name": "$default",
+              "access_log_settings": [{"destination_arn": "a", "format": "f"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-APIGATEWAYV2.2"]}
+  },
+  {
+    "name": "default endpoint re-enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_api.this",
+          "type": "aws_apigatewayv2_api",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "a", "disable_execute_api_endpoint": true},
+            "after": {"name": "a", "disable_execute_api_endpoint": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-APIGATEWAYV2.3"]}
+  },
+  {
+    "name": "default endpoint disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_apigatewayv2_api.this",
+          "type": "aws_apigatewayv2_api",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "a", "disable_execute_api_endpoint": false},
+            "after": {"name": "a", "disable_execute_api_endpoint": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-APIGATEWAYV2.3"]}
+  }
+]

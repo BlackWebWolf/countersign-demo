@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_comprehend_document_classifier",
+        "aws_comprehend_entity_recognizer"
+      ],
+      "reason": "Comprehend classifiers and recognizers are trained models; training data stays in S3 and deletes are already high via built-ins."
+    }
+  ]
+}

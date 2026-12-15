@@ -1,0 +1,118 @@
+[
+  {
+    "name": "APIM subscription weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management_api.t0",
+          "type": "azurerm_api_management_api",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "subscription_required": true},
+            "after": {"name": "x", "subscription_required": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-APIM.1"]}
+  },
+  {
+    "name": "APIM subscription hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management_api.t0",
+          "type": "azurerm_api_management_api",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "subscription_required": false},
+            "after": {"name": "x", "subscription_required": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-APIM.1"]}
+  },
+  {
+    "name": "APIM policy: positive",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management_api_policy.t0",
+          "type": "azurerm_api_management_api_policy",
+          "change": {
+            "actions": ["update"],
+            "before": {"xml_content": "<policies><inbound><validate-jwt/></inbound></policies>"},
+            "after": {"xml_content": "<policies><inbound/></policies>"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-APIM.2"]}
+  },
+  {
+    "name": "APIM policy: negative",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management_api_policy.t0",
+          "type": "azurerm_api_management_api_policy",
+          "change": {"actions": ["delete"], "before": {"xml_content": "<policies/>"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-APIM.2"]}
+  },
+  {
+    "name": "APIM network weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management.t0",
+          "type": "azurerm_api_management",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "virtual_network_type": "Internal"},
+            "after": {"name": "x", "virtual_network_type": "External"}
+          }
+        },
+        {
+          "address": "azurerm_api_management.t1",
+          "type": "azurerm_api_management",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "security": [{"frontend_tls10_enabled": false}]},
+            "after": {"name": "x", "security": [{"frontend_tls10_enabled": true}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-APIM.3"]}
+  },
+  {
+    "name": "APIM network hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_api_management.t0",
+          "type": "azurerm_api_management",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "virtual_network_type": "External"},
+            "after": {"name": "x", "virtual_network_type": "Internal"}
+          }
+        },
+        {
+          "address": "azurerm_api_management.t1",
+          "type": "azurerm_api_management",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "security": [{"frontend_tls10_enabled": true}]},
+            "after": {"name": "x", "security": [{"frontend_tls10_enabled": false}]}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-APIM.3"]}
+  }
+]

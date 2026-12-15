@@ -1,0 +1,45 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SYNTHETICS.1",
+      "title": "Synthetics canaries must not be stopped",
+      "severity": "high",
+      "description": "A stopped canary silently stops probing the endpoint its alarms watch.",
+      "remediation": "Keep start_canary true; delete or stop canaries only with the service owners.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/synthetics_canary"
+      ],
+      "match": {
+        "types": [
+          "aws_synthetics_canary"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "start_canary",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "start_canary",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_synthetics_group",
+        "aws_synthetics_group_association"
+      ],
+      "reason": "Synthetics groups only organise canaries."
+    }
+  ]
+}

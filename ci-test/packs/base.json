@@ -1,0 +1,7 @@
+{
+  "name": "base",
+  "version": "0.3.0",
+  "description": "Provider-agnostic controls on common attribute names: deletion protection, final snapshots, backups, PITR, versioning, encryption, public access, wildcard principals, logging and deletes from removed configuration",
+  "include": ["BASE-*"],
+  "paths": ["../controls/base"]
+}

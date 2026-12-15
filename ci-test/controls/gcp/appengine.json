@@ -1,0 +1,18 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_app_engine_application",
+        "google_app_engine_application_url_dispatch_rules",
+        "google_app_engine_domain_mapping",
+        "google_app_engine_firewall_rule",
+        "google_app_engine_flexible_app_version",
+        "google_app_engine_service_network_settings",
+        "google_app_engine_service_split_traffic",
+        "google_app_engine_standard_app_version"
+      ],
+      "reason": "App Engine apps, versions, dispatch and firewall: deployments are medium updates, firewall and dispatch rule deletes high via built-ins; invocation of IAP-protected apps is IAM (GCP-IAM.1)"
+    }
+  ]
+}

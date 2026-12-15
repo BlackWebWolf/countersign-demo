@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_looker_instance"
+      ],
+      "reason": "Looker (Google Cloud core) instances: content lives in the instance and is backed up by the service; instance deletes are high via built-ins and access is IAM (GCP-IAM.1)"
+    }
+  ]
+}

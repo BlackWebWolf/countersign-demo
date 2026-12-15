@@ -1,0 +1,128 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-BACKUP.1",
+      "title": "Backup vault immutability, soft delete and redundancy must not be weakened",
+      "severity": "critical",
+      "description": "Disabling vault immutability or soft delete lets backups be deleted immediately, the first step of a ransomware attack; less redundant storage or no cross-region restore shrinks recovery options.",
+      "remediation": "Keep immutability locked or enabled, soft delete AlwaysOn or On, geo-redundant storage and cross-region restore.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/backup/backup-azure-immutable-vault-concept",
+        "https://learn.microsoft.com/en-us/azure/backup/backup-azure-security-feature-cloud"
+      ],
+      "match": {
+        "types": ["azurerm_recovery_services_vault", "azurerm_data_protection_backup_vault"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "immutability", "op": "decreased", "order": ["Disabled", "Unlocked", "Locked"]},
+              {"path": "soft_delete", "op": "decreased", "order": ["Off", "On", "AlwaysOn"]},
+              {
+                "path": "storage_mode_type",
+                "op": "decreased",
+                "order": ["LocallyRedundant", "ZoneRedundant", "GeoRedundant"]
+              },
+              {"path": "redundancy", "op": "decreased", "order": ["LocallyRedundant", "ZoneRedundant", "GeoRedundant"]},
+              {
+                "all_of": [
+                  {"path": "cross_region_restore_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "cross_region_restore_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {"path": "retention_duration_in_days", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-BACKUP.2",
+      "title": "Backup protection and vaults must not be removed",
+      "severity": "critical",
+      "description": "Removing a protected item stops its backups and can delete existing recovery points; removing a vault or its resource guard removes the backups or the multi-user authorization protecting them.",
+      "remediation": "Stop protection deliberately with retain-data in a reviewed change; keep resource guards associated.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization-concept",
+        "https://learn.microsoft.com/en-us/azure/backup/backup-azure-delete-vault"
+      ],
+      "match": {
+        "types": [
+          "azurerm_backup_protected_vm",
+          "azurerm_backup_protected_file_share",
+          "azurerm_backup_container_storage_account",
+          "azurerm_data_protection_backup_instance_*",
+          "azurerm_recovery_services_vault",
+          "azurerm_data_protection_backup_vault",
+          "azurerm_recovery_services_vault_resource_guard_association",
+          "azurerm_data_protection_backup_vault_resource_guard_association",
+          "azurerm_data_protection_resource_guard"
+        ],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "AZURE-BACKUP.3",
+      "title": "Backup policy retention must not be shortened",
+      "severity": "high",
+      "description": "Shorter daily, weekly, monthly or yearly retention deletes older recovery points on the next run.",
+      "remediation": "Keep retention counts and durations at their current length or longer.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/backup/backup-azure-vms-introduction",
+        "https://learn.microsoft.com/en-us/azure/backup/backup-vault-overview"
+      ],
+      "match": {
+        "types": [
+          "azurerm_backup_policy_vm",
+          "azurerm_backup_policy_file_share",
+          "azurerm_backup_policy_vm_workload",
+          "azurerm_data_protection_backup_policy_*"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "retention_daily.*.count", "op": "decreased"},
+              {"path": "retention_weekly.*.count", "op": "decreased"},
+              {"path": "retention_monthly.*.count", "op": "decreased"},
+              {"path": "retention_yearly.*.count", "op": "decreased"},
+              {"path": "protection_policy.*.retention_daily.*.count", "op": "decreased"},
+              {"path": "protection_policy.*.retention_weekly.*.count", "op": "decreased"},
+              {"path": "protection_policy.*.retention_monthly.*.count", "op": "decreased"},
+              {"path": "protection_policy.*.retention_yearly.*.count", "op": "decreased"},
+              {"path": "protection_policy.*.simple_retention.*.count", "op": "decreased"},
+              {"path": "default_retention_duration", "op": "changed"},
+              {"path": "retention_rule", "op": "changed"},
+              {"path": "operational_default_retention_duration", "op": "changed"},
+              {"path": "vault_default_retention_duration", "op": "changed"},
+              {"path": "default_retention_rule", "op": "changed"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_data_protection_backup_vault_customer_managed_key"],
+      "reason": "Encryption key for backup data; key rotation keeps data readable, removal is a delete rated high via built-ins."
+    },
+    {
+      "types": ["azurerm_site_recovery_*"],
+      "reason": "Azure Site Recovery replication fabric, mappings and plans: stopping replication of a VM is a delete rated high via built-ins and source data is untouched."
+    }
+  ]
+}

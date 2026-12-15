@@ -1,0 +1,129 @@
+{
+  "controls": [
+    {
+      "id": "K8S-CLUSTER.1",
+      "title": "CustomResourceDefinitions must not be deleted or replaced",
+      "severity": "critical",
+      "description": "Deleting a CRD deletes every custom object of its kind in every namespace, and the controllers that read them act on the loss (a database or certificate operator may tear down what the objects described).",
+      "remediation": "Delete the custom objects deliberately first, or keep the CRD and stop serving it in a separate reviewed change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#delete-a-customresourcedefinition"
+      ],
+      "match": {
+        "types": ["k8s:apiextensions.k8s.io/CustomResourceDefinition"],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "K8S-CLUSTER.2",
+      "title": "CRD versions must not be removed or stop being served",
+      "severity": "high",
+      "description": "Clients, controllers and manifests that use a removed or unserved version fail; the API server refuses to remove a version still listed in status.storedVersions, so such a change fails at apply.",
+      "remediation": "Migrate stored objects and clients to the new version, mark the old one deprecated, then stop serving it in a later change.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/"
+      ],
+      "match": {
+        "types": ["k8s:apiextensions.k8s.io/CustomResourceDefinition"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.versions.*.name", "op": "removed", "set": true},
+            {"path": "spec.versions.*.served", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-CLUSTER.3",
+      "title": "CRD storage versions and conversion must change only when reviewed",
+      "severity": "high",
+      "description": "The storage version decides how objects are written to etcd and the conversion strategy how they are read in every other version; a wrong switch or a broken conversion webhook makes existing objects unreadable.",
+      "remediation": "Add the new version with conversion first, switch storage in its own change, then migrate stored objects before removing the old version.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/"
+      ],
+      "match": {
+        "types": ["k8s:apiextensions.k8s.io/CustomResourceDefinition"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.versions.*.storage", "op": "changed"},
+            {"path": "spec.conversion", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-CLUSTER.4",
+      "title": "Flow schemas must not route requests to the exempt priority level",
+      "severity": "high",
+      "description": "Requests matched by a FlowSchema on the exempt priority level skip API Priority and Fairness limits; a busy or hostile client there can overload the API server for everyone.",
+      "remediation": "Assign a limited priority level; keep exempt for the built-in system:masters schema.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://kubernetes.io/docs/concepts/cluster-administration/flow-control/"
+      ],
+      "match": {
+        "types": ["k8s:flowcontrol.apiserver.k8s.io/FlowSchema"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "spec.priorityLevelConfiguration.name", "op": "eq", "value": "exempt"},
+          {"any_of": [
+            {"path": "spec.priorityLevelConfiguration", "op": "changed"},
+            {"path": "spec.rules", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-CLUSTER.5",
+      "title": "RuntimeClass handlers must not change unreviewed",
+      "severity": "high",
+      "description": "A RuntimeClass names the container runtime configuration (handler) its pods run under, such as a sandboxed runtime; pointing it at another handler changes the isolation of every pod that uses the class.",
+      "remediation": "Create a new RuntimeClass for the new handler and move workloads to it in reviewed changes.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/containers/runtime-class/"
+      ],
+      "match": {
+        "types": [
+          "k8s:node.k8s.io/RuntimeClass"
+        ],
+        "actions": [
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "handler",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["k8s:flowcontrol.apiserver.k8s.io/PriorityLevelConfiguration"], "reason": "concurrency shares and queueing of API requests: capacity tuning, no access or data change; schemas routed to exempt are K8S-CLUSTER.4, an update is medium and a delete high by built-ins"},
+    {"types": ["k8s:core/Node", "k8s:core/ComponentStatus", "k8s:core/Binding"], "reason": "nodes register themselves and component statuses and bindings are written by the scheduler and API server, not by manifests; a node object in a set is an update medium, a delete high by built-ins"},
+    {"types": ["k8s:core/Event", "k8s:events.k8s.io/Event", "k8s:coordination.k8s.io/Lease", "k8s:coordination.k8s.io/LeaseCandidate"], "reason": "events and leader-election leases are runtime records written by components; no access, routing or data change"},
+    {"types": ["k8s:storagemigration.k8s.io/StorageVersionMigration"], "reason": "rewrites stored objects in their current storage version without changing them; the version decisions are K8S-CLUSTER.2 and K8S-CLUSTER.3"},
+    {"types": ["k8s:certificates.k8s.io/ClusterTrustBundle"], "reason": "publishes CA certificates that pods opt into through projected volumes; signer-linked bundles need the attest permission on the signer, RBAC changes are K8S-RBAC.*; deletes high by built-ins"},
+    {"types": ["k8s:resource.k8s.io/DeviceClass"], "reason": "device classes select which devices a claim may get and pass driver configuration: scheduling of hardware, no access grant of their own; admin access is K8S-WORKLOAD.14 on the claim and K8S-NAMESPACE.4 on the namespace; an update is medium and a delete high by built-ins"},
+    {"types": ["k8s:resource.k8s.io/ResourceSlice"], "reason": "published by dynamic resource allocation drivers to advertise the devices of each node, not by manifests; a slice in a set is an update medium, a delete high by built-ins"},
+    {"types": ["k8s:policy/PodSecurityPolicy"], "reason": "removed from the API in Kubernetes 1.25 and kept in the kind table only so migrations rate as known: a current cluster cannot apply one, so a delete during migration is expected; the replacement, Pod Security admission, is K8S-NAMESPACE.3"}
+  ]
+}

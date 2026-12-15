@@ -1,0 +1,79 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-POLICY.1",
+      "title": "Policy assignments must not stop enforcing or exclude scopes",
+      "severity": "high",
+      "description": "Turning enforcement off or adding not_scopes lets resources that the policy denies be created there, removing a guardrail without deleting it.",
+      "remediation": "Keep enforcement on; fix non-compliant resources or use a time-limited exemption with a reason.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": ["https://learn.microsoft.com/en-us/azure/governance/policy/concepts/assignment-structure"],
+      "match": {
+        "types": [
+          "azurerm_management_group_policy_assignment",
+          "azurerm_subscription_policy_assignment",
+          "azurerm_resource_group_policy_assignment",
+          "azurerm_resource_policy_assignment"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "enforce", "op": "eq", "value": true, "side": "before"},
+                  {"path": "enforce", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "not_scopes", "op": "added", "set": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POLICY.2",
+      "title": "Policy exemptions must be reviewed",
+      "severity": "high",
+      "description": "An exemption removes resources from a policy's evaluation; a Waiver exemption hides non-compliance from reporting as well.",
+      "remediation": "Prefer Mitigated exemptions with an expiry date and a description of the compensating control.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": ["https://learn.microsoft.com/en-us/azure/governance/policy/concepts/exemption-structure"],
+      "match": {
+        "types": [
+          "azurerm_management_group_policy_exemption",
+          "azurerm_subscription_policy_exemption",
+          "azurerm_resource_group_policy_exemption",
+          "azurerm_resource_policy_exemption"
+        ],
+        "actions": ["create", "update", "replace"]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_policy_definition",
+        "azurerm_policy_set_definition",
+        "azurerm_management_group_policy_set_definition"
+      ],
+      "reason": "Definitions take effect only when assigned; assignment enforcement and scope exclusions are AZURE-POLICY.1."
+    },
+    {
+      "types": [
+        "azurerm_management_group_policy_remediation",
+        "azurerm_subscription_policy_remediation",
+        "azurerm_resource_group_policy_remediation",
+        "azurerm_resource_policy_remediation"
+      ],
+      "reason": "Remediation tasks apply an assigned policy's deployIfNotExists/modify effect to existing resources; they bring resources into compliance."
+    },
+    {
+      "types": ["azurerm_policy_virtual_machine_configuration_assignment"],
+      "reason": "Guest configuration (machine configuration) audits or applies settings inside VMs; removal is a delete rated high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+[
+  {
+    "name": "AWS-QUICKSIGHT.1 fires: protection off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_account_settings.a",
+          "type": "aws_quicksight_account_settings",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "termination_protection_enabled": true
+            },
+            "after": {
+              "termination_protection_enabled": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-QUICKSIGHT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.1 fires: subscription deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_account_subscription.a",
+          "type": "aws_quicksight_account_subscription",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "edition": "ENTERPRISE"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-QUICKSIGHT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.1 quiet: edition upgraded",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_account_subscription.a",
+          "type": "aws_quicksight_account_subscription",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "edition": "STANDARD"
+            },
+            "after": {
+              "edition": "ENTERPRISE"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-QUICKSIGHT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.2 fires: SSL disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_data_source.a",
+          "type": "aws_quicksight_data_source",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "ssl_properties": [
+                {
+                  "disable_ssl": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-QUICKSIGHT.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.2 quiet: SSL on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_data_source.a",
+          "type": "aws_quicksight_data_source",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "ssl_properties": [
+                {
+                  "disable_ssl": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-QUICKSIGHT.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.3 fires: restriction off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_ip_restriction.a",
+          "type": "aws_quicksight_ip_restriction",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "enabled": true
+            },
+            "after": {
+              "enabled": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-QUICKSIGHT.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QUICKSIGHT.3 quiet: restriction on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_quicksight_ip_restriction.a",
+          "type": "aws_quicksight_ip_restriction",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "enabled": false
+            },
+            "after": {
+              "enabled": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-QUICKSIGHT.3"
+      ]
+    }
+  }
+]

@@ -1,0 +1,237 @@
+[
+  {
+    "name": "key disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"is_enabled": true}, "after": {"is_enabled": false}}
+        }
+      ]
+    },
+    "expect": {"severity": "critical", "rules": ["AWS-KMS.1"]}
+  },
+  {
+    "name": "key enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"is_enabled": false}, "after": {"is_enabled": true}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-KMS.1"]}
+  },
+  {
+    "name": "key policy AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key_policy.this",
+          "type": "aws_kms_key_policy",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "key_id": "k",
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"kms:Decrypt\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-KMS.2"]}
+  },
+  {
+    "name": "real plan: key policy gains AWS *",
+    "file": "../../../testdata/scenarios/aws-kms-key-policy-wildcard.json",
+    "expect": {"rules": ["AWS-KMS.2"]}
+  },
+  {
+    "name": "key policy wildcard with CallerAccount",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"kms:Decrypt\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"kms:CallerAccount\": \"000000000000\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-KMS.2"]}
+  },
+  {
+    "name": "key policy deny wildcard",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Deny\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"kms:ScheduleKeyDeletion\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-KMS.2"]}
+  },
+  {
+    "name": "rotation off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"enable_key_rotation": true},
+            "after": {"enable_key_rotation": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-KMS.3"]}
+  },
+  {
+    "name": "rotation on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"enable_key_rotation": false},
+            "after": {"enable_key_rotation": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-KMS.3"]}
+  },
+  {
+    "name": "new key, key policy not set (AWS default policy)",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "description": "k",
+              "enable_key_rotation": true
+            },
+            "after_unknown": {
+              "policy": true,
+              "arn": true,
+              "id": true
+            }
+          }
+        }
+      ],
+      "configuration": {
+        "root_module": {
+          "resources": [
+            {
+              "address": "aws_kms_key.this",
+              "mode": "managed",
+              "type": "aws_kms_key",
+              "name": "this",
+              "expressions": {
+                "description": {
+                  "constant_value": "x"
+                },
+                "enable_key_rotation": {
+                  "constant_value": "x"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-KMS.2",
+        "AWS-IAM.9"
+      ]
+    }
+  },
+  {
+    "name": "new key, key policy known only after apply",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kms_key.this",
+          "type": "aws_kms_key",
+          "name": "this",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "description": "k"
+            },
+            "after_unknown": {
+              "policy": true,
+              "arn": true,
+              "id": true
+            }
+          }
+        }
+      ],
+      "configuration": {
+        "root_module": {
+          "resources": [
+            {
+              "address": "aws_kms_key.this",
+              "mode": "managed",
+              "type": "aws_kms_key",
+              "name": "this",
+              "expressions": {
+                "description": {
+                  "constant_value": "x"
+                },
+                "policy": {
+                  "constant_value": "x"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-KMS.2"
+      ]
+    }
+  }
+]

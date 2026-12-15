@@ -1,0 +1,106 @@
+[
+  {
+    "name": "S3 bucket changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kinesis_firehose_delivery_stream.this",
+          "type": "aws_kinesis_firehose_delivery_stream",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "f",
+              "destination": "extended_s3",
+              "extended_s3_configuration": [{"bucket_arn": "arn:aws:s3:::a"}]
+            },
+            "after": {
+              "name": "f",
+              "destination": "extended_s3",
+              "extended_s3_configuration": [{"bucket_arn": "arn:aws:s3:::b"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-FIREHOSE.1"]}
+  },
+  {
+    "name": "buffer size changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kinesis_firehose_delivery_stream.this",
+          "type": "aws_kinesis_firehose_delivery_stream",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "f",
+              "destination": "extended_s3",
+              "extended_s3_configuration": [{"bucket_arn": "arn:aws:s3:::a", "buffering_size": 5}]
+            },
+            "after": {
+              "name": "f",
+              "destination": "extended_s3",
+              "extended_s3_configuration": [{"bucket_arn": "arn:aws:s3:::a", "buffering_size": 64}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-FIREHOSE.1"]}
+  },
+  {
+    "name": "SSE off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kinesis_firehose_delivery_stream.this",
+          "type": "aws_kinesis_firehose_delivery_stream",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "f",
+              "destination": "extended_s3",
+              "server_side_encryption": [{"enabled": true}]
+            },
+            "after": {
+              "name": "f",
+              "destination": "extended_s3",
+              "server_side_encryption": [{"enabled": false}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-FIREHOSE.2"]}
+  },
+  {
+    "name": "SSE on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_kinesis_firehose_delivery_stream.this",
+          "type": "aws_kinesis_firehose_delivery_stream",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "f",
+              "destination": "extended_s3",
+              "server_side_encryption": [{"enabled": false}]
+            },
+            "after": {
+              "name": "f",
+              "destination": "extended_s3",
+              "server_side_encryption": [{"enabled": true}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-FIREHOSE.2"]}
+  }
+]

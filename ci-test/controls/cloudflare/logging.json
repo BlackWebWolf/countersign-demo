@@ -1,0 +1,75 @@
+{
+  "controls": [
+    {
+      "id": "CF-LOGPUSH.1",
+      "title": "Logpush jobs and log retention must not be turned off",
+      "severity": "critical",
+      "description": "A disabled or deleted Logpush job, or turning off Logpull retention, stops shipping HTTP, firewall or Zero Trust logs to the SIEM: an audit trail disappears.",
+      "remediation": "Keep jobs enabled; replace a job before deleting it.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://developers.cloudflare.com/logs/logpush/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/logpush_job"
+      ],
+      "match": {
+        "types": ["cloudflare_logpush_job", "cloudflare_logpull_retention"],
+        "attributes": [
+          {"any_of": [
+            {"path": "enabled", "op": "removed", "set": true, "value": true},
+            {"path": "flag", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-LOGPUSH.2",
+      "title": "Logpush destinations, datasets and filters must be reviewed",
+      "severity": "high",
+      "description": "Changing a job's destination sends logs (with IPs and headers) somewhere else; a dataset or filter change can drop events.",
+      "remediation": "Review the new destination owner and the filter before applying.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/logpush_job"
+      ],
+      "match": {
+        "types": ["cloudflare_logpush_job"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "destination_conf", "op": "changed"},
+            {"path": "dataset", "op": "changed"},
+            {"path": "filter", "op": "changed"},
+            {"path": "output_options", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-NOTIFICATION.1",
+      "title": "Cloudflare notification policies must not be disabled",
+      "severity": "high",
+      "description": "Notification policies alert on DDoS attacks, certificate expiry, origin errors and security events; disabling one silences them.",
+      "remediation": "Adjust filters or recipients instead of disabling the policy.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://developers.cloudflare.com/notifications/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/notification_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_notification_policy"],
+        "attributes": [
+          {"path": "enabled", "op": "removed", "set": true, "value": true}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["cloudflare_logpush_ownership_challenge", "cloudflare_log_explorer_dataset", "cloudflare_notification_policy_webhooks", "cloudflare_web_analytics_rule", "cloudflare_web_analytics_site", "cloudflare_observatory_scheduled_test"], "reason": "log destination ownership proof, Log Explorer datasets, notification webhooks, analytics and speed tests: no change to what is logged or alerted on; deletes rated high by built-ins"}
+  ]
+}

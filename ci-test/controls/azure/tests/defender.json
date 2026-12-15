@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Defender weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_security_center_subscription_pricing.t0",
+          "type": "azurerm_security_center_subscription_pricing",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "tier": "Standard",
+              "resource_type": "VirtualMachines",
+              "extension": [{"name": "AgentlessVmScanning"}]
+            },
+            "after": {"tier": "Free", "resource_type": "VirtualMachines", "extension": []}
+          }
+        },
+        {
+          "address": "azurerm_security_center_contact.t0",
+          "type": "azurerm_security_center_contact",
+          "change": {
+            "actions": ["update"],
+            "before": {"email": "sec@example.invalid", "alert_notifications": true, "alerts_to_admins": true},
+            "after": {"email": "sec@example.invalid", "alert_notifications": false, "alerts_to_admins": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-DEFENDER.1", "AZURE-DEFENDER.2", "AZURE-DEFENDER.3"]}
+  },
+  {
+    "name": "Defender plan deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_security_center_subscription_pricing.t0",
+          "type": "azurerm_security_center_subscription_pricing",
+          "change": {
+            "actions": ["delete"],
+            "before": {
+              "tier": "Standard",
+              "resource_type": "VirtualMachines",
+              "extension": [{"name": "AgentlessVmScanning"}]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-DEFENDER.1"]}
+  },
+  {
+    "name": "Defender strengthened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_security_center_subscription_pricing.t0",
+          "type": "azurerm_security_center_subscription_pricing",
+          "change": {
+            "actions": ["update"],
+            "before": {"tier": "Free", "resource_type": "VirtualMachines", "extension": []},
+            "after": {
+              "tier": "Standard",
+              "resource_type": "VirtualMachines",
+              "extension": [{"name": "AgentlessVmScanning"}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_security_center_storage_defender.t0",
+          "type": "azurerm_security_center_storage_defender",
+          "change": {
+            "actions": ["update"],
+            "before": {"malware_scanning_on_upload_enabled": false},
+            "after": {"malware_scanning_on_upload_enabled": true}
+          }
+        },
+        {
+          "address": "azurerm_security_center_contact.t0",
+          "type": "azurerm_security_center_contact",
+          "change": {
+            "actions": ["update"],
+            "before": {"email": "a@example.invalid", "alert_notifications": true, "alerts_to_admins": true},
+            "after": {"email": "b@example.invalid", "alert_notifications": true, "alerts_to_admins": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-DEFENDER.1", "AZURE-DEFENDER.2", "AZURE-DEFENDER.3"]}
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_config_deployment",
+        "google_deployment_manager_deployment",
+        "google_design_center_application",
+        "google_design_center_space",
+        "google_saas_runtime_release",
+        "google_saas_runtime_rollout_kind",
+        "google_saas_runtime_saas",
+        "google_saas_runtime_tenant",
+        "google_saas_runtime_unit",
+        "google_saas_runtime_unit_kind",
+        "google_saas_runtime_unit_operation"
+      ],
+      "reason": "Infrastructure Manager, Deployment Manager, Application Design Center and SaaS Runtime deployments: the resources they create are governed by their own controls; deployment deletes are high via built-ins"
+    }
+  ]
+}

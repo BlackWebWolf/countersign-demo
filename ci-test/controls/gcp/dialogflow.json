@@ -1,0 +1,37 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_dialogflow_agent",
+        "google_dialogflow_companion_agent",
+        "google_dialogflow_conversation_profile",
+        "google_dialogflow_cx_agent",
+        "google_dialogflow_cx_entity_type",
+        "google_dialogflow_cx_environment",
+        "google_dialogflow_cx_flow",
+        "google_dialogflow_cx_generative_settings",
+        "google_dialogflow_cx_generator",
+        "google_dialogflow_cx_intent",
+        "google_dialogflow_cx_page",
+        "google_dialogflow_cx_playbook",
+        "google_dialogflow_cx_security_settings",
+        "google_dialogflow_cx_test_case",
+        "google_dialogflow_cx_tool",
+        "google_dialogflow_cx_tool_version",
+        "google_dialogflow_cx_version",
+        "google_dialogflow_cx_webhook",
+        "google_dialogflow_encryption_spec",
+        "google_dialogflow_entity_type",
+        "google_dialogflow_environment",
+        "google_dialogflow_fulfillment",
+        "google_dialogflow_generator",
+        "google_dialogflow_intent",
+        "google_dialogflow_sip_trunk",
+        "google_dialogflow_tool",
+        "google_dialogflow_version"
+      ],
+      "reason": "Dialogflow agents, flows, intents and webhooks: conversational content; webhook credentials and data access are IAM/Secret Manager (GCP-IAM.*, GCP-SECRETMANAGER.*); deletes are high via built-ins"
+    }
+  ]
+}

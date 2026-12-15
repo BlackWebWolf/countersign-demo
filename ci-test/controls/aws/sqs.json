@@ -1,0 +1,119 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SQS.1",
+      "title": "SQS queue policies must not allow public access",
+      "severity": "critical",
+      "description": "A queue policy statement that allows Principal \"*\" without a condition lets any account send, receive or delete messages.",
+      "remediation": "Name the principals, or limit the wildcard with aws:SourceArn or aws:PrincipalOrgID.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "mappings": {"aws-fsbp": ["SQS.3"]},
+      "references": [
+        "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-basic-examples-of-sqs-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sqs_queue_policy"
+      ],
+      "match": {
+        "types": ["aws_sqs_queue_policy", "aws_sqs_queue"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-SQS.2",
+      "title": "SQS queues must not be deleted or replaced with messages in them",
+      "severity": "critical",
+      "description": "Deleting or replacing a queue discards every unconsumed message.",
+      "remediation": "Drain the queue and stop producers first; rename by creating a new queue alongside.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-using-delete-queue.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sqs_queue"
+      ],
+      "match": {"types": ["aws_sqs_queue"], "actions": ["delete", "replace"]}
+    },
+    {
+      "id": "AWS-SQS.3",
+      "title": "SQS message retention must not be shortened",
+      "severity": "high",
+      "description": "Shorter retention drops messages that consumers have not yet processed.",
+      "remediation": "Keep retention above the longest consumer outage you must survive.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-queue-parameters.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sqs_queue"
+      ],
+      "match": {
+        "types": ["aws_sqs_queue"],
+        "attributes": [{"path": "message_retention_seconds", "op": "decreased"}]
+      }
+    },
+    {
+      "id": "AWS-SQS.4",
+      "title": "SQS encryption at rest must not be turned off",
+      "severity": "high",
+      "description": "Turning off SSE-SQS without a KMS key leaves messages unencrypted at rest.",
+      "remediation": "Keep sqs_managed_sse_enabled true or set kms_master_key_id.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {"aws-fsbp": ["SQS.1"]},
+      "references": [
+        "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-server-side-encryption.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sqs_queue"
+      ],
+      "match": {
+        "types": ["aws_sqs_queue"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "sqs_managed_sse_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "sqs_managed_sse_enabled", "op": "eq", "value": false},
+                  {"path": "kms_master_key_id", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "kms_master_key_id", "op": "empty", "value": false, "side": "before"},
+                  {"path": "kms_master_key_id", "op": "empty"},
+                  {"not": {"path": "sqs_managed_sse_enabled", "op": "eq", "value": true}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["aws_sqs_queue_redrive_allow_policy", "aws_sqs_queue_redrive_policy"],
+      "reason": "redrive and redrive-allow policies: dead-letter wiring between queues the account owns; queue access is checked by AWS-SQS.1"
+    }
+  ]
+}

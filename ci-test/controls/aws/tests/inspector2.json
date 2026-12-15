@@ -1,0 +1,84 @@
+[
+  {
+    "name": "ECR scanning removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_inspector2_enabler.this",
+          "type": "aws_inspector2_enabler",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"account_ids": ["000000000000"], "resource_types": ["EC2", "ECR"]},
+            "after": {"account_ids": ["000000000000"], "resource_types": ["EC2"]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-INSPECTOR.1"]}
+  },
+  {
+    "name": "enabler deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_inspector2_enabler.this",
+          "type": "aws_inspector2_enabler",
+          "name": "this",
+          "change": {
+            "actions": ["delete"],
+            "before": {"account_ids": ["000000000000"], "resource_types": ["EC2"]},
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-INSPECTOR.1"]}
+  },
+  {
+    "name": "Lambda scanning added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_inspector2_enabler.this",
+          "type": "aws_inspector2_enabler",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"account_ids": ["000000000000"], "resource_types": ["EC2"]},
+            "after": {"account_ids": ["000000000000"], "resource_types": ["EC2", "LAMBDA"]}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-INSPECTOR.1"]}
+  },
+  {
+    "name": "suppress filter",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_inspector2_filter.this",
+          "type": "aws_inspector2_filter",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "f", "action": "SUPPRESS"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-INSPECTOR.2"]}
+  },
+  {
+    "name": "noop filter",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_inspector2_filter.this",
+          "type": "aws_inspector2_filter",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "f", "action": "NONE"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-INSPECTOR.2"]}
+  }
+]

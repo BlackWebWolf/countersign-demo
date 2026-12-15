@@ -1,0 +1,41 @@
+{
+  "controls": [
+    {
+      "id": "AWS-OBSERVABILITYADMIN.1",
+      "title": "Organization telemetry rules and centralization must not be removed unreviewed",
+      "severity": "high",
+      "description": "Telemetry rules turn on VPC flow logs, ELB/WAF logging and similar telemetry across accounts; centralization rules copy logs to a central account.",
+      "remediation": "Change rule scope in place; review deletions with the security team.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/observabilityadmin_telemetry_rule"
+      ],
+      "match": {
+        "types": [
+          "aws_observabilityadmin_telemetry_rule",
+          "aws_observabilityadmin_telemetry_rule_for_organization",
+          "aws_observabilityadmin_centralization_rule_for_organization"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_observabilityadmin_dataset_integration",
+        "aws_observabilityadmin_s3_table_integration",
+        "aws_observabilityadmin_telemetry_enrichment",
+        "aws_observabilityadmin_telemetry_evaluation",
+        "aws_observabilityadmin_telemetry_evaluation_for_organization",
+        "aws_observabilityadmin_telemetry_pipeline"
+      ],
+      "reason": "Telemetry evaluations, enrichment, pipelines, dataset and S3 table integrations are reporting and transformation settings; deletes are already high via built-ins."
+    }
+  ]
+}

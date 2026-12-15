@@ -1,0 +1,15 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_cloud_identity_group",
+        "google_cloud_identity_group_membership",
+        "google_cloud_identity_inbound_oidc_sso_profile",
+        "google_cloud_identity_inbound_saml_sso_profile",
+        "google_cloud_identity_policy"
+      ],
+      "reason": "Google groups, memberships, SSO profiles and Workspace policies: what a group can do comes from IAM grants (GCP-IAM.*); SSO profile and policy deletes are high via built-ins"
+    }
+  ]
+}

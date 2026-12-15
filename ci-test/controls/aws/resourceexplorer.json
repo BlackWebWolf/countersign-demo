@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_resourceexplorer2_index",
+        "aws_resourceexplorer2_view",
+        "aws_resourcegroups_group",
+        "aws_resourcegroups_resource"
+      ],
+      "reason": "Resource Explorer indexes/views and resource groups are inventory search and grouping; views expose resource metadata only to principals granted through IAM, and deletes are already high via built-ins."
+    }
+  ]
+}

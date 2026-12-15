@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_cur_report_definition"
+      ],
+      "reason": "Cost and usage report definitions write billing data to an S3 bucket governed by its own bucket policy; deletes are already high via built-ins."
+    }
+  ]
+}

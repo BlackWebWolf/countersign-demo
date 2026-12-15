@@ -1,0 +1,104 @@
+[
+  {
+    "name": "AWS-AUDITMANAGER.1 fires: deregistered on destroy",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_auditmanager_account_registration.a",
+          "type": "aws_auditmanager_account_registration",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "deregister_on_destroy": true
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-AUDITMANAGER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AUDITMANAGER.1 quiet: removed from state only",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_auditmanager_account_registration.a",
+          "type": "aws_auditmanager_account_registration",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "deregister_on_destroy": false
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-AUDITMANAGER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AUDITMANAGER.2 fires: delegated admin registered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_auditmanager_organization_admin_account_registration.a",
+          "type": "aws_auditmanager_organization_admin_account_registration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "admin_account_id": "000000000000"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-AUDITMANAGER.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-AUDITMANAGER.2 quiet: framework shared",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_auditmanager_framework_share.a",
+          "type": "aws_auditmanager_framework_share",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "destination_account": "000000000000"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-AUDITMANAGER.2"
+      ]
+    }
+  }
+]

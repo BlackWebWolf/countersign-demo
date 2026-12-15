@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_elastic_beanstalk_application",
+        "aws_elastic_beanstalk_application_version",
+        "aws_elastic_beanstalk_configuration_template",
+        "aws_elastic_beanstalk_environment"
+      ],
+      "reason": "Elastic Beanstalk applications, versions, templates and environments: environment settings are free-form option namespaces the catalogue cannot model; replacing or deleting an environment terminates it and is already high via built-ins. Databases coupled to an environment should be decoupled into aws_db_instance (RDS controls)."
+    }
+  ]
+}

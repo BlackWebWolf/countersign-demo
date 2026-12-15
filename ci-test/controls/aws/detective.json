@@ -1,0 +1,50 @@
+{
+  "controls": [
+    {
+      "id": "AWS-DETECTIVE.1",
+      "title": "Detective behavior graphs must not be removed",
+      "severity": "critical",
+      "description": "Deleting the behavior graph discards the collected investigation data and stops ingestion for all member accounts.",
+      "remediation": "Keep the graph; remove individual members instead.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/detective/latest/APIReference/API_DeleteGraph.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/detective_graph"
+      ],
+      "match": {
+        "types": ["aws_detective_graph", "aws_detective_organization_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "graph_arn", "op": "exists", "side": "before"},
+                  {"path": "graph_arn", "op": "exists", "value": false, "side": "after"},
+                  {"not": {"path": "auto_enable", "op": "exists", "side": "before"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auto_enable", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auto_enable", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_detective_invitation_accepter",
+        "aws_detective_member",
+        "aws_detective_organization_admin_account"
+      ],
+      "reason": "membership, invitations and delegated administrator: they extend the behavior graph to more accounts; the graph itself is checked by AWS-DETECTIVE.1"
+    }
+  ]
+}

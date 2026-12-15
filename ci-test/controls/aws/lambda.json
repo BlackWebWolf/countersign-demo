@@ -1,0 +1,111 @@
+{
+  "controls": [
+    {
+      "id": "AWS-LAMBDA.1",
+      "title": "Lambda permissions must not allow any principal without a source condition",
+      "severity": "critical",
+      "description": "A permission for principal \"*\" without source_arn, source_account or principal_org_id lets any account invoke the function, and a public layer permission lets any account read the layer code.",
+      "remediation": "Name the invoking service or account and set source_arn or source_account; share layers with an organization.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "mappings": {"aws-fsbp": ["Lambda.1"]},
+      "references": [
+        "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_permission"
+      ],
+      "match": {
+        "types": ["aws_lambda_permission", "aws_lambda_layer_version_permission"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "principal", "op": "eq", "value": "*"},
+          {"path": "source_arn", "op": "empty"},
+          {"path": "source_account", "op": "empty"},
+          {"path": "principal_org_id", "op": "empty"},
+          {"path": "organization_id", "op": "empty"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-LAMBDA.2",
+      "title": "Lambda function URLs must require authentication",
+      "severity": "critical",
+      "description": "A function URL with authorization_type NONE is an unauthenticated public HTTPS endpoint for the function.",
+      "remediation": "Use AWS_IAM authorization, or front the function with API Gateway or CloudFront and an authorizer.",
+      "category": "network",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_function_url"
+      ],
+      "match": {
+        "types": ["aws_lambda_function_url"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "authorization_type", "op": "eq", "value": "NONE"},
+          {"path": "authorization_type", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-LAMBDA.3",
+      "title": "Lambda code signing enforcement must not be weakened",
+      "severity": "high",
+      "description": "Switching untrusted artifacts from Enforce to Warn, or removing a function code signing configuration, lets unsigned code be deployed.",
+      "remediation": "Keep code signing enforced; add the new signing profile to allowed publishers instead.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_code_signing_config"
+      ],
+      "match": {
+        "types": ["aws_lambda_code_signing_config", "aws_lambda_function"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "policies.*.untrusted_artifact_on_deployment",
+                    "op": "eq",
+                    "value": "Enforce",
+                    "side": "before"
+                  },
+                  {"path": "policies.*.untrusted_artifact_on_deployment", "op": "eq", "value": "Warn"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "code_signing_config_arn", "op": "empty", "value": false, "side": "before"},
+                  {"path": "code_signing_config_arn", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_lambda_alias",
+        "aws_lambda_capacity_provider",
+        "aws_lambda_event_source_mapping",
+        "aws_lambda_function_event_invoke_config",
+        "aws_lambda_function_recursion_config",
+        "aws_lambda_function_scaling_config",
+        "aws_lambda_invocation",
+        "aws_lambda_layer_version",
+        "aws_lambda_provisioned_concurrency_config",
+        "aws_lambda_resource_policy",
+        "aws_lambda_runtime_management_config"
+      ],
+      "reason": "function code, aliases, versions, concurrency, event sources and runtime settings: application deployment; invocation access is checked by AWS-LAMBDA.1-.2 and the execution role by the IAM controls"
+    }
+  ]
+}

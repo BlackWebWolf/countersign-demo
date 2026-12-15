@@ -1,0 +1,11 @@
+[
+  {
+    "id": "sandbox.relax",
+    "description": "sandbox stacks are disposable",
+    "severity": "low",
+    "effect": "set",
+    "match": {
+      "address": "module.sandbox.*"
+    }
+  }
+]

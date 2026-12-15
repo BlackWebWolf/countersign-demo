@@ -1,0 +1,130 @@
+{
+  "controls": [
+    {
+      "id": "GCP-FIRESTORE.1",
+      "title": "Firestore data stores must not be deleted or recreated",
+      "severity": "critical",
+      "description": "Deleting or replacing a Firestore resource that holds data destroys it; backups taken inside the resource may go with it.",
+      "remediation": "Retire data stores in a dedicated, reviewed change after an export or backup outside the resource.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/firestore/docs/manage-databases#delete_protection"
+      ],
+      "match": {
+        "types": [
+          "google_firestore_database"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "GCP-FIRESTORE.2",
+      "title": "Firestore deletion protection must not be turned off",
+      "severity": "high",
+      "description": "Deletion protection is the guard that makes a destroy or an accidental replace fail instead of dropping the data.",
+      "remediation": "Keep deletion protection on; turn it off only in the change that retires the resource.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://cloud.google.com/firestore/docs/manage-databases#delete_protection"
+      ],
+      "match": {
+        "types": [
+          "google_firestore_database"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "delete_protection_state",
+                    "op": "eq",
+                    "value": "DELETE_PROTECTION_ENABLED",
+                    "side": "before"
+                  },
+                  {
+                    "path": "delete_protection_state",
+                    "op": "eq",
+                    "value": "DELETE_PROTECTION_DISABLED"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-FIRESTORE.3",
+      "title": "Firestore point-in-time recovery must stay on",
+      "severity": "high",
+      "description": "Without PITR, writes and deletes from the last seven days cannot be rolled back.",
+      "remediation": "Keep point_in_time_recovery_enablement = POINT_IN_TIME_RECOVERY_ENABLED.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/firestore/docs/pitr"
+      ],
+      "match": {
+        "types": [
+          "google_firestore_database"
+        ],
+        "attributes": [
+          {
+            "all_of": [
+              {
+                "path": "point_in_time_recovery_enablement",
+                "op": "eq",
+                "value": "POINT_IN_TIME_RECOVERY_ENABLED",
+                "side": "before"
+              },
+              {
+                "path": "point_in_time_recovery_enablement",
+                "op": "eq",
+                "value": "POINT_IN_TIME_RECOVERY_DISABLED"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_firestore_document"
+      ],
+      "reason": "Individual documents managed as Terraform data: contents, not configuration; database loss is GCP-FIRESTORE.1"
+    },
+    {
+      "types": [
+        "google_firestore_index",
+        "google_firestore_field",
+        "google_firestore_change_stream",
+        "google_firestore_user_creds"
+      ],
+      "reason": "Indexes, field TTL/index settings, change streams and per-database user credentials: no backup or exposure setting; deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_firestore_backup_schedule"
+      ],
+      "reason": "Backup schedules: deletes stop future backups and are high via built-ins"
+    },
+    {
+      "types": [
+        "google_firebaserules_ruleset",
+        "google_firebaserules_release"
+      ],
+      "reason": "Firebase security rules are code: a release replaces the rule set wholesale and is high on delete via built-ins; rule semantics cannot be judged from attributes"
+    }
+  ]
+}

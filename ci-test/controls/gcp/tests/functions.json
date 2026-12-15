@@ -1,0 +1,5 @@
+[
+  {"name": "gen2 ingress opened", "plan": {"resource_changes": [{"address": "google_cloudfunctions2_function.a", "type": "google_cloudfunctions2_function", "change": {"actions": ["update"], "before": {"service_config": [{"ingress_settings": "ALLOW_INTERNAL_ONLY"}]}, "after": {"service_config": [{"ingress_settings": "ALLOW_ALL"}]}}}]}, "expect": {"severity": "high", "rules": ["GCP-FUNCTIONS.1"]}},
+  {"name": "gen1 plain http", "plan": {"resource_changes": [{"address": "google_cloudfunctions_function.a", "type": "google_cloudfunctions_function", "change": {"actions": ["create"], "before": null, "after": {"ingress_settings": "ALLOW_INTERNAL_ONLY", "https_trigger_security_level": "SECURE_OPTIONAL"}}}]}, "expect": {"rules": ["GCP-FUNCTIONS.1"]}},
+  {"name": "gen2 internal", "plan": {"resource_changes": [{"address": "google_cloudfunctions2_function.a", "type": "google_cloudfunctions2_function", "change": {"actions": ["create"], "before": null, "after": {"service_config": [{"ingress_settings": "ALLOW_INTERNAL_AND_GCLB"}]}}}]}, "expect": {"not_rules": ["GCP-FUNCTIONS.1"]}}
+]

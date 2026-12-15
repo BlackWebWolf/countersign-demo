@@ -1,0 +1,72 @@
+{
+  "controls": [
+    {
+      "id": "GCP-CLOUDDEPLOY.1",
+      "title": "Cloud Deploy target approval must not be turned off",
+      "severity": "high",
+      "description": "require_approval is the gate that stops a release being promoted to production without a human approver.",
+      "remediation": "Keep require_approval on production targets; automate lower environments instead.",
+      "category": "change-safety",
+      "pillar": "operational-excellence",
+      "area": "prepare",
+      "references": [
+        "https://cloud.google.com/deploy/docs/promote-release"
+      ],
+      "match": {
+        "types": [
+          "google_clouddeploy_target"
+        ],
+        "attributes": [
+          {
+            "all_of": [
+              {
+                "path": "require_approval",
+                "op": "eq",
+                "value": true,
+                "side": "before"
+              },
+              {
+                "path": "require_approval",
+                "op": "eq",
+                "value": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-CLOUDDEPLOY.2",
+      "title": "Cloud Deploy deploy policies need review",
+      "severity": "high",
+      "description": "Deploy policies block rollouts in freeze windows or to protected targets; editing or deleting one removes that guard.",
+      "remediation": "Change deploy policies through review; use time-bound overrides instead of deleting a policy.",
+      "category": "change-safety",
+      "pillar": "operational-excellence",
+      "area": "prepare",
+      "references": [
+        "https://cloud.google.com/deploy/docs/deploy-policy"
+      ],
+      "match": {
+        "types": [
+          "google_clouddeploy_deploy_policy"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_clouddeploy_delivery_pipeline",
+        "google_clouddeploy_automation",
+        "google_clouddeploy_custom_target_type"
+      ],
+      "reason": "Pipeline stages and automation: promotion to production is gated by target approval (GCP-CLOUDDEPLOY.1) and deploy policies (GCP-CLOUDDEPLOY.2)"
+    }
+  ]
+}

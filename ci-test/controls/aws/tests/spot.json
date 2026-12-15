@@ -1,0 +1,63 @@
+[
+  {
+    "name": "AWS-SPOT.1 fires: IMDSv1 allowed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_spot_instance_request.a",
+          "type": "aws_spot_instance_request",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "metadata_options": [
+                {
+                  "http_tokens": "optional"
+                }
+              ],
+              "associate_public_ip_address": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SPOT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SPOT.1 quiet: IMDSv2, private",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_spot_instance_request.a",
+          "type": "aws_spot_instance_request",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "metadata_options": [
+                {
+                  "http_tokens": "required"
+                }
+              ],
+              "associate_public_ip_address": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SPOT.1"
+      ]
+    }
+  }
+]

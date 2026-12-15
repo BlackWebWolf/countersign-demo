@@ -1,0 +1,59 @@
+{
+  "controls": [
+    {
+      "id": "AWS-STORAGEGATEWAY.1",
+      "title": "Storage Gateway file shares must not allow guest or world access",
+      "severity": "critical",
+      "description": "SMB GuestAccess needs only a shared password, and an NFS client list of 0.0.0.0/0 lets any host mount the share and its S3 data.",
+      "remediation": "Use ActiveDirectory authentication for SMB and limit NFS client_list to known CIDRs.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/storagegateway_smb_file_share"
+      ],
+      "match": {
+        "types": [
+          "aws_storagegateway_smb_file_share",
+          "aws_storagegateway_nfs_file_share"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "authentication",
+                "op": "eq",
+                "value": "GuestAccess"
+              },
+              {
+                "path": "client_list",
+                "op": "contains",
+                "value": "0.0.0.0/0"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_storagegateway_cache",
+        "aws_storagegateway_cached_iscsi_volume",
+        "aws_storagegateway_file_system_association",
+        "aws_storagegateway_gateway",
+        "aws_storagegateway_stored_iscsi_volume",
+        "aws_storagegateway_tape_pool",
+        "aws_storagegateway_upload_buffer",
+        "aws_storagegateway_working_storage"
+      ],
+      "reason": "Gateways, caches, buffers, volumes, tape pools and file system associations are appliance storage wiring; data lives in S3/EBS snapshots, and deletes are already high via built-ins."
+    }
+  ]
+}

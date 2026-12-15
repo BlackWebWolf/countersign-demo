@@ -1,0 +1,5 @@
+[
+  {"name": "database deleted", "plan": {"resource_changes": [{"address": "google_spanner_database.a", "type": "google_spanner_database", "change": {"actions": ["delete"], "before": {"name": "d", "enable_drop_protection": false}, "after": null}}]}, "expect": {"severity": "critical", "rules": ["GCP-SPANNER.1"], "not_rules": ["GCP-SPANNER.2"]}},
+  {"name": "drop protection off", "plan": {"resource_changes": [{"address": "google_spanner_database.a", "type": "google_spanner_database", "change": {"actions": ["update"], "before": {"name": "d", "enable_drop_protection": true, "deletion_protection": true}, "after": {"name": "d", "enable_drop_protection": false, "deletion_protection": true}}}]}, "expect": {"severity": "high", "rules": ["GCP-SPANNER.2"], "not_rules": ["GCP-SPANNER.1"]}},
+  {"name": "drop protection on", "plan": {"resource_changes": [{"address": "google_spanner_database.a", "type": "google_spanner_database", "change": {"actions": ["update"], "before": {"name": "d", "enable_drop_protection": false}, "after": {"name": "d", "enable_drop_protection": true}}}]}, "expect": {"not_rules": ["GCP-SPANNER.1", "GCP-SPANNER.2"]}}
+]

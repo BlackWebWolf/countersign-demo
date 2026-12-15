@@ -1,0 +1,9 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": ["aws_sfn_activity", "aws_sfn_alias", "aws_sfn_state_machine"],
+      "reason": "Step Functions state machines, aliases and activities are application workflows; their execution role is checked by the IAM controls and deletes are rated by built-ins"
+    }
+  ]
+}

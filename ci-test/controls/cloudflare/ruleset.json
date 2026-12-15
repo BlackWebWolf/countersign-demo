@@ -1,0 +1,202 @@
+{
+  "controls": [
+    {
+      "id": "CF-RULESET.1",
+      "title": "Block, challenge and managed-ruleset rules must not be removed",
+      "severity": "critical",
+      "description": "Removing a block, challenge or execute (managed ruleset) rule, or turning it into log or skip, lets the traffic it stopped reach the origin.",
+      "remediation": "Keep the rule; narrow its expression or add a separately reviewed exception instead of deleting or downgrading it.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/ruleset-engine/rules-language/actions/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset"
+      ],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "rules.*.action", "op": "removed", "set": true, "value": "block"},
+            {"path": "rules.*.action", "op": "removed", "set": true, "value": "managed_challenge"},
+            {"path": "rules.*.action", "op": "removed", "set": true, "value": "challenge"},
+            {"path": "rules.*.action", "op": "removed", "set": true, "value": "js_challenge"},
+            {"path": "rules.*.action", "op": "removed", "set": true, "value": "execute"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.2",
+      "title": "Skip rules must not be added to or widened in security rulesets",
+      "severity": "critical",
+      "description": "A skip rule in a WAF, rate-limit or DDoS phase bypasses the security rules, phases, products or managed rules it names for every request its expression matches, however narrow the expression.",
+      "remediation": "Scope a skip rule to the narrowest expression (path and source) and review it on its own; prefer fixing the false positive in the rule.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/waf/custom-rules/skip/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset"
+      ],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "phase", "op": "matches", "value": "^(http_request_firewall|http_ratelimit|ddos|http_request_sbfm)"},
+          {"any_of": [
+            {"path": "rules.*.action", "op": "added", "set": true, "value": "skip"},
+            {"path": "rules.*.action_parameters.ruleset", "op": "added", "set": true, "value": "current"},
+            {"path": "rules.*.action_parameters.rulesets", "op": "added", "set": true},
+            {"path": "rules.*.action_parameters.rules.*", "op": "added", "set": true},
+            {"path": "rules.*.action_parameters.phases", "op": "added", "set": true},
+            {"path": "rules.*.action_parameters.products", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.3",
+      "title": "Rules in security rulesets must not be disabled",
+      "severity": "high",
+      "description": "A disabled rule in a WAF, rate-limit or DDoS ruleset stops protecting without disappearing from the configuration.",
+      "remediation": "Delete the rule in a reviewed change, or fix its expression, instead of leaving it disabled.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"path": "phase", "op": "matches", "value": "^(http_request_firewall|http_ratelimit|ddos|http_request_sbfm)"},
+          {"path": "rules.*.enabled", "op": "added", "set": true, "value": false}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.4",
+      "title": "WAF, rate-limit and DDoS rulesets must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a ruleset in a security phase removes every rule in it at once.",
+      "remediation": "Change individual rules in reviewed steps; keep the ruleset itself.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://developers.cloudflare.com/ruleset-engine/about/phases/"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["delete"],
+        "attributes": [
+          {"path": "phase", "op": "matches", "value": "^(http_request_firewall|http_ratelimit|ddos|http_request_sbfm)"}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.5",
+      "title": "Managed rulesets must not be disabled or set to log only",
+      "severity": "critical",
+      "description": "An override with enabled false or action log on a managed ruleset deployment turns the whole managed WAF or DDoS ruleset off.",
+      "remediation": "Override single rules or categories that cause false positives, not the whole ruleset.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://developers.cloudflare.com/waf/managed-rules/deploy-zone-dashboard/"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "rules.*.action_parameters.overrides.enabled", "op": "added", "set": true, "value": false},
+            {"path": "rules.*.action_parameters.overrides.action", "op": "added", "set": true, "value": "log"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.6",
+      "title": "Managed rules or categories must not be disabled or set to log only",
+      "severity": "high",
+      "description": "Rule and category overrides that disable a managed rule or set it to log remove that protection for the zone.",
+      "remediation": "Prefer an exception (skip) scoped to the affected path over disabling the rule for all traffic.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://developers.cloudflare.com/waf/managed-rules/deploy-zone-dashboard/"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "rules.*.action_parameters.overrides.rules.*.enabled", "op": "added", "set": true, "value": false},
+            {"path": "rules.*.action_parameters.overrides.rules.*.action", "op": "added", "set": true, "value": "log"},
+            {"path": "rules.*.action_parameters.overrides.categories.*.enabled", "op": "added", "set": true, "value": false},
+            {"path": "rules.*.action_parameters.overrides.categories.*.action", "op": "added", "set": true, "value": "log"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.7",
+      "title": "Rate limits must not be loosened",
+      "severity": "high",
+      "description": "Raising requests per period or shortening the mitigation timeout lets more abusive traffic through.",
+      "remediation": "Raise limits only for a measured need, scoped to the affected path.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://developers.cloudflare.com/waf/rate-limiting-rules/parameters/"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "rules.*.ratelimit.requests_per_period", "op": "increased"},
+            {"path": "rules.*.ratelimit.score_per_period", "op": "increased"},
+            {"path": "rules.*.ratelimit.mitigation_timeout", "op": "decreased"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-RULESET.8",
+      "title": "Ruleset changes must be reviewed",
+      "severity": "high",
+      "description": "Rulesets carry WAF, rate-limit, redirect, origin, cache and transform rules: a change reroutes or exposes production traffic.",
+      "remediation": "Review the rule diff and test the expression before applying.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/ruleset"],
+      "match": {
+        "types": ["cloudflare_ruleset"]
+      }
+    },
+    {
+      "id": "CF-RULESET.9",
+      "title": "Expressions of block and challenge rules must not be changed unreviewed",
+      "severity": "high",
+      "description": "Narrowing the expression of a block or challenge rule in a custom firewall ruleset lets traffic it used to stop through while the rule still looks present.",
+      "remediation": "Review the old and new expression side by side and test which requests stop matching.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://developers.cloudflare.com/waf/custom-rules/"],
+      "match": {
+        "types": ["cloudflare_ruleset"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"path": "phase", "op": "matches", "value": "^http_request_firewall_custom$"},
+          {"path": "rules.*.expression", "op": "removed", "set": true},
+          {"path": "rules", "side": "either", "element": [
+            {"path": "action", "op": "in", "value": ["block", "challenge", "managed_challenge", "js_challenge"]}
+          ]}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["cloudflare_managed_transforms", "cloudflare_url_normalization_settings"], "reason": "request/response header transforms and URL normalization presets: no access control; changes are rated by built-ins"}
+  ]
+}

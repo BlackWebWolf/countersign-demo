@@ -1,0 +1,79 @@
+[
+  {
+    "name": "AWS-CODEDEPLOY.1 fires: rollback disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codedeploy_deployment_group.a",
+          "type": "aws_codedeploy_deployment_group",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "auto_rollback_configuration": [
+                {
+                  "enabled": true,
+                  "events": [
+                    "DEPLOYMENT_FAILURE"
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "auto_rollback_configuration": [
+                {
+                  "enabled": false,
+                  "events": [
+                    "DEPLOYMENT_FAILURE"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-CODEDEPLOY.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEDEPLOY.1 quiet: rollback enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codedeploy_deployment_group.a",
+          "type": "aws_codedeploy_deployment_group",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "auto_rollback_configuration": [
+                {
+                  "enabled": false
+                }
+              ]
+            },
+            "after": {
+              "auto_rollback_configuration": [
+                {
+                  "enabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEDEPLOY.1"
+      ]
+    }
+  }
+]

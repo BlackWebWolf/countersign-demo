@@ -1,0 +1,61 @@
+{
+  "controls": [
+    {
+      "id": "GCP-ARTIFACTREGISTRY.1",
+      "title": "Artifact Registry cleanup policies must not start deleting unreviewed",
+      "severity": "high",
+      "description": "A cleanup policy with action DELETE and dry-run off removes images and packages, including ones running in production.",
+      "remediation": "Run new cleanup policies in dry-run first and keep KEEP policies for released versions.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/artifact-registry/docs/repositories/cleanup-policy"
+      ],
+      "match": {
+        "types": [
+          "google_artifact_registry_repository"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "cleanup_policy_dry_run",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "cleanup_policies.*.action",
+            "op": "eq",
+            "value": "DELETE"
+          },
+          {
+            "any_of": [
+              {
+                "path": "cleanup_policy_dry_run",
+                "op": "changed"
+              },
+              {
+                "path": "cleanup_policies",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_artifact_registry_repository",
+        "google_artifact_registry_project_config",
+        "google_artifact_registry_rule"
+      ],
+      "reason": "Repositories, project config and rules: public read is GCP-IAM.1 and image deletion through cleanup is GCP-ARTIFACTREGISTRY.1; repository deletes are high via built-ins"
+    }
+  ]
+}

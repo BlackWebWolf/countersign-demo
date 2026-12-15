@@ -1,0 +1,114 @@
+{
+  "controls": [
+    {
+      "id": "AWS-GLOBALACCELERATOR.1",
+      "title": "Global Accelerator listener and endpoint changes reroute production traffic",
+      "severity": "high",
+      "description": "Listeners and endpoint groups decide which Regions and endpoints receive traffic and with what weight.",
+      "remediation": "Shift traffic dials and weights gradually in separate changes and watch health between steps.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/globalaccelerator_listener"
+      ],
+      "match": {
+        "types": [
+          "aws_globalaccelerator_listener",
+          "aws_globalaccelerator_endpoint_group",
+          "aws_globalaccelerator_custom_routing_listener",
+          "aws_globalaccelerator_custom_routing_endpoint_group"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-GLOBALACCELERATOR.2",
+      "title": "Global Accelerators must not be disabled or lose flow logs",
+      "severity": "high",
+      "description": "Disabling an accelerator drops all traffic to its static IPs; turning off flow logs removes the traffic record.",
+      "remediation": "Keep enabled true and flow_logs_enabled true.",
+      "category": "edge",
+      "pillar": "reliability",
+      "area": "workload-architecture",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/globalaccelerator_accelerator"
+      ],
+      "match": {
+        "types": [
+          "aws_globalaccelerator_accelerator",
+          "aws_globalaccelerator_custom_routing_accelerator"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "enabled",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "attributes.*.flow_logs_enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "attributes.*.flow_logs_enabled",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GLOBALACCELERATOR.3",
+      "title": "Global Accelerator cross-account attachments must be reviewed",
+      "severity": "high",
+      "description": "A cross-account attachment lets the listed principals put this account's endpoints or BYOIP addresses behind their accelerators.",
+      "remediation": "Name only accounts in the organization and review additions with the network team.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/globalaccelerator_cross_account_attachment"
+      ],
+      "match": {
+        "types": [
+          "aws_globalaccelerator_cross_account_attachment"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "principals",
+            "op": "added",
+            "set": true
+          }
+        ]
+      }
+    }
+  ]
+}

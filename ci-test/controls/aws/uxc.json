@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_uxc_account_customizations"
+      ],
+      "reason": "Account customizations only change console appearance settings."
+    }
+  ]
+}

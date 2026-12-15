@@ -1,0 +1,192 @@
+{
+  "controls": [
+    {
+      "id": "AWS-ECR.1",
+      "title": "ECR policies must not allow any principal without a condition",
+      "severity": "critical",
+      "description": "A repository or registry policy that allows Principal \"*\" without a condition lets any account pull, or even push, images.",
+      "remediation": "Name the accounts, or add aws:PrincipalOrgID; use ECR Public for images meant to be public.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository_policy"
+      ],
+      "match": {
+        "types": ["aws_ecr_repository_policy", "aws_ecr_registry_policy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-ECR.2",
+      "title": "ECR repository and registry policy changes",
+      "severity": "high",
+      "description": "Repository, registry and replication policies decide who can pull and push images and where images are copied.",
+      "remediation": "Review the principals and destinations against the accounts that deploy the images.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry-permissions.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_registry_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_ecr_repository_policy",
+          "aws_ecr_registry_policy",
+          "aws_ecr_replication_configuration",
+          "aws_ecr_pull_through_cache_rule",
+          "aws_ecr_repository_creation_template"
+        ],
+        "actions": ["create", "update", "replace"]
+      }
+    },
+    {
+      "id": "AWS-ECR.3",
+      "title": "ECR image tags must not be made mutable",
+      "severity": "high",
+      "description": "Mutable tags let a pushed image silently replace what an existing tag (and every deployment that uses it) points to.",
+      "remediation": "Keep IMMUTABLE; use exclusion filters for tags such as latest that must move.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "application-security",
+      "mappings": {"aws-fsbp": ["ECR.2"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository"
+      ],
+      "match": {
+        "types": ["aws_ecr_repository"],
+        "attributes": [
+          {"path": "image_tag_mutability", "op": "matches", "value": "^IMMUTABLE", "side": "before"},
+          {"path": "image_tag_mutability", "op": "matches", "value": "^MUTABLE"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-ECR.4",
+      "title": "ECR image scanning must not be turned off",
+      "severity": "high",
+      "description": "Turning off scan on push, removing enhanced scanning rules or downgrading to basic scanning stops vulnerability findings for new images.",
+      "remediation": "Keep scan on push or registry-level continuous scanning for all repositories.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "mappings": {"aws-fsbp": ["ECR.1"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_registry_scanning_configuration"
+      ],
+      "match": {
+        "types": ["aws_ecr_repository", "aws_ecr_registry_scanning_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "image_scanning_configuration.*.scan_on_push",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {"path": "image_scanning_configuration.*.scan_on_push", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "scan_type", "op": "eq", "value": "ENHANCED", "side": "before"},
+                  {"path": "scan_type", "op": "eq", "value": "BASIC"}
+                ]
+              },
+              {"path": "rule", "op": "removed", "set": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-ECR.5",
+      "title": "ECR lifecycle rules must not age out tagged images or count all images",
+      "severity": "high",
+      "description": "A rule that expires tagged images by age deletes the image a stable service still runs, and a count rule over images of any tag status lets untagged or branch builds push releases out. Rules that expire only untagged images, or keep the newest images of tagged ones, do not match.",
+      "remediation": "Expire untagged images by age; for tagged images keep the newest N per tag prefix, enough for rollback.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_lifecycle_policy"
+      ],
+      "match": {
+        "types": ["aws_ecr_lifecycle_policy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "policy", "op": "changed", "decode": "json"},
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "rules",
+            "element": [
+              {"path": "action.type", "op": "eq", "value": "expire"},
+              {
+                "any_of": [
+                  {"path": "selection.tagStatus", "op": "eq", "value": "any"},
+                  {
+                    "all_of": [
+                      {"path": "selection.tagStatus", "op": "eq", "value": "tagged"},
+                      {"path": "selection.countType", "op": "ne", "value": "imageCountMoreThan"}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-ECR.6",
+      "title": "ECR Public repositories publish images to everyone",
+      "severity": "high",
+      "description": "Images in an ECR Public repository can be pulled by anyone on the internet, including any secrets baked into them.",
+      "remediation": "Publish only images built for public release, from a dedicated pipeline.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonECR/latest/public/public-repositories.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecrpublic_repository"
+      ],
+      "match": {
+        "types": ["aws_ecrpublic_repository", "aws_ecrpublic_repository_policy"],
+        "actions": ["create", "replace"]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["aws_ecr_account_setting", "aws_ecr_pull_time_update_exclusion"],
+      "reason": "account settings and pull-time exclusions: registry-wide defaults with no access or data effect"
+    }
+  ]
+}

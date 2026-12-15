@@ -1,0 +1,50 @@
+{
+  "reviewed": [
+    {
+      "types": ["azurerm_bot_*"],
+      "reason": "Bot Service registrations and channels connect a bot endpoint to chat platforms using channel secrets; the bot's own code is the security boundary, deletes high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_communication_service",
+        "azurerm_communication_service_email_domain_association",
+        "azurerm_email_communication_service",
+        "azurerm_email_communication_service_domain",
+        "azurerm_email_communication_service_domain_sender_username"
+      ],
+      "reason": "Communication Services and email domains; sender domain DNS records belong to the DNS catalogue, deletes high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_api_connection",
+        "azurerm_maps_account",
+        "azurerm_video_indexer_account",
+        "azurerm_graph_services_account",
+        "azurerm_fluid_relay_server",
+        "azurerm_marketplace_agreement"
+      ],
+      "reason": "Managed API connections, Maps, Video Indexer, Graph billing, Fluid Relay and Marketplace terms: application services with their own keys; deletes high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_datadog_monitor",
+        "azurerm_datadog_monitor_sso_configuration",
+        "azurerm_datadog_monitor_tag_rule",
+        "azurerm_dynatrace_monitor",
+        "azurerm_dynatrace_tag_rules",
+        "azurerm_new_relic_monitor",
+        "azurerm_new_relic_tag_rule"
+      ],
+      "reason": "Partner observability integrations forward logs and metrics; tag rules that stop forwarding are reviewed in the observability catalogue (OBS-*), deletes high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_nginx_deployment",
+        "azurerm_nginx_configuration",
+        "azurerm_nginx_certificate",
+        "azurerm_nginx_api_key"
+      ],
+      "reason": "NGINXaaS deployments and their nginx.conf are reverse-proxy configuration reviewed as code; deletes high via built-ins."
+    }
+  ]
+}

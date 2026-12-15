@@ -1,0 +1,12 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_data_lineage_config",
+        "google_data_lineage_open_lineage_job"
+      ],
+      "reason": "Lineage ingestion settings and OpenLineage jobs: metadata only"
+    }
+  ]
+}

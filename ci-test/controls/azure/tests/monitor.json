@@ -1,0 +1,187 @@
+[
+  {
+    "name": "monitoring weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_monitor_diagnostic_setting.t0",
+          "type": "azurerm_monitor_diagnostic_setting",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "d",
+              "target_resource_id": "/subscriptions/000/kv",
+              "log_analytics_workspace_id": "w",
+              "enabled_log": [
+                {"category": "AuditEvent", "category_group": null},
+                {"category": "AzurePolicyEvaluationDetails", "category_group": null}
+              ]
+            },
+            "after": {
+              "name": "d",
+              "target_resource_id": "/subscriptions/000/kv",
+              "log_analytics_workspace_id": "w",
+              "enabled_log": [{"category": "AuditEvent", "category_group": null}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_monitor_activity_log_alert.t0",
+          "type": "azurerm_monitor_activity_log_alert",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "a", "enabled": true},
+            "after": {"name": "a", "enabled": false}
+          }
+        },
+        {
+          "address": "azurerm_monitor_action_group.t0",
+          "type": "azurerm_monitor_action_group",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "oncall",
+              "short_name": "oncall",
+              "enabled": true,
+              "email_receiver": [{"name": "a", "email_address": "oncall@example.invalid"}],
+              "webhook_receiver": [{"name": "w", "service_uri": "https://hooks.example.invalid/x"}]
+            },
+            "after": {
+              "name": "oncall",
+              "short_name": "oncall",
+              "enabled": false,
+              "email_receiver": [],
+              "webhook_receiver": [{"name": "w", "service_uri": "https://hooks.example.invalid/x"}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_monitor_alert_processing_rule_suppression.t0",
+          "type": "azurerm_monitor_alert_processing_rule_suppression",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "s", "enabled": true, "scopes": ["/subscriptions/000"]}
+          }
+        },
+        {
+          "address": "azurerm_log_analytics_workspace.t0",
+          "type": "azurerm_log_analytics_workspace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "w", "retention_in_days": 365, "daily_quota_gb": -1},
+            "after": {"name": "w", "retention_in_days": 30, "daily_quota_gb": 5}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-MONITOR.1", "AZURE-MONITOR.2", "AZURE-MONITOR.3", "AZURE-MONITOR.4", "AZURE-MONITOR.5"]}
+  },
+  {
+    "name": "diagnostic setting deleted and alert detached from action group",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_monitor_aad_diagnostic_setting.t0",
+          "type": "azurerm_monitor_aad_diagnostic_setting",
+          "change": {
+            "actions": ["delete"],
+            "before": {"name": "aad", "enabled_log": [{"category": "SignInLogs"}]},
+            "after": null
+          }
+        },
+        {
+          "address": "azurerm_monitor_metric_alert.t0",
+          "type": "azurerm_monitor_metric_alert",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "m", "enabled": true, "action": [{"action_group_id": "ag"}]},
+            "after": {"name": "m", "enabled": true, "action": []}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-MONITOR.1", "AZURE-MONITOR.3"], "not_rules": ["AZURE-MONITOR.2"]}
+  },
+  {
+    "name": "monitoring strengthened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_monitor_diagnostic_setting.t0",
+          "type": "azurerm_monitor_diagnostic_setting",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "d",
+              "target_resource_id": "/subscriptions/000/kv",
+              "log_analytics_workspace_id": "w",
+              "enabled_log": [{"category": "AuditEvent", "category_group": null}]
+            },
+            "after": {
+              "name": "d",
+              "target_resource_id": "/subscriptions/000/kv",
+              "log_analytics_workspace_id": "w",
+              "enabled_log": [
+                {"category": "AuditEvent", "category_group": null},
+                {"category": "AzurePolicyEvaluationDetails", "category_group": null}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_monitor_activity_log_alert.t0",
+          "type": "azurerm_monitor_activity_log_alert",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "a", "enabled": false},
+            "after": {"name": "a", "enabled": true}
+          }
+        },
+        {
+          "address": "azurerm_monitor_action_group.t0",
+          "type": "azurerm_monitor_action_group",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "oncall",
+              "short_name": "oncall",
+              "enabled": true,
+              "email_receiver": [{"name": "a", "email_address": "oncall@example.invalid"}],
+              "webhook_receiver": [{"name": "w", "service_uri": "https://hooks.example.invalid/x"}]
+            },
+            "after": {
+              "name": "oncall",
+              "short_name": "oncall",
+              "enabled": true,
+              "email_receiver": [{"name": "a", "email_address": "oncall@example.invalid"}],
+              "webhook_receiver": [{"name": "w", "service_uri": "https://hooks.example.invalid/x"}],
+              "sms_receiver": [{"name": "s", "country_code": "1", "phone_number": "5550100"}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_monitor_alert_processing_rule_suppression.t0",
+          "type": "azurerm_monitor_alert_processing_rule_suppression",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "s", "enabled": true},
+            "after": {"name": "s", "enabled": false}
+          }
+        },
+        {
+          "address": "azurerm_log_analytics_workspace.t0",
+          "type": "azurerm_log_analytics_workspace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "w", "retention_in_days": 30, "daily_quota_gb": 5},
+            "after": {"name": "w", "retention_in_days": 90, "daily_quota_gb": -1}
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": ["AZURE-MONITOR.1", "AZURE-MONITOR.2", "AZURE-MONITOR.3", "AZURE-MONITOR.4", "AZURE-MONITOR.5"]
+    }
+  }
+]

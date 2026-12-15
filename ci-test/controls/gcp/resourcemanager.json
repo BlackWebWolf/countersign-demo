@@ -1,0 +1,160 @@
+{
+  "controls": [
+    {
+      "id": "GCP-RESOURCEMANAGER.1",
+      "title": "Projects must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a project shuts down every resource and service in it at once; data becomes unrecoverable after the 30-day pending-deletion window.",
+      "remediation": "Remove resources individually, keep deletion_policy = PREVENT on projects, and protect production projects with a lien.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/resource-manager/docs/creating-managing-projects#shutting_down_projects"
+      ],
+      "match": {
+        "types": [
+          "google_project"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "GCP-RESOURCEMANAGER.2",
+      "title": "Project deletion guards must not be removed",
+      "severity": "high",
+      "description": "A lien on resourcemanager.projects.delete and deletion_policy = PREVENT are what stop an accidental destroy of a whole project.",
+      "remediation": "Keep the lien and PREVENT on production projects; lift them only in the change that intentionally retires the project.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://cloud.google.com/resource-manager/docs/project-liens",
+        "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project"
+      ],
+      "match": {
+        "types": [
+          "google_project",
+          "google_resource_manager_lien"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_policy",
+                    "op": "eq",
+                    "value": "PREVENT",
+                    "side": "before"
+                  },
+                  {
+                    "path": "deletion_policy",
+                    "op": "eq",
+                    "value": "DELETE"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_policy",
+                    "op": "eq",
+                    "value": "PREVENT",
+                    "side": "before"
+                  },
+                  {
+                    "path": "deletion_policy",
+                    "op": "eq",
+                    "value": "ABANDON"
+                  }
+                ]
+              },
+              {
+                "path": "restrictions",
+                "op": "contains",
+                "value": "resourcemanager.projects.delete",
+                "side": "before"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_folder"
+      ],
+      "reason": "Folders are containers: grants on them are GCP-IAM.9, org policies GCP-ORGPOLICY.*; a folder cannot be deleted while it holds projects, and deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_project_service"
+      ],
+      "reason": "API enablement: enabling grants no access; disabling is an update/delete already rated medium/high by built-ins and fails while dependent resources exist"
+    },
+    {
+      "types": [
+        "google_project_default_service_accounts"
+      ],
+      "reason": "Deprivileges or deletes default service accounts (tightens access); deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_project_usage_export_bucket",
+        "google_billing_project_info",
+        "google_billing_subaccount",
+        "google_billing_budget"
+      ],
+      "reason": "Billing linkage, budgets and usage export: cost reporting, no data or access control"
+    },
+    {
+      "types": [
+        "google_resource_manager_boundary",
+        "google_resource_manager_boundary_config",
+        "google_resource_manager_capability",
+        "google_resource_manager_capability_config"
+      ],
+      "reason": "Folder capability and boundary settings (app-management enablement): no data or access grant of their own"
+    },
+    {
+      "types": [
+        "google_tags_tag_key",
+        "google_tags_tag_value",
+        "google_tags_tag_binding",
+        "google_tags_location_tag_binding"
+      ],
+      "reason": "Resource Manager tags: their security effect is through conditional IAM grants and org policies controlled by GCP-IAM.* and GCP-ORGPOLICY.*; deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_essential_contacts_contact"
+      ],
+      "reason": "Notification contacts for Google announcements: no access or data control"
+    },
+    {
+      "types": [
+        "google_folder_access_approval_settings",
+        "google_organization_access_approval_settings",
+        "google_project_access_approval_settings"
+      ],
+      "reason": "Access Approval for Google support access: changes are medium updates; turning it on tightens access"
+    },
+    {
+      "types": [
+        "google_assured_workloads_workload"
+      ],
+      "reason": "Assured Workloads folders: compliance regime set at creation (replace-only), enforced through org policies controlled by GCP-ORGPOLICY.*"
+    }
+  ]
+}

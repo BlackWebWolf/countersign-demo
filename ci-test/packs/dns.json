@@ -1,0 +1,7 @@
+{
+  "name": "dns",
+  "version": "0.3.0",
+  "description": "DNS controls across Route 53, Cloudflare, Cloud DNS and Azure DNS: records, NS delegation, proxy status, zones, DNSSEC, zone transfers and domain registration",
+  "include": ["DNS-*"],
+  "paths": ["../controls/dns"]
+}

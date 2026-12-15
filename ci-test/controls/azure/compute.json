@@ -1,0 +1,288 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-COMPUTE.1",
+      "title": "Managed disk SAS export tokens must not be generated",
+      "severity": "critical",
+      "description": "A disk SAS token is a URL that lets anyone holding it download the whole disk, including data and credentials stored on it.",
+      "remediation": "Copy disks within Azure with RBAC-authorised snapshots; never generate export URLs in Terraform.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/disks-enable-private-links-for-import-export-portal",
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/windows/download-vhd"
+      ],
+      "match": {"types": ["azurerm_managed_disk_sas_token"], "actions": ["create", "update", "replace"]}
+    },
+    {
+      "id": "AZURE-COMPUTE.2",
+      "title": "Disk and snapshot network access must not be opened",
+      "severity": "high",
+      "description": "AllowAll network access or public network access on a disk or snapshot lets export URLs be used from any network.",
+      "remediation": "Keep network_access_policy DenyAll or AllowPrivate with a disk access resource.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/virtual-machines/disks-restrict-import-export-overview"],
+      "match": {
+        "types": ["azurerm_managed_disk", "azurerm_snapshot"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "network_access_policy", "op": "eq", "value": "AllowAll"},
+                  {"path": "network_access_policy", "op": "in", "value": ["DenyAll", "AllowPrivate"], "side": "before"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-COMPUTE.3",
+      "title": "VM password authentication must not be re-enabled on Linux",
+      "severity": "high",
+      "description": "Password SSH logins can be brute-forced and are not tied to a key holder.",
+      "remediation": "Keep disable_password_authentication true and log in with SSH keys or Entra ID.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-ssh-keys-detailed"],
+      "match": {
+        "types": [
+          "azurerm_linux_virtual_machine",
+          "azurerm_windows_virtual_machine",
+          "azurerm_linux_virtual_machine_scale_set",
+          "azurerm_windows_virtual_machine_scale_set",
+          "azurerm_orchestrated_virtual_machine_scale_set",
+          "azurerm_virtual_machine"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "disable_password_authentication", "op": "eq", "value": true, "side": "before"},
+                  {"path": "disable_password_authentication", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "os_profile.*.linux_configuration.*.disable_password_authentication",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "os_profile.*.linux_configuration.*.disable_password_authentication",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "os_profile_linux_config.*.disable_password_authentication",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {"path": "os_profile_linux_config.*.disable_password_authentication", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-COMPUTE.4",
+      "title": "VM host encryption, Trusted Launch and disk CMK must not be removed",
+      "severity": "high",
+      "description": "Turning off encryption at host, secure boot or vTPM, or detaching a disk encryption set weakens protection of data at rest and against boot-level malware.",
+      "remediation": "Keep encryption at host, secure boot and vTPM enabled and disks on a customer-managed disk encryption set.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/disk-encryption",
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch"
+      ],
+      "match": {
+        "types": [
+          "azurerm_linux_virtual_machine",
+          "azurerm_windows_virtual_machine",
+          "azurerm_linux_virtual_machine_scale_set",
+          "azurerm_windows_virtual_machine_scale_set",
+          "azurerm_orchestrated_virtual_machine_scale_set",
+          "azurerm_virtual_machine",
+          "azurerm_managed_disk"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "encryption_at_host_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "encryption_at_host_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "secure_boot_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "secure_boot_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "vtpm_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "vtpm_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "disk_encryption_set_id", "op": "empty", "value": false, "side": "before"},
+                  {"path": "disk_encryption_set_id", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "os_disk.*.disk_encryption_set_id", "op": "empty", "value": false, "side": "before"},
+                  {"path": "os_disk.*.disk_encryption_set_id", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-COMPUTE.5",
+      "title": "Run commands and script extensions on VMs must be reviewed",
+      "severity": "high",
+      "description": "Run commands and custom-script extensions execute arbitrary code as root or SYSTEM on every targeted machine.",
+      "remediation": "Ship configuration through images or configuration management; review the script body like production code.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/run-command-overview",
+        "https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/custom-script-linux"
+      ],
+      "match": {
+        "types": [
+          "azurerm_virtual_machine_run_command",
+          "azurerm_virtual_machine_extension",
+          "azurerm_virtual_machine_scale_set_extension",
+          "azurerm_arc_machine_extension"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "virtual_machine_id", "op": "exists"},
+              {
+                "path": "type",
+                "op": "in",
+                "value": [
+                  "CustomScript",
+                  "CustomScriptExtension",
+                  "CustomScriptForLinux",
+                  "RunCommandLinux",
+                  "RunCommandWindows"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-COMPUTE.6",
+      "title": "Managed disks must not be deleted",
+      "severity": "critical",
+      "description": "Deleting or replacing a managed disk destroys its data; data disks often hold the only copy of a self-managed database.",
+      "remediation": "Snapshot the disk and detach it deliberately; protect production disks with delete locks.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/virtual-machines/managed-disks-overview"],
+      "match": {"types": ["azurerm_managed_disk"], "actions": ["delete", "replace"]}
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_disk_access",
+        "azurerm_disk_encryption_set",
+        "azurerm_virtual_machine_data_disk_attachment",
+        "azurerm_virtual_machine_implicit_data_disk_from_source",
+        "azurerm_virtual_machine_restore_point",
+        "azurerm_virtual_machine_restore_point_collection"
+      ],
+      "reason": "Snapshots, disk access, encryption sets, attachments and restore points: deletes are high via built-ins; exports are AZURE-COMPUTE.1-2 and disk deletion AZURE-COMPUTE.6."
+    },
+    {
+      "types": [
+        "azurerm_image",
+        "azurerm_shared_image",
+        "azurerm_shared_image_gallery",
+        "azurerm_shared_image_version",
+        "azurerm_gallery_application",
+        "azurerm_gallery_application_version",
+        "azurerm_virtual_machine_gallery_application_assignment"
+      ],
+      "reason": "Images and gallery artifacts are build outputs reviewed in the image pipeline; deletes are high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_availability_set",
+        "azurerm_proximity_placement_group",
+        "azurerm_dedicated_host",
+        "azurerm_dedicated_host_group",
+        "azurerm_capacity_reservation",
+        "azurerm_capacity_reservation_group",
+        "azurerm_virtual_machine_scale_set_standby_pool"
+      ],
+      "reason": "Placement and capacity constructs; no data, access or network exposure; deletes are high via built-ins."
+    },
+    {
+      "types": ["azurerm_virtual_machine_scale_set"],
+      "reason": "Legacy scale-set resource superseded by the Linux/Windows/orchestrated scale sets; size and image changes are updates rated medium and deletes high via built-ins."
+    },
+    {
+      "types": ["azurerm_ssh_public_key"],
+      "reason": "Stores a public key for reuse; it grants nothing until referenced by a VM admin_ssh_key."
+    },
+    {
+      "types": [
+        "azurerm_maintenance_configuration",
+        "azurerm_maintenance_assignment_*",
+        "azurerm_dev_test_global_vm_shutdown_schedule"
+      ],
+      "reason": "Patch windows and auto-shutdown schedules; operational timing only, no access or data change."
+    },
+    {
+      "types": [
+        "azurerm_virtual_machine_automanage_configuration_assignment",
+        "azurerm_automanage_configuration",
+        "azurerm_arc_machine",
+        "azurerm_arc_machine_automanage_configuration_assignment",
+        "azurerm_arc_private_link_scope",
+        "azurerm_arc_resource_bridge_appliance"
+      ],
+      "reason": "Automanage best-practice profiles and Arc server projection; extensions run on Arc machines are AZURE-COMPUTE.5."
+    }
+  ]
+}

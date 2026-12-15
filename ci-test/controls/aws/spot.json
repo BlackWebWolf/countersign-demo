@@ -1,0 +1,51 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SPOT.1",
+      "title": "Spot instance requests must require IMDSv2 and avoid public IPs",
+      "severity": "high",
+      "description": "Spot instances are ordinary EC2 instances: IMDSv1 exposes role credentials to SSRF and public IPs expose them to the internet.",
+      "remediation": "Set metadata_options http_tokens required and associate_public_ip_address false.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/spot_instance_request"
+      ],
+      "match": {
+        "types": [
+          "aws_spot_instance_request"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "metadata_options.*.http_tokens",
+                "op": "eq",
+                "value": "optional"
+              },
+              {
+                "path": "associate_public_ip_address",
+                "op": "eq",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_spot_datafeed_subscription",
+        "aws_spot_fleet_request"
+      ],
+      "reason": "Spot fleet requests and the Spot data feed: fleets are capacity requests built from launch specifications/templates reviewed with EC2 controls; deletes terminate instances and are already high via built-ins."
+    }
+  ]
+}

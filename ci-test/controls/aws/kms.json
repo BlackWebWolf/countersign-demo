@@ -1,0 +1,109 @@
+{
+  "controls": [
+    {
+      "id": "AWS-KMS.1",
+      "title": "KMS keys must not be disabled",
+      "severity": "critical",
+      "description": "Disabling a KMS key makes everything encrypted with it unreadable until it is enabled again, and is the first step before scheduling deletion.",
+      "remediation": "Keep the key enabled; retire it by moving data to a new key first.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/kms/latest/developerguide/enabling-keys.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key"
+      ],
+      "match": {
+        "types": ["aws_kms_key", "aws_kms_external_key", "aws_kms_replica_key", "aws_kms_replica_external_key"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "is_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "is_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-KMS.2",
+      "title": "KMS key policies must not allow any principal without a condition",
+      "severity": "critical",
+      "description": "A key policy statement that allows Principal \"*\" without a condition lets any AWS account use or manage the key.",
+      "remediation": "Name the principals, or restrict the wildcard with kms:CallerAccount, kms:ViaService or aws:PrincipalOrgID.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_kms_key",
+          "aws_kms_key_policy",
+          "aws_kms_replica_key",
+          "aws_kms_external_key",
+          "aws_kms_replica_external_key"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-KMS.3",
+      "title": "KMS key rotation must not be turned off",
+      "severity": "high",
+      "description": "Automatic rotation limits how much data one key version protects; turning it off leaves the same key material in use indefinitely.",
+      "remediation": "Keep enable_key_rotation true on customer managed symmetric keys.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {"aws-fsbp": ["KMS.4"]},
+      "references": [
+        "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key"
+      ],
+      "match": {
+        "types": ["aws_kms_key"],
+        "attributes": [
+          {"path": "enable_key_rotation", "op": "eq", "value": true, "side": "before"},
+          {"path": "enable_key_rotation", "op": "eq", "value": false}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["aws_kms_alias", "aws_kms_ciphertext", "aws_kms_custom_key_store", "aws_kms_grant"],
+      "reason": "aliases, ciphertext, custom key stores and grants: aws_kms_* is a built-in sensitive type (high); key access is checked on the key policy (AWS-KMS.2)"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CLOUDFORMATION.1",
+      "title": "Deleting a CloudFormation stack deletes every resource it manages",
+      "severity": "critical",
+      "description": "A stack delete (or a stack set instance removed without retain) deletes all its resources, including databases and buckets, which the plan does not list.",
+      "remediation": "Set retain_stack/retain_stacks or a Retain DeletionPolicy, or empty the stack in a reviewed change before deleting it.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudformation_stack"
+      ],
+      "match": {
+        "types": [
+          "aws_cloudformation_stack",
+          "aws_cloudformation_stack_set_instance",
+          "aws_cloudformation_stack_instances"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "any_of": [
+                {
+                  "path": "retain_stack",
+                  "op": "eq",
+                  "value": true,
+                  "side": "before"
+                },
+                {
+                  "path": "retain_stacks",
+                  "op": "eq",
+                  "value": true,
+                  "side": "before"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDFORMATION.2",
+      "title": "StackSets must not deploy to new accounts or organizational units unreviewed",
+      "severity": "high",
+      "description": "Stack set instances and service-managed auto deployment roll a template, often IAM roles, into other accounts.",
+      "remediation": "Review the template and target accounts; prefer explicit deployment targets over automatic deployment.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudformation_stack_set_instance"
+      ],
+      "match": {
+        "types": [
+          "aws_cloudformation_stack_set_instance",
+          "aws_cloudformation_stack_instances"
+        ],
+        "actions": [
+          "create"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_cloudformation_stack_set",
+        "aws_cloudformation_type"
+      ],
+      "reason": "Stack sets and registered types define templates and extensions; template content is application-specific and changes show up on the stack resources; deletes are already high via built-ins."
+    }
+  ]
+}

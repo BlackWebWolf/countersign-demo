@@ -1,0 +1,196 @@
+{
+  "controls": [
+    {
+      "id": "AWS-GLUE.1",
+      "title": "Glue Data Catalog encryption must not be turned off",
+      "severity": "high",
+      "description": "Catalog encryption protects table metadata at rest and keeps connection passwords encrypted in the catalog.",
+      "remediation": "Keep catalog_encryption_mode SSE-KMS (or SSE-KMS-WITH-SERVICE-ROLE) and return_connection_password_encrypted true.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/glue_data_catalog_encryption_settings"
+      ],
+      "match": {
+        "types": [
+          "aws_glue_data_catalog_encryption_settings"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "data_catalog_encryption_settings.*.encryption_at_rest.*.catalog_encryption_mode",
+                "op": "eq",
+                "value": "DISABLED"
+              },
+              {
+                "path": "data_catalog_encryption_settings.*.connection_password_encryption.*.return_connection_password_encrypted",
+                "op": "eq",
+                "value": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GLUE.2",
+      "title": "Glue Data Catalog policy must not allow any principal unconditionally",
+      "severity": "critical",
+      "description": "A statement that allows Principal \"*\" without a condition opens the Glue Data Catalog resource to every AWS account and anonymous callers.",
+      "remediation": "Name specific account or role principals, or add a condition such as aws:PrincipalOrgID or aws:SourceAccount.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/glue_resource_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_glue_resource_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {
+                "path": "Effect",
+                "op": "eq",
+                "value": "Allow"
+              },
+              {
+                "any_of": [
+                  {
+                    "path": "Principal",
+                    "op": "eq",
+                    "value": "*"
+                  },
+                  {
+                    "path": "Principal.AWS",
+                    "op": "eq",
+                    "value": "*"
+                  }
+                ]
+              },
+              {
+                "path": "Condition",
+                "op": "empty"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GLUE.3",
+      "title": "Glue security configurations must not disable encryption",
+      "severity": "high",
+      "description": "A security configuration with DISABLED modes lets jobs and crawlers write S3 output, logs and bookmarks unencrypted.",
+      "remediation": "Use SSE-KMS (or SSE-S3 for S3) for every encryption block.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/glue_security_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_glue_security_configuration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "encryption_configuration.*.s3_encryption.*.s3_encryption_mode",
+                "op": "eq",
+                "value": "DISABLED"
+              },
+              {
+                "path": "encryption_configuration.*.cloudwatch_encryption.*.cloudwatch_encryption_mode",
+                "op": "eq",
+                "value": "DISABLED"
+              },
+              {
+                "path": "encryption_configuration.*.job_bookmarks_encryption.*.job_bookmarks_encryption_mode",
+                "op": "eq",
+                "value": "DISABLED"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GLUE.4",
+      "title": "Glue crawlers must not delete catalog tables when sources disappear",
+      "severity": "high",
+      "description": "delete_behavior DELETE_FROM_DATABASE removes table definitions (and their partitions and grants) when the crawler no longer finds the source.",
+      "remediation": "Use LOG or DEPRECATE_IN_DATABASE.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/glue_crawler"
+      ],
+      "match": {
+        "types": [
+          "aws_glue_crawler"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "schema_change_policy.*.delete_behavior",
+            "op": "eq",
+            "value": "DELETE_FROM_DATABASE"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_glue_catalog",
+        "aws_glue_catalog_database",
+        "aws_glue_catalog_table",
+        "aws_glue_catalog_table_optimizer",
+        "aws_glue_classifier",
+        "aws_glue_connection",
+        "aws_glue_data_quality_ruleset",
+        "aws_glue_dev_endpoint",
+        "aws_glue_job",
+        "aws_glue_ml_transform",
+        "aws_glue_partition",
+        "aws_glue_partition_index",
+        "aws_glue_registry",
+        "aws_glue_schema",
+        "aws_glue_trigger",
+        "aws_glue_user_defined_function",
+        "aws_glue_workflow"
+      ],
+      "reason": "Glue catalogs, databases, tables, partitions, connections, jobs, triggers, workflows, classifiers, registries and schemas are ETL definitions and metadata; table data lives in S3 (S3 controls), access is granted by Lake Formation (AWS-LAKEFORMATION) and IAM, connection passwords are write-only, and deletes are already high via built-ins."
+    }
+  ]
+}

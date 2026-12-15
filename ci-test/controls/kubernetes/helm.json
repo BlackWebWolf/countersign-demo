@@ -1,0 +1,230 @@
+{
+  "controls": [
+    {
+      "id": "K8S-HELM.1",
+      "title": "Helm chart version changes must be reviewed",
+      "severity": "high",
+      "description": "A new chart version can change templates, CRDs, RBAC and defaults in one step.",
+      "remediation": "Read the chart changelog and diff the rendered manifests before upgrading.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "version", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.2",
+      "title": "Helm release safety checks must not be turned off",
+      "severity": "high",
+      "description": "disable_webhooks skips admission hooks, force_update and replace recreate resources, and turning verify off accepts unsigned charts.",
+      "remediation": "Keep hooks, signature verification and normal upgrades; fix the failing upgrade instead.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "disable_webhooks", "op": "added", "set": true, "value": true},
+            {"path": "force_update", "op": "added", "set": true, "value": true},
+            {"path": "replace", "op": "added", "set": true, "value": true},
+            {"path": "verify", "op": "removed", "set": true, "value": true},
+            {"path": "disable_openapi_validation", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.3",
+      "title": "Helm chart major version changes must be reviewed",
+      "severity": "high",
+      "description": "A new major chart version signals breaking changes: renamed values, removed objects, new defaults. Rated on the release object built from a set's release metadata.",
+      "remediation": "Read the chart's upgrade notes, render both versions and review the rendered diff before upgrading.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://helm.sh/docs/topics/charts/#charts-and-versioning"],
+      "match": {
+        "types": ["k8s:helm.sh/Release"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "chart.version", "op": "major_changed"}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.4",
+      "title": "Helm release chart source changes must be reviewed",
+      "severity": "high",
+      "description": "Changing the chart repository or chart name of a Terraform helm_release deploys templates from a different source, which may not be the publisher the release trusted.",
+      "remediation": "Keep the chart source; when moving it, verify the new repository publishes the same chart and pin the version.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "application-security",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "repository", "op": "changed"},
+            {"path": "chart", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.5",
+      "title": "Helm release chart major version changes must be reviewed",
+      "severity": "high",
+      "description": "A new major chart version of a Terraform helm_release signals breaking changes: renamed values, removed objects, new defaults.",
+      "remediation": "Read the chart's upgrade notes, render both versions and review the rendered diff before upgrading.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release", "https://helm.sh/docs/topics/charts/#charts-and-versioning"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "version", "op": "major_changed"}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.6",
+      "title": "Helm release values changes must be reviewed",
+      "severity": "medium",
+      "description": "Values decide what a chart renders: images, privileges, exposure and replica counts. JSON values are compared as documents, so reformatting is not a change; YAML values cannot be decoded and any change to them matches.",
+      "remediation": "Render the chart with the old and the new values and review the rendered diff.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "values.*", "decode": "json", "op": "changed"},
+            {"path": "set", "op": "changed"},
+            {"path": "set_list", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.7",
+      "title": "Helm releases must not skip chart CRDs",
+      "severity": "high",
+      "description": "With skip_crds the CRDs a chart ships are not installed, so the release's custom resources fail or run against an older schema.",
+      "remediation": "Keep skip_crds off, or manage the chart's CRDs in a separate, reviewed step.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release", "https://helm.sh/docs/chart_best_practices/custom_resource_definitions/"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "skip_crds", "op": "added", "set": true, "value": true}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.8",
+      "title": "Helm releases should roll back failed upgrades",
+      "severity": "medium",
+      "description": "Without atomic a failed install or upgrade leaves the release half applied until someone intervenes.",
+      "remediation": "Keep atomic on so a failed upgrade rolls back.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release"],
+      "match": {
+        "types": ["helm_release"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "atomic", "op": "removed", "set": true, "value": true}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.9",
+      "title": "Helm chart source changes must be reviewed",
+      "severity": "high",
+      "description": "Changing the chart repository or chart name of a release deploys templates from a different source, which may not be the publisher the release trusted. Rated on the release object built from a set's release metadata.",
+      "remediation": "Keep the chart source; when moving it, verify the new repository publishes the same chart and pin the version.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "application-security",
+      "references": ["https://helm.sh/docs/topics/charts/#charts-and-versioning"],
+      "match": {
+        "types": ["k8s:helm.sh/Release"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "chart.repository", "op": "changed"},
+            {"path": "chart.name", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.10",
+      "title": "Helm hook Jobs that run on install or uninstall must be reviewed",
+      "severity": "high",
+      "description": "A post-install or pre-delete hook Job runs code with the release's permissions outside the upgrade being reviewed: on the first install, or when the release is removed. A new or changed one is easy to miss because an upgrade never runs it.",
+      "remediation": "Review what the hook Job runs and with which service account; prefer hooks that run on upgrade, where each deploy rates them.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "application-security",
+      "references": ["https://helm.sh/docs/topics/charts_hooks/"],
+      "match": {
+        "types": ["k8s:helm.sh/Release"],
+        "actions": ["create", "update"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "hookJobs.pre-delete", "op": "changed"},
+              {"path": "hookJobs.pre-delete", "op": "empty", "value": false, "side": "after"}
+            ]},
+            {"all_of": [
+              {"path": "hookJobs.post-install", "op": "changed"},
+              {"path": "hookJobs.post-install", "op": "empty", "value": false, "side": "after"}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-HELM.11",
+      "title": "Changes to CRDs a chart ships in crds/ must be reviewed",
+      "severity": "high",
+      "description": "Helm installs CRDs from a chart's crds/ directory only when they are missing and never upgrades or deletes them, so a changed or removed CRD is not applied by the upgrade and needs its own rollout step.",
+      "remediation": "Apply the CRD change in a separate, reviewed step before upgrading the release, and check existing custom resources still validate.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://helm.sh/docs/chart_best_practices/custom_resource_definitions/"],
+      "match": {
+        "types": ["k8s:helm.sh/Release"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "crds", "op": "changed"}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

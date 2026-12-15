@@ -1,0 +1,136 @@
+[
+  {
+    "name": "AWS-FMS.1 fires: remediation off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fms_policy.a",
+          "type": "aws_fms_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "remediation_enabled": true
+            },
+            "after": {
+              "remediation_enabled": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-FMS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-FMS.1 fires: policy and its resources deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fms_policy.a",
+          "type": "aws_fms_policy",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "delete_all_policy_resources": true
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-FMS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-FMS.1 quiet: description changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fms_policy.a",
+          "type": "aws_fms_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "remediation_enabled": true,
+              "description": "a"
+            },
+            "after": {
+              "remediation_enabled": true,
+              "description": "b"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-FMS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-FMS.2 fires: admin set",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fms_admin_account.a",
+          "type": "aws_fms_admin_account",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "account_id": "000000000000"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-FMS.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-FMS.2 quiet: resource set created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_fms_resource_set.a",
+          "type": "aws_fms_resource_set",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "id": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-FMS.2"
+      ]
+    }
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "protected_tags": {
+    "pci": ["true"],
+    "data-classification": ["restricted"]
+  },
+  "medium_at_changes": 10,
+  "high_at_changes": 25,
+  "approvals": {
+    "low":      {"human": 0, "agent": 0},
+    "medium":   {"human": 0, "agent": 1},
+    "high":     {"human": 1, "agent": 2},
+    "critical": {"human": 2, "agent": -1}
+  },
+  "contexts": [
+    {
+      "match": {"env": ["staging", "sandbox"]},
+      "high_at_changes": 50,
+      "severity_shift": -1,
+      "approvals": {
+        "high": {"human": 0, "agent": 1}
+      }
+    }
+  ]
+}

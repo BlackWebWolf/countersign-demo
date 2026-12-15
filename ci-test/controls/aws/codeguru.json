@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_codeguruprofiler_profiling_group",
+        "aws_codegurureviewer_repository_association"
+      ],
+      "reason": "CodeGuru profiling groups and reviewer associations collect performance profiles and review comments; they grant no workload access and deletes are already high via built-ins."
+    }
+  ]
+}

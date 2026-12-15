@@ -1,0 +1,21 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_dataproc_autoscaling_policy",
+        "google_dataproc_batch",
+        "google_dataproc_cluster",
+        "google_dataproc_gdc_application_environment",
+        "google_dataproc_gdc_service_instance",
+        "google_dataproc_gdc_spark_application",
+        "google_dataproc_job",
+        "google_dataproc_metastore_federation",
+        "google_dataproc_metastore_service",
+        "google_dataproc_session_template",
+        "google_dataproc_workflow_template"
+      ],
+      "reason": "Dataproc clusters, jobs and Metastore: ephemeral compute over data in Cloud Storage/BigQuery (GCP-STORAGE.*, GCP-BIGQUERY.*); Metastore and cluster deletes are high via built-ins"
+    }
+  ]
+}

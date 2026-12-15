@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_placement_group"
+      ],
+      "reason": "Placement groups only influence instance placement; replacement forces instance relaunch and is already high via built-ins."
+    }
+  ]
+}

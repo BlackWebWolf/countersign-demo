@@ -1,0 +1,70 @@
+{
+  "controls": [
+    {
+      "id": "AWS-DLM.1",
+      "title": "DLM snapshot policies must not be disabled",
+      "severity": "high",
+      "description": "A DISABLED lifecycle policy silently stops taking EBS snapshots or AMIs.",
+      "remediation": "Keep state ENABLED; replace a policy before disabling the old one.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dlm_lifecycle_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_dlm_lifecycle_policy"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "state",
+            "op": "eq",
+            "value": "DISABLED"
+          },
+          {
+            "path": "state",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-DLM.2",
+      "title": "DLM policies must not share snapshots with other accounts unreviewed",
+      "severity": "high",
+      "description": "A share rule makes every snapshot the policy takes restorable by the listed accounts.",
+      "remediation": "Share only with backup accounts in the organization, reviewed by the data owner.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dlm_lifecycle_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_dlm_lifecycle_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "policy_details.*.schedule.*.share_rule.*.target_accounts",
+            "op": "changed"
+          },
+          {
+            "path": "policy_details.*.schedule.*.share_rule.*.target_accounts",
+            "op": "empty",
+            "value": false
+          }
+        ]
+      }
+    }
+  ]
+}

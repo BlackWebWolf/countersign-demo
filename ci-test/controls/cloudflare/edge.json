@@ -1,0 +1,50 @@
+{
+  "controls": [
+    {
+      "id": "CF-EDGE.1",
+      "title": "Edge routing changes must be reviewed",
+      "severity": "high",
+      "description": "Page rules, load balancers, Workers routes and scripts, Spectrum, custom hostnames, snippets and waiting rooms decide where production traffic goes.",
+      "remediation": "Review the routing change and its rollback before applying.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/load-balancing/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/workers_route"
+      ],
+      "match": {
+        "types": ["cloudflare_page_rule", "cloudflare_load_balancer", "cloudflare_load_balancer_pool", "cloudflare_load_balancer_monitor", "cloudflare_load_balancer_monitor_group", "cloudflare_workers_route", "cloudflare_workers_custom_domain", "cloudflare_workers_script", "cloudflare_worker", "cloudflare_worker_version", "cloudflare_workers_deployment", "cloudflare_workers_cron_trigger", "cloudflare_workers_script_subdomain", "cloudflare_workers_for_platforms_dispatch_namespace", "cloudflare_spectrum_application", "cloudflare_custom_hostname", "cloudflare_custom_hostname_fallback_origin", "cloudflare_regional_hostname", "cloudflare_snippet", "cloudflare_snippets", "cloudflare_snippet_rules", "cloudflare_cloud_connector_rules", "cloudflare_waiting_room", "cloudflare_waiting_room_event", "cloudflare_waiting_room_rules", "cloudflare_waiting_room_settings", "cloudflare_pages_domain", "cloudflare_pages_project", "cloudflare_healthcheck", "cloudflare_origin_cloud_region", "cloudflare_google_tag_gateway"]
+      }
+    },
+    {
+      "id": "CF-PAGERULE.1",
+      "title": "Page rules must not turn off security features",
+      "severity": "critical",
+      "description": "A page rule with disable_security, security level essentially off, WAF off or browser check off removes protection for every URL it matches.",
+      "remediation": "Use WAF skip rules scoped to the products and paths that need it.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/rules/page-rules/reference/settings/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/page_rule"
+      ],
+      "match": {
+        "types": ["cloudflare_page_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "actions.disable_security", "op": "added", "set": true, "value": true},
+            {"path": "actions.security_level", "op": "added", "set": true, "value": "essentially_off"},
+            {"path": "actions.waf", "op": "added", "set": true, "value": "off"},
+            {"path": "actions.browser_check", "op": "added", "set": true, "value": "off"}
+          ]}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

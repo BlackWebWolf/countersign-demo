@@ -1,0 +1,32 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_monitoring_alert_policy",
+        "google_monitoring_custom_service",
+        "google_monitoring_dashboard",
+        "google_monitoring_group",
+        "google_monitoring_metric_descriptor",
+        "google_monitoring_monitored_project",
+        "google_monitoring_notification_channel",
+        "google_monitoring_service",
+        "google_monitoring_slo",
+        "google_monitoring_snooze",
+        "google_monitoring_uptime_check_config"
+      ],
+      "reason": "Cloud Monitoring alerting, notification channels, snoozes and SLOs are covered by the observability catalogue (OBS-*)"
+    },
+    {
+      "types": [
+        "google_observability_bucket",
+        "google_observability_folder_settings",
+        "google_observability_link",
+        "google_observability_organization_settings",
+        "google_observability_project_settings",
+        "google_observability_trace_scope"
+      ],
+      "reason": "Observability API storage settings for traces/telemetry: default-location and CMEK settings, no audit-log routing (that is GCP-LOGGING.*)"
+    }
+  ]
+}

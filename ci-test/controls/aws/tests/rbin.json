@@ -1,0 +1,81 @@
+[
+  {
+    "name": "AWS-RBIN.1 fires: retention cut",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_rbin_rule.a",
+          "type": "aws_rbin_rule",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "resource_type": "EBS_SNAPSHOT",
+              "retention_period": [
+                {
+                  "retention_period_value": 30,
+                  "retention_period_unit": "DAYS"
+                }
+              ]
+            },
+            "after": {
+              "resource_type": "EBS_SNAPSHOT",
+              "retention_period": [
+                {
+                  "retention_period_value": 1,
+                  "retention_period_unit": "DAYS"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-RBIN.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-RBIN.1 quiet: retention raised",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_rbin_rule.a",
+          "type": "aws_rbin_rule",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "resource_type": "EBS_SNAPSHOT",
+              "retention_period": [
+                {
+                  "retention_period_value": 7,
+                  "retention_period_unit": "DAYS"
+                }
+              ]
+            },
+            "after": {
+              "resource_type": "EBS_SNAPSHOT",
+              "retention_period": [
+                {
+                  "retention_period_value": 30,
+                  "retention_period_unit": "DAYS"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-RBIN.1"
+      ]
+    }
+  }
+]

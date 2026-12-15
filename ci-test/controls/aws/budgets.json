@@ -1,0 +1,51 @@
+{
+  "controls": [
+    {
+      "id": "AWS-BUDGETS.1",
+      "title": "Budget actions that apply IAM or SCP policies automatically must be reviewed",
+      "severity": "high",
+      "description": "A budget action can attach an IAM policy or service control policy, or stop instances, without a human once the threshold is crossed.",
+      "remediation": "Use approval_model MANUAL for actions that apply policies, and review the policy they attach.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget_action"
+      ],
+      "match": {
+        "types": [
+          "aws_budgets_budget_action"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "approval_model",
+            "op": "eq",
+            "value": "AUTOMATIC"
+          },
+          {
+            "path": "action_type",
+            "op": "in",
+            "value": [
+              "APPLY_IAM_POLICY",
+              "APPLY_SCP_POLICY",
+              "RUN_SSM_DOCUMENTS"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_budgets_budget"
+      ],
+      "reason": "Budgets are cost alerts: deleting one is already high via built-ins and changing thresholds is an in-place update (medium)."
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "controls": [
+    {
+      "id": "AWS-GUARDDUTY.1",
+      "title": "GuardDuty must not be disabled",
+      "severity": "critical",
+      "description": "Disabling or deleting the detector stops threat detection for the account and Region; deleting it also discards existing findings.",
+      "remediation": "Keep the detector enabled; suspend specific protection plans with their owner instead.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "mappings": {"aws-fsbp": ["GuardDuty.1"]},
+      "references": [
+        "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_suspend-disable.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/guardduty_detector"
+      ],
+      "match": {
+        "types": ["aws_guardduty_detector"],
+        "attributes": [
+          {"path": "enable", "op": "ne", "value": false, "side": "before"},
+          {
+            "any_of": [
+              {"path": "enable", "op": "eq", "value": false},
+              {"path": "enable", "op": "exists", "value": false, "side": "after"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GUARDDUTY.2",
+      "title": "GuardDuty protection plans and organization auto-enable must not be turned off",
+      "severity": "high",
+      "description": "Turning off a protection plan (S3, EKS, runtime, malware, RDS) or organization auto-enable leaves those resources or new accounts unmonitored.",
+      "remediation": "Keep features ENABLED and auto-enable ALL; document any exception with its owner.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-features-activation-model.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/guardduty_detector_feature"
+      ],
+      "match": {
+        "types": [
+          "aws_guardduty_detector_feature",
+          "aws_guardduty_member_detector_feature",
+          "aws_guardduty_organization_configuration",
+          "aws_guardduty_organization_configuration_feature"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "status", "op": "eq", "value": "ENABLED", "side": "before"},
+                  {"not": {"path": "status", "op": "eq", "value": "ENABLED", "side": "after"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "additional_configuration.*.status",
+                    "op": "eq",
+                    "value": "ENABLED",
+                    "side": "before"
+                  },
+                  {"path": "additional_configuration.*.status", "op": "eq", "value": "DISABLED"}
+                ]
+              },
+              {"path": "auto_enable_organization_members", "op": "decreased", "order": ["NONE", "NEW", "ALL"]},
+              {"path": "auto_enable", "op": "decreased", "order": ["NONE", "NEW", "ALL"]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GUARDDUTY.3",
+      "title": "GuardDuty suppression rules and trusted IP lists hide findings",
+      "severity": "high",
+      "description": "A filter with action ARCHIVE auto-archives matching findings, and an active trusted IP list stops findings for those addresses.",
+      "remediation": "Scope suppression narrowly with an owner and an expiry review; prefer fixing the source of the finding.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/guardduty/latest/ug/findings_suppression-rule.html",
+        "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_upload-lists.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/guardduty_filter"
+      ],
+      "match": {
+        "types": ["aws_guardduty_filter", "aws_guardduty_ipset"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "action", "op": "eq", "value": "ARCHIVE"},
+              {"path": "activate", "op": "eq", "value": true}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_guardduty_invite_accepter",
+        "aws_guardduty_malware_protection_plan",
+        "aws_guardduty_member",
+        "aws_guardduty_organization_admin_account",
+        "aws_guardduty_publishing_destination",
+        "aws_guardduty_threatintelset"
+      ],
+      "reason": "membership, invitations, delegated administrator, threat intel sets, malware plans and publishing destinations: they extend or route detection; disabling detection is checked by AWS-GUARDDUTY.1-.3"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_blockchain_node_engine_blockchain_nodes"
+      ],
+      "reason": "Managed blockchain nodes: chain data is public and re-syncable; deletes are high via built-ins"
+    }
+  ]
+}

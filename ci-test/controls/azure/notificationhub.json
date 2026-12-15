@@ -1,0 +1,35 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-NOTIFICATIONHUB.1",
+      "title": "Notification Hubs SAS rules must not grant Manage rights",
+      "severity": "high",
+      "description": "A shared access rule with Manage rights on Notification Hubs is a long-lived key that can change the entity, read and send all messages and mint further keys.",
+      "remediation": "Grant Listen or Send only, preferably to Entra identities with data-plane RBAC roles instead of SAS keys.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/notification-hubs/notification-hubs-push-notification-security"
+      ],
+      "match": {
+        "types": ["azurerm_notification_hub_authorization_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "manage", "op": "eq", "value": true},
+              {"not": {"path": "manage", "op": "eq", "value": true, "side": "before"}}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_notification_hub", "azurerm_notification_hub_namespace"],
+      "reason": "Push channel credentials (APNS/FCM) and namespace; sending requires a SAS rule (AZURE-NOTIFICATIONHUB.1), deletes are high via built-ins."
+    }
+  ]
+}

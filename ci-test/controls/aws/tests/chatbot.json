@@ -1,0 +1,69 @@
+[
+  {
+    "name": "AWS-CHATBOT.1 fires: shared channel role",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_chatbot_slack_channel_configuration.a",
+          "type": "aws_chatbot_slack_channel_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "user_authorization_required": true,
+              "iam_role_arn": "arn:aws:iam::000000000000:role/c"
+            },
+            "after": {
+              "user_authorization_required": false,
+              "iam_role_arn": "arn:aws:iam::000000000000:role/c"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CHATBOT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CHATBOT.1 quiet: logging level changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_chatbot_slack_channel_configuration.a",
+          "type": "aws_chatbot_slack_channel_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "user_authorization_required": true,
+              "iam_role_arn": "arn:aws:iam::000000000000:role/c",
+              "logging_level": "ERROR",
+              "guardrail_policy_arns": [
+                "arn:aws:iam::aws:policy/ReadOnlyAccess"
+              ]
+            },
+            "after": {
+              "user_authorization_required": true,
+              "iam_role_arn": "arn:aws:iam::000000000000:role/c",
+              "logging_level": "INFO",
+              "guardrail_policy_arns": [
+                "arn:aws:iam::aws:policy/ReadOnlyAccess"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CHATBOT.1"
+      ]
+    }
+  }
+]

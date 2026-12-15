@@ -1,0 +1,54 @@
+{
+  "controls": [
+    {
+      "id": "AWS-TRANSFER.1",
+      "title": "Transfer Family servers must not expose plaintext FTP or go public",
+      "severity": "high",
+      "description": "Adding FTP sends credentials and files in plaintext, and a PUBLIC endpoint exposes the server to the internet without VPC security groups.",
+      "remediation": "Use SFTP or FTPS on a VPC endpoint with security groups.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/transfer_server"
+      ],
+      "match": {
+        "types": ["aws_transfer_server"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "protocols", "op": "added", "value": "FTP"},
+              {
+                "all_of": [
+                  {"path": "endpoint_type", "op": "eq", "value": "PUBLIC"},
+                  {"path": "endpoint_type", "op": "changed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_transfer_access",
+        "aws_transfer_agreement",
+        "aws_transfer_certificate",
+        "aws_transfer_connector",
+        "aws_transfer_host_key",
+        "aws_transfer_profile",
+        "aws_transfer_ssh_key",
+        "aws_transfer_tag",
+        "aws_transfer_user",
+        "aws_transfer_web_app",
+        "aws_transfer_web_app_customization",
+        "aws_transfer_workflow"
+      ],
+      "reason": "users, SSH keys, access, connectors, agreements, profiles, certificates, workflows and web apps: per-user plumbing whose S3 and EFS access comes from IAM roles checked by the IAM controls"
+    }
+  ]
+}

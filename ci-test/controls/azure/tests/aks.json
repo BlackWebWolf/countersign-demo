@@ -1,0 +1,195 @@
+[
+  {
+    "name": "AKS control plane exposed and guardrails removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kubernetes_cluster.t0",
+          "type": "azurerm_kubernetes_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": true,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": true,
+              "run_command_enabled": false,
+              "api_server_access_profile": [{"authorized_ip_ranges": ["203.0.113.0/24"]}],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [{"log_analytics_workspace_id": "w"}],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": false}]
+            },
+            "after": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": false,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": false,
+              "run_command_enabled": false,
+              "api_server_access_profile": [{"authorized_ip_ranges": ["0.0.0.0/0"]}],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": true}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_kubernetes_flux_configuration.t0",
+          "type": "azurerm_kubernetes_flux_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "f", "git_repository": [{"url": "https://git.example.invalid/a.git"}]},
+            "after": {"name": "f", "git_repository": [{"url": "https://git.example.invalid/b.git"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-AKS.1", "AZURE-AKS.2", "AZURE-AKS.3", "AZURE-AKS.4", "AZURE-AKS.5"]}
+  },
+  {
+    "name": "AKS authorized ranges dropped and safeguards relaxed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kubernetes_cluster.t0",
+          "type": "azurerm_kubernetes_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": true,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": true,
+              "run_command_enabled": false,
+              "api_server_access_profile": [{"authorized_ip_ranges": ["203.0.113.0/24"]}],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [{"log_analytics_workspace_id": "w"}],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": false}]
+            },
+            "after": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": true,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": true,
+              "run_command_enabled": false,
+              "api_server_access_profile": [],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [{"log_analytics_workspace_id": "w"}],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": false}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_kubernetes_cluster_deployment_safeguard.t0",
+          "type": "azurerm_kubernetes_cluster_deployment_safeguard",
+          "change": {"actions": ["update"], "before": {"level": "Enforcement"}, "after": {"level": "Warning"}}
+        },
+        {
+          "address": "azurerm_kubernetes_cluster_node_pool.t0",
+          "type": "azurerm_kubernetes_cluster_node_pool",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "pub", "node_public_ip_enabled": true}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-AKS.1", "AZURE-AKS.3", "AZURE-AKS.4"], "not_rules": ["AZURE-AKS.2"]}
+  },
+  {
+    "name": "private cluster created and AKS hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kubernetes_cluster.t0",
+          "type": "azurerm_kubernetes_cluster",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "name": "k",
+              "private_cluster_enabled": true,
+              "local_account_disabled": true,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": true,
+              "run_command_enabled": false,
+              "api_server_access_profile": [],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [{"log_analytics_workspace_id": "w"}],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": false}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_kubernetes_cluster.t1",
+          "type": "azurerm_kubernetes_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": false,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": false,
+              "run_command_enabled": false,
+              "api_server_access_profile": [{"authorized_ip_ranges": ["0.0.0.0/0"]}],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": true}]
+            },
+            "after": {
+              "name": "k",
+              "private_cluster_enabled": false,
+              "local_account_disabled": true,
+              "role_based_access_control_enabled": true,
+              "azure_policy_enabled": true,
+              "run_command_enabled": false,
+              "api_server_access_profile": [{"authorized_ip_ranges": ["203.0.113.0/24"]}],
+              "azure_active_directory_role_based_access_control": [
+                {"azure_rbac_enabled": true, "admin_group_object_ids": []}
+              ],
+              "microsoft_defender": [{"log_analytics_workspace_id": "w"}],
+              "oms_agent": [{"log_analytics_workspace_id": "w"}],
+              "default_node_pool": [{"name": "system", "node_public_ip_enabled": false}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_kubernetes_flux_configuration.t0",
+          "type": "azurerm_kubernetes_flux_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "f",
+              "git_repository": [{"url": "https://git.example.invalid/a.git", "reference_value": "main"}]
+            },
+            "after": {
+              "name": "f",
+              "git_repository": [{"url": "https://git.example.invalid/a.git", "reference_value": "main"}],
+              "kustomizations": []
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-AKS.1", "AZURE-AKS.2", "AZURE-AKS.3", "AZURE-AKS.4", "AZURE-AKS.5"]}
+  }
+]

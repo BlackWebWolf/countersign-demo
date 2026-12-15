@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_evidently_feature",
+        "aws_evidently_launch",
+        "aws_evidently_project",
+        "aws_evidently_segment"
+      ],
+      "reason": "CloudWatch Evidently (discontinued) features, launches and segments are feature-flag configuration; deletes are already high via built-ins."
+    }
+  ]
+}

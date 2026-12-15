@@ -1,0 +1,55 @@
+[
+  {
+    "name": "AWS-SSMCONTACTS.1 fires: escalation plan changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssmcontacts_plan.a",
+          "type": "aws_ssmcontacts_plan",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "contact_id": "c"
+            },
+            "after": {
+              "contact_id": "c"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SSMCONTACTS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SSMCONTACTS.1 quiet: contact created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssmcontacts_contact.a",
+          "type": "aws_ssmcontacts_contact",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "type": "PERSONAL"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SSMCONTACTS.1"
+      ]
+    }
+  }
+]

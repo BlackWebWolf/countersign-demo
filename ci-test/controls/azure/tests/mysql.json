@@ -1,0 +1,106 @@
+[
+  {
+    "name": "MySQL exposure, parameters and resilience weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_mysql_flexible_server_firewall_rule.t0",
+          "type": "azurerm_mysql_flexible_server_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "all", "start_ip_address": "0.0.0.0", "end_ip_address": "255.255.255.255"}
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server.t0",
+          "type": "azurerm_mysql_flexible_server",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "my",
+              "public_network_access": "Disabled",
+              "backup_retention_days": 35,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": [{"mode": "ZoneRedundant"}]
+            },
+            "after": {
+              "name": "my",
+              "public_network_access": "Enabled",
+              "backup_retention_days": 1,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": []
+            }
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server_configuration.t0",
+          "type": "azurerm_mysql_flexible_server_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "tls_version", "value": "TLSv1.2"},
+            "after": {"name": "tls_version", "value": "TLSv1.1,TLSv1.2"}
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_database.t0",
+          "type": "azurerm_mysql_flexible_database",
+          "change": {"actions": ["delete"], "before": {"name": "app"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-MYSQL.1", "AZURE-MYSQL.2", "AZURE-MYSQL.3", "AZURE-MYSQL.4", "AZURE-MYSQL.5"]}
+  },
+  {
+    "name": "MySQL hardened and tuned",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_mysql_flexible_server_firewall_rule.t0",
+          "type": "azurerm_mysql_flexible_server_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "office", "start_ip_address": "203.0.113.0", "end_ip_address": "203.0.113.255"}
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server.t0",
+          "type": "azurerm_mysql_flexible_server",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "my",
+              "public_network_access": "Enabled",
+              "backup_retention_days": 1,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": []
+            },
+            "after": {
+              "name": "my",
+              "public_network_access": "Disabled",
+              "backup_retention_days": 35,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": [{"mode": "ZoneRedundant"}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server_configuration.t0",
+          "type": "azurerm_mysql_flexible_server_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "tls_version", "value": "TLSv1.2"},
+            "after": {"name": "tls_version", "value": "TLSv1.2,TLSv1.3"}
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server_configuration.t1",
+          "type": "azurerm_mysql_flexible_server_configuration",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "slow_query_log", "value": "OFF"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-MYSQL.1", "AZURE-MYSQL.2", "AZURE-MYSQL.3", "AZURE-MYSQL.4", "AZURE-MYSQL.5"]}
+  }
+]

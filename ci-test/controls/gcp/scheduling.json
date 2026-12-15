@@ -1,0 +1,20 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_cloud_scheduler_job",
+        "google_cloud_tasks_queue",
+        "google_workflows_workflow",
+        "google_eventarc_channel",
+        "google_eventarc_enrollment",
+        "google_eventarc_google_api_source",
+        "google_eventarc_google_channel_config",
+        "google_eventarc_message_bus",
+        "google_eventarc_pipeline",
+        "google_eventarc_trigger"
+      ],
+      "reason": "Schedulers, task queues, workflows and event routing: they invoke targets with a service account whose access is IAM (GCP-IAM.*); deletes are high via built-ins"
+    }
+  ]
+}

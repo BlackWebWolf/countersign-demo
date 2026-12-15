@@ -1,0 +1,216 @@
+[
+  {
+    "name": "AWS-LIGHTSAIL.1 fires: database made public",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_database.a",
+          "type": "aws_lightsail_database",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "publicly_accessible": false
+            },
+            "after": {
+              "publicly_accessible": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-LIGHTSAIL.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.1 quiet: database made private",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_database.a",
+          "type": "aws_lightsail_database",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "publicly_accessible": true
+            },
+            "after": {
+              "publicly_accessible": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-LIGHTSAIL.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.2 fires: SSH open to world",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_instance_public_ports.a",
+          "type": "aws_lightsail_instance_public_ports",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "port_info": [
+                {
+                  "protocol": "tcp",
+                  "from_port": 22,
+                  "to_port": 22,
+                  "cidrs": [
+                    "0.0.0.0/0"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-LIGHTSAIL.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.2 quiet: HTTPS open, SSH restricted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_instance_public_ports.a",
+          "type": "aws_lightsail_instance_public_ports",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "port_info": [
+                {
+                  "protocol": "tcp",
+                  "from_port": 443,
+                  "to_port": 443,
+                  "cidrs": [
+                    "0.0.0.0/0"
+                  ]
+                },
+                {
+                  "protocol": "tcp",
+                  "from_port": 22,
+                  "to_port": 22,
+                  "cidrs": [
+                    "192.0.2.0/24"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-LIGHTSAIL.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.3 fires: deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_database.a",
+          "type": "aws_lightsail_database",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-LIGHTSAIL.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.3 fires: replaced",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_instance.a",
+          "type": "aws_lightsail_instance",
+          "change": {
+            "actions": [
+              "delete",
+              "create"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "y"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-LIGHTSAIL.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LIGHTSAIL.3 quiet: updated in place",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lightsail_database.a",
+          "type": "aws_lightsail_database",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-LIGHTSAIL.3"
+      ]
+    }
+  }
+]

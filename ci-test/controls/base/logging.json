@@ -1,0 +1,24 @@
+{
+  "controls": [
+    {
+      "id": "BASE-LOGGING.1",
+      "title": "Logging blocks must not be removed",
+      "severity": "high",
+      "description": "Removing a logging block stops access or audit logs for the resource.",
+      "remediation": "Keep logging configured; change the destination instead of removing it.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html"],
+      "match": {
+        "actions": ["update"],
+        "attributes": [
+          {"path": "logging.*", "op": "removed"}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

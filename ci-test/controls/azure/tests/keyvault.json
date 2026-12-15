@@ -1,0 +1,172 @@
+[
+  {
+    "name": "vault protections weakened and access widened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_key_vault.t0",
+          "type": "azurerm_key_vault",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "kv",
+              "purge_protection_enabled": true,
+              "soft_delete_retention_days": 90,
+              "public_network_access_enabled": false,
+              "rbac_authorization_enabled": true,
+              "network_acls": [{"default_action": "Deny", "bypass": "AzureServices", "ip_rules": []}],
+              "access_policy": []
+            },
+            "after": {
+              "name": "kv",
+              "purge_protection_enabled": false,
+              "soft_delete_retention_days": 7,
+              "public_network_access_enabled": true,
+              "rbac_authorization_enabled": false,
+              "network_acls": [{"default_action": "Allow", "bypass": "AzureServices", "ip_rules": []}],
+              "access_policy": [
+                {
+                  "tenant_id": "00000000-0000-0000-0000-000000000000",
+                  "object_id": "00000000-0000-0000-0000-000000000001",
+                  "secret_permissions": ["Get", "List", "Purge"],
+                  "key_permissions": [],
+                  "certificate_permissions": [],
+                  "storage_permissions": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_key_vault_access_policy.t0",
+          "type": "azurerm_key_vault_access_policy",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "key_vault_id": "kv",
+              "object_id": "00000000-0000-0000-0000-000000000001",
+              "secret_permissions": ["Get"],
+              "key_permissions": [],
+              "certificate_permissions": [],
+              "storage_permissions": []
+            },
+            "after": {
+              "key_vault_id": "kv",
+              "object_id": "00000000-0000-0000-0000-000000000001",
+              "secret_permissions": ["Get", "Set", "Delete"],
+              "key_permissions": [],
+              "certificate_permissions": [],
+              "storage_permissions": []
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-KEYVAULT.1", "AZURE-KEYVAULT.2", "AZURE-KEYVAULT.3", "AZURE-KEYVAULT.4"]}
+  },
+  {
+    "name": "HSM role assignment created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_key_vault_managed_hardware_security_module_role_assignment.t0",
+          "type": "azurerm_key_vault_managed_hardware_security_module_role_assignment",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "name": "ra",
+              "managed_hsm_id": "hsm",
+              "scope": "/keys",
+              "role_definition_id": "Managed HSM Crypto User",
+              "principal_id": "00000000-0000-0000-0000-000000000001"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-KEYVAULT.3"]}
+  },
+  {
+    "name": "vault hardened and access narrowed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_key_vault.t0",
+          "type": "azurerm_key_vault",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "kv",
+              "purge_protection_enabled": false,
+              "soft_delete_retention_days": 7,
+              "public_network_access_enabled": true,
+              "rbac_authorization_enabled": false,
+              "network_acls": [{"default_action": "Allow", "bypass": "AzureServices", "ip_rules": []}],
+              "access_policy": [
+                {
+                  "tenant_id": "00000000-0000-0000-0000-000000000000",
+                  "object_id": "00000000-0000-0000-0000-000000000001",
+                  "secret_permissions": ["Get", "List", "Purge"],
+                  "key_permissions": [],
+                  "certificate_permissions": [],
+                  "storage_permissions": []
+                }
+              ]
+            },
+            "after": {
+              "name": "kv",
+              "purge_protection_enabled": true,
+              "soft_delete_retention_days": 90,
+              "public_network_access_enabled": false,
+              "rbac_authorization_enabled": true,
+              "network_acls": [{"default_action": "Deny", "bypass": "AzureServices", "ip_rules": []}],
+              "access_policy": []
+            }
+          }
+        },
+        {
+          "address": "azurerm_key_vault_access_policy.t0",
+          "type": "azurerm_key_vault_access_policy",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "key_vault_id": "kv",
+              "object_id": "00000000-0000-0000-0000-000000000001",
+              "secret_permissions": ["Get", "Set"],
+              "key_permissions": [],
+              "certificate_permissions": [],
+              "storage_permissions": []
+            },
+            "after": {
+              "key_vault_id": "kv",
+              "object_id": "00000000-0000-0000-0000-000000000001",
+              "secret_permissions": ["Get"],
+              "key_permissions": [],
+              "certificate_permissions": [],
+              "storage_permissions": []
+            }
+          }
+        },
+        {
+          "address": "azurerm_key_vault.t1",
+          "type": "azurerm_key_vault",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "name": "kv",
+              "purge_protection_enabled": true,
+              "soft_delete_retention_days": 90,
+              "public_network_access_enabled": false,
+              "rbac_authorization_enabled": true,
+              "network_acls": [{"default_action": "Deny", "bypass": "AzureServices", "ip_rules": []}],
+              "access_policy": []
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-KEYVAULT.1", "AZURE-KEYVAULT.2", "AZURE-KEYVAULT.3", "AZURE-KEYVAULT.4"]}
+  }
+]

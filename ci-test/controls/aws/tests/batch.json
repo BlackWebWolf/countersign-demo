@@ -1,0 +1,110 @@
+[
+  {
+    "name": "AWS-BATCH.1 fires: queue disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_batch_job_queue.a",
+          "type": "aws_batch_job_queue",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "state": "ENABLED"
+            },
+            "after": {
+              "state": "DISABLED"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BATCH.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BATCH.1 quiet: queue enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_batch_job_queue.a",
+          "type": "aws_batch_job_queue",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "state": "DISABLED"
+            },
+            "after": {
+              "state": "ENABLED"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BATCH.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BATCH.2 fires: privileged job",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_batch_job_definition.a",
+          "type": "aws_batch_job_definition",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "type": "container",
+              "container_properties": "{\"image\": \"busybox\", \"privileged\": true}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BATCH.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BATCH.2 quiet: unprivileged job",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_batch_job_definition.a",
+          "type": "aws_batch_job_definition",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "type": "container",
+              "container_properties": "{\"image\": \"busybox\"}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BATCH.2"
+      ]
+    }
+  }
+]

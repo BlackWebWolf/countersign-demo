@@ -1,0 +1,116 @@
+[
+  {
+    "name": "AWS-DX.1 fires: prefixes widened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dx_gateway_association.a",
+          "type": "aws_dx_gateway_association",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "allowed_prefixes": [
+                "10.0.0.0/16"
+              ]
+            },
+            "after": {
+              "allowed_prefixes": [
+                "10.0.0.0/8"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-DX.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DX.1 quiet: new association",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dx_gateway_association.a",
+          "type": "aws_dx_gateway_association",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "allowed_prefixes": [
+                "10.0.0.0/16"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-DX.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DX.2 fires: MACsec relaxed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dx_connection.a",
+          "type": "aws_dx_connection",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "encryption_mode": "must_encrypt"
+            },
+            "after": {
+              "encryption_mode": "should_encrypt"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-DX.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DX.2 quiet: MACsec enforced",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dx_connection.a",
+          "type": "aws_dx_connection",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "encryption_mode": "should_encrypt"
+            },
+            "after": {
+              "encryption_mode": "must_encrypt"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-DX.2"
+      ]
+    }
+  }
+]

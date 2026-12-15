@@ -1,0 +1,84 @@
+[
+  {
+    "name": "AWS-WORKMAIL.1 fires: deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_workmail_organization.a",
+          "type": "aws_workmail_organization",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-WORKMAIL.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-WORKMAIL.1 fires: replaced",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_workmail_user.a",
+          "type": "aws_workmail_user",
+          "change": {
+            "actions": [
+              "delete",
+              "create"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "y"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-WORKMAIL.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-WORKMAIL.1 quiet: updated in place",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_workmail_organization.a",
+          "type": "aws_workmail_organization",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-WORKMAIL.1"
+      ]
+    }
+  }
+]

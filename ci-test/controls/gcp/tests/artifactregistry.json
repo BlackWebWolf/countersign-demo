@@ -1,0 +1,4 @@
+[
+  {"name": "cleanup goes live", "plan": {"resource_changes": [{"address": "google_artifact_registry_repository.a", "type": "google_artifact_registry_repository", "change": {"actions": ["update"], "before": {"cleanup_policy_dry_run": true, "cleanup_policies": [{"id": "old", "action": "DELETE"}]}, "after": {"cleanup_policy_dry_run": false, "cleanup_policies": [{"id": "old", "action": "DELETE"}]}}}]}, "expect": {"severity": "high", "rules": ["GCP-ARTIFACTREGISTRY.1"]}},
+  {"name": "cleanup dry run", "plan": {"resource_changes": [{"address": "google_artifact_registry_repository.a", "type": "google_artifact_registry_repository", "change": {"actions": ["update"], "before": {"cleanup_policy_dry_run": true, "cleanup_policies": []}, "after": {"cleanup_policy_dry_run": true, "cleanup_policies": [{"id": "old", "action": "DELETE"}]}}}]}, "expect": {"not_rules": ["GCP-ARTIFACTREGISTRY.1"]}}
+]

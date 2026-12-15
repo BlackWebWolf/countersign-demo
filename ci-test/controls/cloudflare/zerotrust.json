@@ -1,0 +1,80 @@
+{
+  "controls": [
+    {
+      "id": "CF-EMAIL.1",
+      "title": "Email security allow policies and trusted domains must be reviewed",
+      "severity": "high",
+      "description": "Allow policies and trusted domains exempt senders from email security scanning, which is how phishing gets through.",
+      "remediation": "Prefer acceptable-sender over trusted-sender exemptions and scope patterns tightly.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/email-security/settings/detection-settings/allow-policies/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/email_security_allow_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_email_security_allow_policy", "cloudflare_email_security_trusted_domains"],
+        "actions": ["create", "update", "replace"]
+      }
+    },
+    {
+      "id": "CF-EMAIL.2",
+      "title": "Email routing rules must be reviewed",
+      "severity": "high",
+      "description": "Email routing rules and the catch-all forward mail for the domain; a changed destination diverts password resets and invoices.",
+      "remediation": "Review the destination addresses before applying.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/email-routing/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/email_routing_rule"
+      ],
+      "match": {
+        "types": ["cloudflare_email_routing_rule", "cloudflare_email_routing_catch_all", "cloudflare_email_routing_address", "cloudflare_email_routing_settings"]
+      }
+    },
+    {
+      "id": "CF-DLP.1",
+      "title": "DLP profiles and entries must be reviewed",
+      "severity": "high",
+      "description": "DLP profiles and entries decide what sensitive data Gateway blocks from leaving; disabling an entry or profile lets it through.",
+      "remediation": "Review match patterns and which Gateway policies use the profile.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/policies/data-loss-prevention/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_dlp_custom_profile"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_dlp_custom_profile", "cloudflare_zero_trust_dlp_predefined_profile", "cloudflare_zero_trust_dlp_entry", "cloudflare_zero_trust_dlp_custom_entry", "cloudflare_zero_trust_dlp_predefined_entry", "cloudflare_zero_trust_dlp_integration_entry", "cloudflare_zero_trust_dlp_settings", "cloudflare_zero_trust_dlp_dataset"]
+      }
+    },
+    {
+      "id": "CF-CASB.1",
+      "title": "CASB policies and integrations must be reviewed",
+      "severity": "high",
+      "description": "CASB and cloud workload security policies decide which SaaS and workload misconfigurations are detected or enforced.",
+      "remediation": "Review the policy scope before applying.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/applications/casb/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_casb_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_casb_policy", "cloudflare_zero_trust_casb_integration", "cloudflare_zero_trust_cws_policy", "cloudflare_zero_trust_cws_policy_set"]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["cloudflare_email_routing_dns", "cloudflare_email_sending_subdomain", "cloudflare_email_security_block_sender", "cloudflare_email_security_domain", "cloudflare_email_security_impersonation_registry"], "reason": "email routing DNS enablement, sending subdomains, sender blocks and impersonation registry: additive protections or DNS plumbing; deletes rated high by built-ins"},
+    {"types": ["cloudflare_zero_trust_dlp_data_class", "cloudflare_zero_trust_dlp_data_tag", "cloudflare_zero_trust_dlp_data_tag_category", "cloudflare_zero_trust_dlp_proximity_validator", "cloudflare_zero_trust_dlp_sensitivity_group", "cloudflare_zero_trust_dlp_sensitivity_level", "cloudflare_zero_trust_dlp_sensitivity_level_order"], "reason": "DLP classification taxonomy (classes, tags, sensitivity levels): labels used by profiles; enforcement covered by CF-DLP.1"},
+    {"types": ["cloudflare_zero_trust_casb_finding_type", "cloudflare_zero_trust_casb_webhook", "cloudflare_zero_trust_cws_basic_auth_credential", "cloudflare_zero_trust_cws_basic_auth_secret", "cloudflare_zero_trust_cws_deployment", "cloudflare_zero_trust_cws_domain_acl", "cloudflare_zero_trust_cws_rego_metadata", "cloudflare_zero_trust_cws_rego_module", "cloudflare_zero_trust_cws_tenant_structure", "cloudflare_zero_trust_cws_tenant_structure_node", "cloudflare_zero_trust_cws_workload"], "reason": "CASB/CWS plumbing (finding types, webhooks, credentials, deployments, rego modules, tenant tree, workloads): enforcement covered by CF-CASB.1; credential changes rated high by built-ins"},
+    {"types": ["cloudflare_zero_trust_dex_rule", "cloudflare_zero_trust_dex_test", "cloudflare_zero_trust_risk_behavior", "cloudflare_zero_trust_risk_scoring_integration", "cloudflare_zero_trust_resource_library_application"], "reason": "digital-experience tests, risk scoring signals and the application library: telemetry and catalogue inputs, no direct allow/deny; deletes rated high by built-ins"},
+    {"types": ["cloudflare_monetization_rules"], "reason": "pay-per-crawl monetization pricing: commercial setting, no access control"}
+  ]
+}

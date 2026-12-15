@@ -1,0 +1,54 @@
+[
+  {
+    "name": "Event Grid weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventgrid_topic.t0",
+          "type": "azurerm_eventgrid_topic",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "local_auth_enabled": false},
+            "after": {"name": "x", "local_auth_enabled": true}
+          }
+        },
+        {
+          "address": "azurerm_eventgrid_namespace.t1",
+          "type": "azurerm_eventgrid_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access": "Disabled"},
+            "after": {"name": "x", "public_network_access": "Enabled"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-EVENTGRID.1"]}
+  },
+  {
+    "name": "Event Grid hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventgrid_topic.t0",
+          "type": "azurerm_eventgrid_topic",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "local_auth_enabled": true},
+            "after": {"name": "x", "local_auth_enabled": false}
+          }
+        },
+        {
+          "address": "azurerm_eventgrid_namespace.t1",
+          "type": "azurerm_eventgrid_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access": "Enabled"},
+            "after": {"name": "x", "public_network_access": "Disabled"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-EVENTGRID.1"]}
+  }
+]

@@ -1,0 +1,19 @@
+replicaCount: 2
+image:
+  repository: registry.example.invalid/webapp
+  tag: ""
+service:
+  type: ClusterIP
+  port: 80
+securityContext:
+  privileged: false
+  runAsNonRoot: true
+pdb:
+  enabled: true
+  minAvailable: 1
+networkPolicy:
+  enabled: true
+hooks:
+  cleanup:
+    enabled: false
+host: shop.example.invalid

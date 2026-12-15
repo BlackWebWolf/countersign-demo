@@ -1,0 +1,389 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-STORAGE.1",
+      "title": "Storage accounts and containers must not allow anonymous blob access",
+      "severity": "critical",
+      "description": "Allowing nested items to be public, or setting a container's access type to blob or container, lets anyone on the internet read the data without credentials.",
+      "remediation": "Keep allow_nested_items_to_be_public false and container_access_type private; share data through SAS tokens, Front Door or private endpoints.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-prevent",
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-configure"
+      ],
+      "match": {
+        "types": ["azurerm_storage_account", "azurerm_storage_container"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "allow_nested_items_to_be_public", "op": "eq", "value": true},
+                  {"not": {"path": "allow_nested_items_to_be_public", "op": "eq", "value": true, "side": "before"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "container_access_type", "op": "in", "value": ["blob", "container"]},
+                  {
+                    "not": {
+                      "path": "container_access_type",
+                      "op": "in",
+                      "value": ["blob", "container"],
+                      "side": "before"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.2",
+      "title": "Storage network access must not be opened to all networks",
+      "severity": "high",
+      "description": "Switching the network default action to Allow or enabling public network access exposes the account's endpoints to every network, leaving keys and SAS tokens as the only barrier.",
+      "remediation": "Keep default_action Deny with explicit IP and subnet rules, or reach the account through private endpoints.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security"],
+      "match": {
+        "types": ["azurerm_storage_account", "azurerm_storage_account_network_rules"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "network_rules.*.default_action", "op": "eq", "value": "Deny", "side": "before"},
+                  {"path": "network_rules.*.default_action", "op": "eq", "value": "Allow"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "default_action", "op": "eq", "value": "Deny", "side": "before"},
+                  {"path": "default_action", "op": "eq", "value": "Allow"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access", "op": "eq", "value": "Enabled"},
+                  {
+                    "path": "public_network_access",
+                    "op": "in",
+                    "value": ["Disabled", "SecuredByPerimeter"],
+                    "side": "before"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.3",
+      "title": "Storage transport security must not be weakened",
+      "severity": "high",
+      "description": "Allowing plain HTTP or a TLS version below the previous minimum exposes data and credentials in transit.",
+      "remediation": "Keep https_traffic_only_enabled true and min_tls_version at TLS1_2 or higher.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/common/transport-layer-security-configure-minimum-version",
+        "https://learn.microsoft.com/en-us/azure/storage/common/storage-require-secure-transfer"
+      ],
+      "match": {
+        "types": ["azurerm_storage_account"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "https_traffic_only_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "https_traffic_only_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "min_tls_version", "op": "decreased", "order": ["TLS1_0", "TLS1_1", "TLS1_2", "TLS1_3"]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.4",
+      "title": "Storage key-based and local-user access must not be re-enabled",
+      "severity": "high",
+      "description": "Shared Key authorization and SFTP local users bypass Entra ID and Azure RBAC; a leaked account key grants full access to all data.",
+      "remediation": "Keep shared_access_key_enabled and local_user_enabled false; use Entra ID identities and RBAC data roles.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/common/shared-key-authorization-prevent",
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/secure-file-transfer-protocol-support"
+      ],
+      "match": {
+        "types": ["azurerm_storage_account", "azurerm_storage_account_local_user"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "shared_access_key_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "shared_access_key_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "local_user_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "local_user_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "sftp_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "sftp_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "ssh_password_enabled", "op": "eq", "value": true},
+                  {"not": {"path": "ssh_password_enabled", "op": "eq", "value": true, "side": "before"}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.5",
+      "title": "Blob versioning and soft delete must not be turned off or shortened",
+      "severity": "critical",
+      "description": "Versioning and soft-delete retention are what make overwritten or deleted blobs, containers and shares recoverable; removing them makes a mistake or attack permanent.",
+      "remediation": "Keep versioning enabled and soft-delete retention at its current length or longer.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/versioning-overview",
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/soft-delete-blob-overview",
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/soft-delete-container-overview"
+      ],
+      "match": {
+        "types": ["azurerm_storage_account"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "blob_properties.*.versioning_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "blob_properties.*.versioning_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "blob_properties.*.delete_retention_policy.*.days", "op": "decreased"},
+              {"path": "blob_properties.*.container_delete_retention_policy.*.days", "op": "decreased"},
+              {"path": "share_properties.*.retention_policy.*.days", "op": "decreased"},
+              {
+                "all_of": [
+                  {"path": "blob_properties.*.delete_retention_policy", "op": "empty", "value": false, "side": "before"},
+                  {"path": "blob_properties.*.delete_retention_policy", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "blob_properties.*.container_delete_retention_policy",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "blob_properties.*.container_delete_retention_policy", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "blob_properties.*.delete_retention_policy.*.permanent_delete_enabled",
+                    "op": "eq",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {
+                    "path": "blob_properties.*.delete_retention_policy.*.permanent_delete_enabled",
+                    "op": "eq",
+                    "value": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.6",
+      "title": "Storage containers, shares, tables, queues and file systems must not be deleted",
+      "severity": "critical",
+      "description": "Deleting or replacing a data container destroys its contents; without soft delete the data is gone.",
+      "remediation": "Remove data deliberately outside the pipeline after a backup, or protect the account with a delete lock.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/storage/blobs/soft-delete-container-overview"],
+      "match": {
+        "types": [
+          "azurerm_storage_container",
+          "azurerm_storage_share",
+          "azurerm_storage_table",
+          "azurerm_storage_queue",
+          "azurerm_storage_data_lake_gen2_filesystem"
+        ],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.7",
+      "title": "Immutability and lifecycle deletion rules must not shorten data retention",
+      "severity": "high",
+      "description": "Shortening an immutability period or a lifecycle rule's delete-after age deletes data earlier than before, possibly immediately on apply.",
+      "remediation": "Lengthen retention instead, or delete data deliberately after a reviewed backup.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview",
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/lifecycle-management-overview"
+      ],
+      "match": {
+        "types": [
+          "azurerm_storage_account",
+          "azurerm_storage_container_immutability_policy",
+          "azurerm_storage_management_policy"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "immutability_period_in_days", "op": "decreased"},
+              {"path": "immutability_policy.*.period_since_creation_in_days", "op": "decreased"},
+              {
+                "all_of": [
+                  {"path": "immutability_policy.*.state", "op": "eq", "value": "Locked", "side": "before"},
+                  {"path": "immutability_policy.*.state", "op": "eq", "value": "Disabled"}
+                ]
+              },
+              {
+                "path": "rule.*.actions.*.base_blob.*.delete_after_days_since_modification_greater_than",
+                "op": "decreased"
+              },
+              {"path": "rule.*.actions.*.base_blob.*.delete_after_days_since_creation_greater_than", "op": "decreased"},
+              {
+                "path": "rule.*.actions.*.base_blob.*.delete_after_days_since_last_access_time_greater_than",
+                "op": "decreased"
+              },
+              {"path": "rule.*.actions.*.snapshot.*.delete_after_days_since_creation_greater_than", "op": "decreased"},
+              {"path": "rule.*.actions.*.version.*.delete_after_days_since_creation", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.8",
+      "title": "Storage data must not be replicated or copied to other tenants",
+      "severity": "high",
+      "description": "Cross-tenant replication and object replication copy every blob to an account that may sit outside this tenant's control.",
+      "remediation": "Keep cross_tenant_replication_enabled false and review object replication destinations.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/storage/blobs/object-replication-overview",
+        "https://learn.microsoft.com/en-us/azure/storage/common/security-restrict-copy-operations"
+      ],
+      "match": {
+        "types": ["azurerm_storage_account", "azurerm_storage_object_replication"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "cross_tenant_replication_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "cross_tenant_replication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "allowed_copy_scope", "op": "empty"},
+                  {"path": "allowed_copy_scope", "op": "empty", "value": false, "side": "before"}
+                ]
+              },
+              {"path": "destination_storage_account_id", "op": "changed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-STORAGE.9",
+      "title": "Storage customer-managed key must not be removed",
+      "severity": "high",
+      "description": "Removing the customer-managed key falls back to Microsoft-managed keys, removing the ability to revoke access to the data by disabling the key.",
+      "remediation": "Keep the customer-managed key; rotate it in Key Vault instead of detaching it.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/storage/common/customer-managed-keys-overview"],
+      "match": {"types": ["azurerm_storage_account_customer_managed_key"], "actions": ["delete"]}
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_storage_blob",
+        "azurerm_storage_share_file",
+        "azurerm_storage_share_directory",
+        "azurerm_storage_table_entity",
+        "azurerm_storage_data_lake_gen2_path"
+      ],
+      "reason": "Individual objects, files, directories and entities are application data managed through Terraform; their deletes are already high via built-ins and their exposure is governed by the account and container (AZURE-STORAGE.1-2)."
+    },
+    {
+      "types": ["azurerm_storage_account_static_website"],
+      "reason": "Static website hosting serves the $web container publicly by design; whether the account itself is exposed is decided by AZURE-STORAGE.1-2."
+    },
+    {
+      "types": ["azurerm_storage_account_queue_properties", "azurerm_storage_account_table_properties"],
+      "reason": "Queue/table service CORS and analytics logging settings; no access grant or data retention lives here, updates are medium via built-ins."
+    },
+    {
+      "types": ["azurerm_storage_blob_inventory_policy", "azurerm_storage_discovery_workspace"],
+      "reason": "Inventory reports and storage discovery are read-only reporting over existing data; no access or retention change."
+    },
+    {
+      "types": ["azurerm_storage_encryption_scope"],
+      "reason": "Encryption scopes add Microsoft- or customer-managed key scopes; removing the account-level CMK is AZURE-STORAGE.9."
+    },
+    {
+      "types": ["azurerm_storage_mover", "azurerm_storage_mover_*"],
+      "reason": "Storage Mover migration projects and agents copy data into Azure under an explicit job definition; no standing access grant on existing accounts."
+    },
+    {
+      "types": ["azurerm_storage_sync", "azurerm_storage_sync_*"],
+      "reason": "Azure File Sync groups and endpoints sync an existing share with registered servers; deletes are high via built-ins and share deletion is AZURE-STORAGE.6."
+    }
+  ]
+}

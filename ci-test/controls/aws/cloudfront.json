@@ -1,0 +1,218 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CLOUDFRONT.1",
+      "title": "WAF must not be detached from CloudFront distributions",
+      "severity": "critical",
+      "description": "Removing web_acl_id takes the distribution out of WAF: managed rules, rate limits and IP blocks stop applying to all traffic it serves.",
+      "remediation": "Keep a web ACL associated; to change ACLs, switch web_acl_id to the new ACL in one step.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {"aws-fsbp": ["CloudFront.6"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-web-awswaf.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution"
+      ],
+      "match": {
+        "types": ["aws_cloudfront_distribution", "aws_cloudfront_multitenant_distribution"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "web_acl_id", "op": "empty", "value": false, "side": "before"},
+          {"path": "web_acl_id", "op": "empty", "unknown": "ignore"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDFRONT.2",
+      "title": "CloudFront must not start serving or fetching over plain HTTP",
+      "severity": "high",
+      "description": "A viewer protocol policy of allow-all serves content and cookies over HTTP, and an http-only origin sends requests to the origin unencrypted.",
+      "remediation": "Use redirect-to-https or https-only for viewers and https-only for custom origins.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {"aws-fsbp": ["CloudFront.3"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html",
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution"
+      ],
+      "match": {
+        "types": ["aws_cloudfront_distribution", "aws_cloudfront_multitenant_distribution"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "default_cache_behavior.*.viewer_protocol_policy",
+                    "op": "eq",
+                    "value": "allow-all"
+                  },
+                  {"path": "default_cache_behavior.*.viewer_protocol_policy", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "ordered_cache_behavior.*.viewer_protocol_policy",
+                    "op": "eq",
+                    "value": "allow-all"
+                  },
+                  {"path": "ordered_cache_behavior.*.viewer_protocol_policy", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "cache_behavior.*.viewer_protocol_policy", "op": "eq", "value": "allow-all"},
+                  {"path": "cache_behavior.*.viewer_protocol_policy", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "origin.*.custom_origin_config.*.origin_protocol_policy",
+                    "op": "eq",
+                    "value": "http-only"
+                  },
+                  {"path": "origin.*.custom_origin_config.*.origin_protocol_policy", "op": "changed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDFRONT.3",
+      "title": "CloudFront signed-URL requirements must not be removed",
+      "severity": "critical",
+      "description": "Trusted key groups or signers make a behaviour serve only signed URLs and cookies; removing them makes that private content public.",
+      "remediation": "Keep trusted_key_groups on private behaviours; rotate keys by adding the new key group before removing the old one.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PrivateContent.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution"
+      ],
+      "match": {
+        "types": ["aws_cloudfront_distribution", "aws_cloudfront_multitenant_distribution"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "default_cache_behavior.*.trusted_key_groups",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "default_cache_behavior.*.trusted_key_groups", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "default_cache_behavior.*.trusted_signers",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "default_cache_behavior.*.trusted_signers", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "ordered_cache_behavior.*.trusted_key_groups",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "ordered_cache_behavior.*.trusted_key_groups", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "ordered_cache_behavior.*.trusted_signers",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "ordered_cache_behavior.*.trusted_signers", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "cache_behavior.*.trusted_key_groups",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "cache_behavior.*.trusted_key_groups", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDFRONT.4",
+      "title": "CloudFront minimum viewer TLS version must not be lowered",
+      "severity": "high",
+      "description": "A lower minimum_protocol_version lets clients negotiate deprecated TLS versions and weak ciphers.",
+      "remediation": "Keep TLSv1.2_2021 or newer.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution"
+      ],
+      "match": {
+        "types": ["aws_cloudfront_distribution", "aws_cloudfront_multitenant_distribution"],
+        "attributes": [
+          {
+            "path": "viewer_certificate.*.minimum_protocol_version",
+            "op": "decreased",
+            "order": [
+              "SSLv3",
+              "TLSv1",
+              "TLSv1_2016",
+              "TLSv1.1_2016",
+              "TLSv1.2_2018",
+              "TLSv1.2_2019",
+              "TLSv1.2_2021",
+              "TLSv1.2_2025",
+              "TLSv1.3_2025"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDFRONT.5",
+      "title": "CloudFront configuration changes reroute or re-cache production traffic",
+      "severity": "high",
+      "description": "Distributions, functions, cache and origin policies, key groups and origin access decide what the edge serves, from where and to whom.",
+      "remediation": "Review the behaviour and origin change and test it on a staging distribution or with continuous deployment first.",
+      "category": "edge",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-working-with.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudfront_distribution"
+      ],
+      "match": {"types": ["aws_cloudfront_*"]}
+    }
+  ],
+  "reviewed": []
+}

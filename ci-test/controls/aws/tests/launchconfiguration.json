@@ -1,0 +1,124 @@
+[
+  {
+    "name": "AWS-LAUNCHCONFIG.1 fires: IMDSv1 allowed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_launch_configuration.a",
+          "type": "aws_launch_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "metadata_options": [
+                {
+                  "http_tokens": "optional",
+                  "http_endpoint": "enabled"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-LAUNCHCONFIG.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LAUNCHCONFIG.1 quiet: IMDSv2 required",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_launch_configuration.a",
+          "type": "aws_launch_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "metadata_options": [
+                {
+                  "http_tokens": "required",
+                  "http_endpoint": "enabled"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-LAUNCHCONFIG.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LAUNCHCONFIG.2 fires: public IPs",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_launch_configuration.a",
+          "type": "aws_launch_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "associate_public_ip_address": true,
+              "metadata_options": [
+                {
+                  "http_tokens": "required"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-LAUNCHCONFIG.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-LAUNCHCONFIG.2 quiet: private only",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_launch_configuration.a",
+          "type": "aws_launch_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "associate_public_ip_address": false,
+              "metadata_options": [
+                {
+                  "http_tokens": "required"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-LAUNCHCONFIG.2"
+      ]
+    }
+  }
+]

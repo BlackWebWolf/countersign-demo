@@ -1,0 +1,93 @@
+{
+  "controls": [
+    {
+      "id": "AWS-MAILMANAGER.1",
+      "title": "Mail Manager archives must not be deleted or have retention shortened",
+      "severity": "critical",
+      "description": "Email archives are often kept for legal retention; deleting one or shortening retention destroys messages.",
+      "remediation": "Keep archives and their retention; export before any retention change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/mailmanager_archive"
+      ],
+      "match": {
+        "types": [
+          "aws_mailmanager_archive"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "retention.*.retention_period",
+                "op": "changed"
+              },
+              {
+                "not": {
+                  "path": "name",
+                  "op": "exists",
+                  "side": "after"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-MAILMANAGER.2",
+      "title": "Mail Manager ingress points and relays must authenticate",
+      "severity": "high",
+      "description": "An OPEN ingress point accepts mail from anyone allowed by the traffic policy, and a relay with no_authentication forwards without credentials.",
+      "remediation": "Use AUTH ingress points with SMTP credentials or mTLS, and authenticated relays.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/mailmanager_ingress_point"
+      ],
+      "match": {
+        "types": [
+          "aws_mailmanager_ingress_point",
+          "aws_mailmanager_relay"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "type",
+                "op": "eq",
+                "value": "OPEN"
+              },
+              {
+                "path": "authentication.*.no_authentication",
+                "op": "empty",
+                "value": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_mailmanager_rule_set",
+        "aws_mailmanager_traffic_policy"
+      ],
+      "reason": "Mail Manager rule sets and traffic policies route and filter mail; they are reviewed as message-handling logic, and deletes are already high via built-ins."
+    }
+  ]
+}

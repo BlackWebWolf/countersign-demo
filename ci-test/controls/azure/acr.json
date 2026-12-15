@@ -1,0 +1,170 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-ACR.1",
+      "title": "Container registry anonymous pull must not be enabled",
+      "severity": "critical",
+      "description": "Anonymous pull lets anyone on the internet download every image, including embedded code and secrets.",
+      "remediation": "Keep anonymous_pull_enabled false; grant pull access with Entra identities or scoped tokens.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/container-registry/anonymous-pull-access"],
+      "match": {
+        "types": ["azurerm_container_registry"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "anonymous_pull_enabled", "op": "eq", "value": true},
+              {"not": {"path": "anonymous_pull_enabled", "op": "eq", "value": true, "side": "before"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-ACR.2",
+      "title": "Container registry admin user must not be enabled",
+      "severity": "high",
+      "description": "The admin user is a shared username/password with push and pull rights that bypasses Entra ID and cannot be scoped or attributed.",
+      "remediation": "Keep admin_enabled false; use managed identities, service principals or repository-scoped tokens.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-authentication#admin-account"
+      ],
+      "match": {
+        "types": ["azurerm_container_registry"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "admin_enabled", "op": "eq", "value": true},
+              {"not": {"path": "admin_enabled", "op": "eq", "value": true, "side": "before"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-ACR.3",
+      "title": "Container registry network access must not be opened",
+      "severity": "high",
+      "description": "Enabling public network access or switching the network rule default action to Allow exposes the registry to every network.",
+      "remediation": "Keep public network access disabled or default_action Deny with specific IP rules, and use private endpoints.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-access-selected-networks",
+        "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-private-link"
+      ],
+      "match": {
+        "types": ["azurerm_container_registry"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "network_rule_set.*.default_action", "op": "eq", "value": "Deny", "side": "before"},
+                  {"path": "network_rule_set.*.default_action", "op": "eq", "value": "Allow"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-ACR.4",
+      "title": "Container registry export and quarantine controls must not be weakened",
+      "severity": "high",
+      "description": "Enabling export lets images be copied out of a network-restricted registry; turning off quarantine lets unscanned images be pulled.",
+      "remediation": "Keep export_policy_enabled false for restricted registries and quarantine on where it is used.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/container-registry/data-loss-prevention"],
+      "match": {
+        "types": ["azurerm_container_registry"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "export_policy_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "export_policy_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "quarantine_policy_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "quarantine_policy_enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-ACR.5",
+      "title": "Registry tokens and scope maps must not grant write or delete",
+      "severity": "high",
+      "description": "A scope map with write, delete or metadata-write actions lets a token holder push or remove images that production pulls.",
+      "remediation": "Grant tokens read-only scope maps; push through CI identities with RBAC.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-repository-scoped-permissions"
+      ],
+      "match": {
+        "types": ["azurerm_container_registry_scope_map"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "actions", "op": "added", "set": true},
+          {
+            "any_of": [
+              {"path": "actions.*", "op": "matches", "value": "/(content/write|content/delete|metadata/write)$"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_container_registry_token",
+        "azurerm_container_registry_token_password",
+        "azurerm_container_registry_credential_set"
+      ],
+      "reason": "Tokens and credential sets carry the permissions of their scope map (AZURE-ACR.5) or the upstream registry; secrets are generated, deletes high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_container_registry_agent_pool",
+        "azurerm_container_registry_task",
+        "azurerm_container_registry_task_schedule_run_now"
+      ],
+      "reason": "ACR Tasks build images from source with the task's identity; the source repository is the change-control point, deletes are high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_container_registry_cache_rule",
+        "azurerm_container_registry_webhook",
+        "azurerm_container_connected_registry"
+      ],
+      "reason": "Pull-through cache rules, push notifications and on-premises connected registries replicate or announce existing content without widening pull access."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "controls": [
+    {
+      "id": "AWS-NETWORKSECURITYMANAGER.1",
+      "title": "Network Security Manager admin and policy deployments must be reviewed",
+      "severity": "high",
+      "description": "The delegated admin and its deployments push network security rules across accounts; removing a deployment lifts those rules.",
+      "remediation": "Review admin changes and deployment scope with the network security team.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/networksecuritymanager_admin_account"
+      ],
+      "match": {
+        "types": [
+          "aws_networksecuritymanager_admin_account",
+          "aws_networksecuritymanager_deployment"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_networksecuritymanager_policy",
+        "aws_networksecuritymanager_rule",
+        "aws_networksecuritymanager_scope",
+        "aws_networksecuritymanager_template"
+      ],
+      "reason": "Network Security Manager policies, rules, scopes and templates only take effect through a deployment (AWS-NETWORKSECURITYMANAGER.1); edits are in-place updates (medium) and deletes are already high via built-ins."
+    }
+  ]
+}

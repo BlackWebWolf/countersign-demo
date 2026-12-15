@@ -1,0 +1,176 @@
+[
+  {
+    "name": "public invoke permission",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_permission.this",
+          "type": "aws_lambda_permission",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"function_name": "f", "principal": "*", "action": "lambda:InvokeFunction"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-LAMBDA.1"]}
+  },
+  {
+    "name": "public layer",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_layer_version_permission.this",
+          "type": "aws_lambda_layer_version_permission",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"layer_name": "l", "principal": "*", "action": "lambda:GetLayerVersion"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-LAMBDA.1"]}
+  },
+  {
+    "name": "S3 invoke with source account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_permission.this",
+          "type": "aws_lambda_permission",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "function_name": "f",
+              "principal": "s3.amazonaws.com",
+              "source_account": "000000000000",
+              "source_arn": "arn:aws:s3:::b"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-LAMBDA.1"]}
+  },
+  {
+    "name": "wildcard principal limited to organization",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_permission.this",
+          "type": "aws_lambda_permission",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"function_name": "f", "principal": "*", "principal_org_id": "o-example"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-LAMBDA.1"]}
+  },
+  {
+    "name": "function URL without auth",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_function_url.this",
+          "type": "aws_lambda_function_url",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"function_name": "f", "authorization_type": "NONE"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-LAMBDA.2"]}
+  },
+  {
+    "name": "function URL with IAM auth",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_function_url.this",
+          "type": "aws_lambda_function_url",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"function_name": "f", "authorization_type": "AWS_IAM"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-LAMBDA.2"]}
+  },
+  {
+    "name": "code signing to warn",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_code_signing_config.this",
+          "type": "aws_lambda_code_signing_config",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "policies": [{"untrusted_artifact_on_deployment": "Enforce"}]
+            },
+            "after": {"policies": [{"untrusted_artifact_on_deployment": "Warn"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-LAMBDA.3"]}
+  },
+  {
+    "name": "code signing config removed from function",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_function.this",
+          "type": "aws_lambda_function",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "function_name": "f",
+              "code_signing_config_arn": "arn:aws:lambda:us-east-1:000000000000:code-signing-config:csc-1"
+            },
+            "after": {"function_name": "f", "code_signing_config_arn": ""}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-LAMBDA.3"]}
+  },
+  {
+    "name": "code signing to enforce",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lambda_code_signing_config.this",
+          "type": "aws_lambda_code_signing_config",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"policies": [{"untrusted_artifact_on_deployment": "Warn"}]},
+            "after": {
+              "policies": [{"untrusted_artifact_on_deployment": "Enforce"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-LAMBDA.3"]}
+  }
+]

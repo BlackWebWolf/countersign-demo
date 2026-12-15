@@ -1,0 +1,57 @@
+[
+  {
+    "name": "AWS-CHIME.1 fires: open termination",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_chime_voice_connector_termination.a",
+          "type": "aws_chime_voice_connector_termination",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "cidr_allow_list": [
+                "0.0.0.0/0"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CHIME.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CHIME.1 quiet: carrier CIDR only",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_chime_voice_connector_termination.a",
+          "type": "aws_chime_voice_connector_termination",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "cidr_allow_list": [
+                "192.0.2.0/24"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CHIME.1"
+      ]
+    }
+  }
+]

@@ -1,0 +1,186 @@
+[
+  {
+    "name": "Cosmos DB exposure, keys, backups and data weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_cosmosdb_account.t0",
+          "type": "azurerm_cosmosdb_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "cdb",
+              "public_network_access_enabled": false,
+              "is_virtual_network_filter_enabled": true,
+              "ip_range_filter": ["203.0.113.0/24"],
+              "local_authentication_enabled": false,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {"type": "Periodic", "interval_in_minutes": 240, "retention_in_hours": 720, "storage_redundancy": "Geo"}
+              ]
+            },
+            "after": {
+              "name": "cdb",
+              "public_network_access_enabled": true,
+              "is_virtual_network_filter_enabled": false,
+              "ip_range_filter": ["203.0.113.0/24", "0.0.0.0"],
+              "local_authentication_enabled": true,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {
+                  "type": "Periodic",
+                  "interval_in_minutes": 1440,
+                  "retention_in_hours": 8,
+                  "storage_redundancy": "Local"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_mongo_cluster_firewall_rule.t0",
+          "type": "azurerm_mongo_cluster_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "all", "start_ip_address": "0.0.0.0", "end_ip_address": "255.255.255.255"}
+          }
+        },
+        {
+          "address": "azurerm_cosmosdb_sql_container.t0",
+          "type": "azurerm_cosmosdb_sql_container",
+          "change": {"actions": ["delete"], "before": {"name": "orders"}, "after": null}
+        },
+        {
+          "address": "azurerm_cosmosdb_sql_role_assignment.t0",
+          "type": "azurerm_cosmosdb_sql_role_assignment",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "principal_id": "00000000-0000-0000-0000-000000000001",
+              "role_definition_id": "rd",
+              "scope": "/dbs/app"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "rules": [
+        "AZURE-COSMOS.1",
+        "AZURE-COSMOS.2",
+        "AZURE-COSMOS.3",
+        "AZURE-COSMOS.4",
+        "AZURE-COSMOS.5",
+        "AZURE-COSMOS.6"
+      ]
+    }
+  },
+  {
+    "name": "Cosmos DB IP filter cleared on a public account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_cosmosdb_account.t0",
+          "type": "azurerm_cosmosdb_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "cdb",
+              "public_network_access_enabled": true,
+              "is_virtual_network_filter_enabled": true,
+              "ip_range_filter": ["203.0.113.0/24"],
+              "local_authentication_enabled": false,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {"type": "Periodic", "interval_in_minutes": 240, "retention_in_hours": 720, "storage_redundancy": "Geo"}
+              ]
+            },
+            "after": {
+              "name": "cdb",
+              "public_network_access_enabled": true,
+              "is_virtual_network_filter_enabled": true,
+              "ip_range_filter": [],
+              "local_authentication_enabled": false,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {"type": "Periodic", "interval_in_minutes": 240, "retention_in_hours": 720, "storage_redundancy": "Geo"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-COSMOS.1"]}
+  },
+  {
+    "name": "Cosmos DB hardened and container throughput changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_cosmosdb_account.t0",
+          "type": "azurerm_cosmosdb_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "cdb",
+              "public_network_access_enabled": true,
+              "is_virtual_network_filter_enabled": false,
+              "ip_range_filter": ["203.0.113.0/24", "0.0.0.0"],
+              "local_authentication_enabled": true,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {
+                  "type": "Periodic",
+                  "interval_in_minutes": 1440,
+                  "retention_in_hours": 8,
+                  "storage_redundancy": "Local"
+                }
+              ]
+            },
+            "after": {
+              "name": "cdb",
+              "public_network_access_enabled": false,
+              "is_virtual_network_filter_enabled": true,
+              "ip_range_filter": ["203.0.113.0/24"],
+              "local_authentication_enabled": false,
+              "access_key_metadata_writes_enabled": false,
+              "backup": [
+                {"type": "Periodic", "interval_in_minutes": 240, "retention_in_hours": 720, "storage_redundancy": "Geo"}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_cosmosdb_postgresql_firewall_rule.t0",
+          "type": "azurerm_cosmosdb_postgresql_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "office", "start_ip_address": "203.0.113.0", "end_ip_address": "203.0.113.255"}
+          }
+        },
+        {
+          "address": "azurerm_cosmosdb_sql_container.t0",
+          "type": "azurerm_cosmosdb_sql_container",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "orders", "throughput": 400},
+            "after": {"name": "orders", "throughput": 800}
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AZURE-COSMOS.1",
+        "AZURE-COSMOS.2",
+        "AZURE-COSMOS.3",
+        "AZURE-COSMOS.4",
+        "AZURE-COSMOS.5",
+        "AZURE-COSMOS.6"
+      ]
+    }
+  }
+]

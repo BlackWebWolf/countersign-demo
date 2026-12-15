@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Azure ML weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_machine_learning_workspace.t0",
+          "type": "azurerm_machine_learning_workspace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "managed_network": [{"isolation_mode": "AllowOnlyApprovedOutbound"}]},
+            "after": {"name": "x", "managed_network": [{"isolation_mode": "AllowInternetOutbound"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-ML.1"]}
+  },
+  {
+    "name": "Azure ML hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_machine_learning_workspace.t0",
+          "type": "azurerm_machine_learning_workspace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "managed_network": [{"isolation_mode": "AllowInternetOutbound"}]},
+            "after": {"name": "x", "managed_network": [{"isolation_mode": "AllowOnlyApprovedOutbound"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-ML.1"]}
+  }
+]

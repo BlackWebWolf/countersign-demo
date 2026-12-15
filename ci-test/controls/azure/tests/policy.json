@@ -1,0 +1,89 @@
+[
+  {
+    "name": "policy weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_subscription_policy_assignment.t0",
+          "type": "azurerm_subscription_policy_assignment",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": true,
+              "not_scopes": []
+            },
+            "after": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": false,
+              "not_scopes": []
+            }
+          }
+        },
+        {
+          "address": "azurerm_resource_group_policy_assignment.t0",
+          "type": "azurerm_resource_group_policy_assignment",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": true,
+              "not_scopes": []
+            },
+            "after": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": true,
+              "not_scopes": ["/subscriptions/000/resourceGroups/legacy"]
+            }
+          }
+        },
+        {
+          "address": "azurerm_resource_group_policy_exemption.t0",
+          "type": "azurerm_resource_group_policy_exemption",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "e", "exemption_category": "Waiver", "policy_assignment_id": "a"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-POLICY.1", "AZURE-POLICY.2"]}
+  },
+  {
+    "name": "policy strengthened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_subscription_policy_assignment.t0",
+          "type": "azurerm_subscription_policy_assignment",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": false,
+              "not_scopes": ["/x"]
+            },
+            "after": {
+              "name": "deny-public",
+              "policy_definition_id": "/providers/Microsoft.Authorization/policyDefinitions/x",
+              "enforce": true,
+              "not_scopes": []
+            }
+          }
+        },
+        {
+          "address": "azurerm_resource_group_policy_exemption.t0",
+          "type": "azurerm_resource_group_policy_exemption",
+          "change": {"actions": ["delete"], "before": {"name": "e", "exemption_category": "Waiver"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-POLICY.1", "AZURE-POLICY.2"]}
+  }
+]

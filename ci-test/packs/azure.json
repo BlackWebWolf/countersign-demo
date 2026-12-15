@@ -1,0 +1,1 @@
+{"name":"azure","version":"0.3.0","description":"Microsoft Azure controls","include":["AZURE-*"],"paths":["../controls/azure"]}

@@ -1,0 +1,143 @@
+[
+  {
+    "name": "Security Hub disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_account.this",
+          "type": "aws_securityhub_account",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"enable_default_standards": true}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SECURITYHUB.1"]}
+  },
+  {
+    "name": "Security Hub enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_account.this",
+          "type": "aws_securityhub_account",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"enable_default_standards": true}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SECURITYHUB.1"]}
+  },
+  {
+    "name": "control disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_standards_control_association.this",
+          "type": "aws_securityhub_standards_control_association",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"security_control_id": "S3.1", "standards_arn": "s", "association_status": "ENABLED"},
+            "after": {
+              "security_control_id": "S3.1",
+              "standards_arn": "s",
+              "association_status": "DISABLED",
+              "updated_reason": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SECURITYHUB.2"]}
+  },
+  {
+    "name": "standard unsubscribed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_standards_subscription.this",
+          "type": "aws_securityhub_standards_subscription",
+          "name": "this",
+          "change": {
+            "actions": ["delete"],
+            "before": {
+              "standards_arn": "arn:aws:securityhub:us-east-1::standards/aws-foundational-security-best-practices/v/1.0.0"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SECURITYHUB.2"]}
+  },
+  {
+    "name": "control enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_standards_control_association.this",
+          "type": "aws_securityhub_standards_control_association",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"security_control_id": "S3.1", "standards_arn": "s", "association_status": "DISABLED"},
+            "after": {"security_control_id": "S3.1", "standards_arn": "s", "association_status": "ENABLED"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SECURITYHUB.2"]}
+  },
+  {
+    "name": "suppressing automation rule",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_automation_rule.this",
+          "type": "aws_securityhub_automation_rule",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "rule_name": "r",
+              "actions": [
+                {
+                  "type": "FINDING_FIELDS_UPDATE",
+                  "finding_fields_update": [{"workflow": [{"status": "SUPPRESSED"}]}]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SECURITYHUB.3"]}
+  },
+  {
+    "name": "note-only automation rule",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_securityhub_automation_rule.this",
+          "type": "aws_securityhub_automation_rule",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "rule_name": "r",
+              "actions": [
+                {
+                  "type": "FINDING_FIELDS_UPDATE",
+                  "finding_fields_update": [{"workflow": [], "note": [{"text": "t", "updated_by": "u"}]}]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SECURITYHUB.3"]}
+  }
+]

@@ -1,0 +1,88 @@
+{
+  "controls": [
+    {
+      "id": "AWS-FMS.1",
+      "title": "Firewall Manager policies must not be removed or stop remediating",
+      "severity": "critical",
+      "description": "A Firewall Manager policy enforces WAF, security group or network firewall baselines across the organization; deleting it (with delete_all_policy_resources) or turning off remediation lifts that protection everywhere.",
+      "remediation": "Keep remediation_enabled true; scope exceptions with exclude_map in a reviewed change instead of deleting the policy.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/fms_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_fms_policy"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "remediation_enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "remediation_enabled",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "path": "delete_all_policy_resources",
+                "op": "eq",
+                "value": true,
+                "side": "before"
+              },
+              {
+                "path": "exclude_map",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-FMS.2",
+      "title": "Firewall Manager administrator account changes must be reviewed",
+      "severity": "high",
+      "description": "The FMS administrator can create and remove security policies across every account in the organization.",
+      "remediation": "Change the administrator only with the security team, in a dedicated change.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/fms_admin_account"
+      ],
+      "match": {
+        "types": [
+          "aws_fms_admin_account"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_fms_resource_set"
+      ],
+      "reason": "Firewall Manager resource sets only group resources for policies; scope changes show up on the policy (AWS-FMS.1)."
+    }
+  ]
+}

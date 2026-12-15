@@ -1,0 +1,106 @@
+[
+  {
+    "name": "AWS-CONNECT.1 fires: number released",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_connect_phone_number.a",
+          "type": "aws_connect_phone_number",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "phone_number": "+15550100000"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CONNECT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CONNECT.1 quiet: description changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_connect_phone_number.a",
+          "type": "aws_connect_phone_number",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "description": "a"
+            },
+            "after": {
+              "description": "b"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CONNECT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CONNECT.2 fires: recording storage removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_connect_instance_storage_config.a",
+          "type": "aws_connect_instance_storage_config",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "resource_type": "CALL_RECORDINGS"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CONNECT.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CONNECT.2 quiet: recording storage added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_connect_instance_storage_config.a",
+          "type": "aws_connect_instance_storage_config",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "resource_type": "CALL_RECORDINGS"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CONNECT.2"
+      ]
+    }
+  }
+]

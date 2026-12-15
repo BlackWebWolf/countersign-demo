@@ -1,0 +1,70 @@
+[
+  {
+    "name": "Service Bus weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_servicebus_namespace.t0",
+          "type": "azurerm_servicebus_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "local_auth_enabled": false, "minimum_tls_version": "1.2"},
+            "after": {"name": "x", "local_auth_enabled": true, "minimum_tls_version": "1.0"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-SERVICEBUS.1"]}
+  },
+  {
+    "name": "Service Bus hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_servicebus_namespace.t0",
+          "type": "azurerm_servicebus_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "local_auth_enabled": true, "minimum_tls_version": "1.0"},
+            "after": {"name": "x", "local_auth_enabled": false, "minimum_tls_version": "1.2"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-SERVICEBUS.1"]}
+  },
+  {
+    "name": "Service Bus SAS weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_servicebus_queue_authorization_rule.t0",
+          "type": "azurerm_servicebus_queue_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "listen": true, "manage": false},
+            "after": {"name": "x", "listen": true, "manage": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-SERVICEBUS.2"]}
+  },
+  {
+    "name": "Service Bus SAS hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_servicebus_queue_authorization_rule.t0",
+          "type": "azurerm_servicebus_queue_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "listen": true, "manage": true},
+            "after": {"name": "x", "listen": true, "manage": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-SERVICEBUS.2"]}
+  }
+]

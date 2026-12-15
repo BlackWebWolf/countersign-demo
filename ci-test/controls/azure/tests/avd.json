@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Azure Virtual Desktop weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_virtual_desktop_host_pool.t0",
+          "type": "azurerm_virtual_desktop_host_pool",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access": "Disabled"},
+            "after": {"name": "x", "public_network_access": "Enabled"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-AVD.1"]}
+  },
+  {
+    "name": "Azure Virtual Desktop hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_virtual_desktop_host_pool.t0",
+          "type": "azurerm_virtual_desktop_host_pool",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access": "Enabled"},
+            "after": {"name": "x", "public_network_access": "Disabled"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-AVD.1"]}
+  }
+]

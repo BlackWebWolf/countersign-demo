@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_serverlessapplicationrepository_cloudformation_stack"
+      ],
+      "reason": "aws_serverlessapplicationrepository_cloudformation_stack deploys a published application as a CloudFormation stack with the listed capabilities; the application version is pinned in code review and deletes are already high via built-ins."
+    }
+  ]
+}

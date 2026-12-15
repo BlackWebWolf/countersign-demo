@@ -1,0 +1,69 @@
+{
+  "controls": [
+    {
+      "id": "CF-LIST.1",
+      "title": "Entries must not be added to allowlists unreviewed",
+      "severity": "critical",
+      "description": "A list named as an allow, trust or bypass list is used by rules that exempt its entries; every added entry is exempted.",
+      "remediation": "Review each added address, ASN or hostname and record why it is trusted.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/waf/tools/lists/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/list"
+      ],
+      "match": {
+        "types": ["cloudflare_list", "cloudflare_zero_trust_list"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "name", "op": "matches", "value": "(?i)(allow|whitelist|trust|bypass|skip|exempt)"},
+          {"path": "items", "op": "added", "set": true}
+        ]
+      }
+    },
+    {
+      "id": "CF-LIST.2",
+      "title": "Entries must not be removed from blocklists unreviewed",
+      "severity": "high",
+      "description": "A list named as a block, deny or ban list is used by rules that block its entries; every removed entry is let through.",
+      "remediation": "Remove entries only with evidence they are no longer malicious.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/waf/tools/lists/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/list"
+      ],
+      "match": {
+        "types": ["cloudflare_list", "cloudflare_zero_trust_list"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"path": "name", "op": "matches", "value": "(?i)(block|deny|ban)"},
+          {"path": "items", "op": "removed", "set": true}
+        ]
+      }
+    },
+    {
+      "id": "CF-LIST.3",
+      "title": "IP, hostname and Zero Trust list changes must be reviewed",
+      "severity": "high",
+      "description": "Lists are referenced by WAF and Gateway rules, so a list change silently changes what those rules allow or block.",
+      "remediation": "Review which rules reference the list before changing it.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/list",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/list_item",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_list"
+      ],
+      "match": {
+        "types": ["cloudflare_list", "cloudflare_zero_trust_list", "cloudflare_list_item"]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

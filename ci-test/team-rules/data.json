@@ -1,0 +1,39 @@
+{
+  "rules": [
+    {
+      "id": "data.deletion-protection-off",
+      "description": "deletion protection switched off",
+      "severity": "critical",
+      "match": {
+        "types": ["aws_db_instance", "aws_rds_cluster", "aws_dynamodb_table"],
+        "attributes": [
+          {"path": "deletion_protection", "op": "eq", "value": true, "side": "before"},
+          {"path": "deletion_protection", "op": "eq", "value": false}
+        ]
+      }
+    },
+    {
+      "id": "data.engine-version",
+      "description": "database engine version change",
+      "severity": "high",
+      "match": {
+        "types": ["aws_db_instance", "aws_rds_cluster"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "engine_version", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "iam.wildcard-action",
+      "description": "IAM policy grants Action \"*\"",
+      "severity": "critical",
+      "match": {
+        "types": ["aws_iam_*policy*"],
+        "attributes": [
+          {"path": "policy", "decode": "json", "sub": "Statement.Action", "op": "eq", "value": "*"}
+        ]
+      }
+    }
+  ]
+}

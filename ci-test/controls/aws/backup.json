@@ -1,0 +1,151 @@
+{
+  "controls": [
+    {
+      "id": "AWS-BACKUP.1",
+      "title": "AWS Backup plans, selections, vaults and locks must not be removed",
+      "severity": "critical",
+      "description": "Deleting a plan or selection stops new backups, and deleting a vault or its lock removes the recovery points or their immutability.",
+      "remediation": "Create the replacement first; keep vault locks in compliance mode for critical data.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/aws-backup/latest/devguide/deleting-a-backup-plan.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_plan"
+      ],
+      "match": {
+        "types": [
+          "aws_backup_plan",
+          "aws_backup_selection",
+          "aws_backup_vault",
+          "aws_backup_logically_air_gapped_vault",
+          "aws_backup_vault_lock_configuration"
+        ],
+        "actions": ["delete"]
+      }
+    },
+    {
+      "id": "AWS-BACKUP.2",
+      "title": "AWS Backup retention must not be shortened",
+      "severity": "high",
+      "description": "Shorter lifecycle or copy retention, or a lower vault lock minimum, deletes recovery points sooner.",
+      "remediation": "Keep or lengthen retention; record why when it must shrink.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_plan"
+      ],
+      "match": {
+        "types": ["aws_backup_plan", "aws_backup_vault_lock_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule.*.lifecycle.*.delete_after", "op": "decreased"},
+              {"path": "rule.*.copy_action.*.lifecycle.*.delete_after", "op": "decreased"},
+              {"path": "min_retention_days", "op": "decreased"},
+              {"path": "max_retention_days", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-BACKUP.3",
+      "title": "Backup vault policies must not allow any principal without a condition",
+      "severity": "critical",
+      "description": "A vault access policy that allows Principal \"*\" without a condition lets any account act on recovery points, including deleting them.",
+      "remediation": "Allow named principals; add a deny on backup:DeleteRecoveryPoint for everyone but a break-glass role.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-a-vault-access-policy.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_vault_policy"
+      ],
+      "match": {
+        "types": ["aws_backup_vault_policy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-BACKUP.4",
+      "title": "Backup selections must not be narrowed",
+      "severity": "high",
+      "description": "Removing resources or tag conditions from a selection, or adding exclusions, stops those resources from being backed up.",
+      "remediation": "Confirm the removed resources are backed up elsewhere or decommissioned.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/aws-backup/latest/devguide/assigning-resources.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_selection"
+      ],
+      "match": {
+        "types": ["aws_backup_selection"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "resources", "op": "removed", "set": true},
+              {"path": "selection_tag", "op": "removed", "set": true},
+              {"path": "not_resources", "op": "added", "set": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-BACKUP.5",
+      "title": "Backup vaults must not be set to force destroy",
+      "severity": "high",
+      "description": "With force_destroy true, deleting the vault also deletes every recovery point in it.",
+      "remediation": "Keep force_destroy false on vaults holding real backups.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/aws-backup/latest/devguide/vaults.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/backup_vault"
+      ],
+      "match": {
+        "types": ["aws_backup_vault"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [{"path": "force_destroy", "op": "eq", "value": true}, {"path": "force_destroy", "op": "changed"}]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_backup_framework",
+        "aws_backup_global_settings",
+        "aws_backup_region_settings",
+        "aws_backup_report_plan",
+        "aws_backup_restore_testing_plan",
+        "aws_backup_restore_testing_selection",
+        "aws_backup_vault_notifications"
+      ],
+      "reason": "frameworks, report plans, restore testing, notifications and global and Region settings: audit and reporting around backups; backup coverage and retention are checked by AWS-BACKUP.1-.5"
+    }
+  ]
+}

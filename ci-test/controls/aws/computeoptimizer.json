@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_computeoptimizer_enrollment_status",
+        "aws_computeoptimizer_recommendation_preferences"
+      ],
+      "reason": "Compute Optimizer enrollment and recommendation preferences only change advisory reports."
+    }
+  ]
+}

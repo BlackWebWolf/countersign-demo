@@ -1,0 +1,210 @@
+[
+  {
+    "name": "AWS-TIMESTREAM.1 fires: public instance",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreaminfluxdb_db_instance.a",
+          "type": "aws_timestreaminfluxdb_db_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-TIMESTREAM.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.1 quiet: private instance",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreaminfluxdb_db_instance.a",
+          "type": "aws_timestreaminfluxdb_db_instance",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-TIMESTREAM.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.2 fires: deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreaminfluxdb_db_instance.a",
+          "type": "aws_timestreaminfluxdb_db_instance",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-TIMESTREAM.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.2 fires: replaced",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreaminfluxdb_db_backup.a",
+          "type": "aws_timestreaminfluxdb_db_backup",
+          "change": {
+            "actions": [
+              "delete",
+              "create"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "y"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-TIMESTREAM.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.2 quiet: updated in place",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreaminfluxdb_db_instance.a",
+          "type": "aws_timestreaminfluxdb_db_instance",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "id": "x"
+            },
+            "after": {
+              "id": "x"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-TIMESTREAM.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.3 fires: retention cut",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreamwrite_table.a",
+          "type": "aws_timestreamwrite_table",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "retention_properties": [
+                {
+                  "magnetic_store_retention_period_in_days": 365,
+                  "memory_store_retention_period_in_hours": 24
+                }
+              ]
+            },
+            "after": {
+              "retention_properties": [
+                {
+                  "magnetic_store_retention_period_in_days": 30,
+                  "memory_store_retention_period_in_hours": 24
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-TIMESTREAM.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-TIMESTREAM.3 quiet: retention raised",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_timestreamwrite_table.a",
+          "type": "aws_timestreamwrite_table",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "retention_properties": [
+                {
+                  "magnetic_store_retention_period_in_days": 30,
+                  "memory_store_retention_period_in_hours": 24
+                }
+              ]
+            },
+            "after": {
+              "retention_properties": [
+                {
+                  "magnetic_store_retention_period_in_days": 365,
+                  "memory_store_retention_period_in_hours": 24
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-TIMESTREAM.3"
+      ]
+    }
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CONNECT.1",
+      "title": "Amazon Connect phone numbers must not be released",
+      "severity": "critical",
+      "description": "Releasing a claimed number disconnects every customer who dials it, and the number may be reassigned and impossible to reclaim.",
+      "remediation": "Re-point the number to a new contact flow instead of releasing it; release only in a dedicated, reviewed change.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/connect_phone_number"
+      ],
+      "match": {
+        "types": [
+          "aws_connect_phone_number"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-CONNECT.2",
+      "title": "Amazon Connect call recording and transcript storage must not be removed",
+      "severity": "high",
+      "description": "Instance storage configs decide where call recordings, chat transcripts and contact trace records are kept; removing one stops keeping them.",
+      "remediation": "Change the storage destination in place rather than deleting the configuration.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/connect_instance_storage_config"
+      ],
+      "match": {
+        "types": [
+          "aws_connect_instance_storage_config"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_connect_bot_association",
+        "aws_connect_contact_flow",
+        "aws_connect_contact_flow_module",
+        "aws_connect_hours_of_operation",
+        "aws_connect_instance",
+        "aws_connect_lambda_function_association",
+        "aws_connect_phone_number_contact_flow_association",
+        "aws_connect_queue",
+        "aws_connect_quick_connect",
+        "aws_connect_routing_profile",
+        "aws_connect_security_profile",
+        "aws_connect_user",
+        "aws_connect_user_hierarchy_group",
+        "aws_connect_user_hierarchy_structure",
+        "aws_connect_vocabulary"
+      ],
+      "reason": "Other Connect resources (contact flows, queues, routing and security profiles, users, hierarchies, vocabularies, hours, quick connects, bot/Lambda associations) are contact-centre configuration administered inside the instance; deletes are already high via built-ins."
+    }
+  ]
+}

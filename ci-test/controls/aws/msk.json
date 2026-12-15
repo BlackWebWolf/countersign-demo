@@ -1,0 +1,121 @@
+{
+  "controls": [
+    {
+      "id": "AWS-MSK.1",
+      "title": "MSK public access must not be turned on",
+      "severity": "critical",
+      "description": "Public access gives brokers public addresses, exposing Kafka to the internet behind only client authentication and security groups.",
+      "remediation": "Keep public access DISABLED; reach the cluster through the VPC, PrivateLink or VPC connections.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/msk/latest/developerguide/public-access.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/msk_cluster"
+      ],
+      "match": {
+        "types": ["aws_msk_cluster"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "broker_node_group_info.*.connectivity_info.*.public_access.*.type",
+            "op": "eq",
+            "value": "SERVICE_PROVIDED_EIPS"
+          },
+          {"path": "broker_node_group_info.*.connectivity_info.*.public_access.*.type", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-MSK.2",
+      "title": "MSK client authentication and encryption must not be weakened",
+      "severity": "high",
+      "description": "Allowing unauthenticated clients or plaintext between clients and brokers lets anyone with network access read and write topics.",
+      "remediation": "Keep IAM, SASL/SCRAM or mTLS authentication and TLS-only client-broker traffic.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/msk/latest/developerguide/msk-authentication.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/msk_cluster"
+      ],
+      "match": {
+        "types": ["aws_msk_cluster"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "client_authentication.*.unauthenticated", "op": "eq", "value": true},
+                  {"path": "client_authentication.*.unauthenticated", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "encryption_info.*.encryption_in_transit.*.client_broker",
+                    "op": "in",
+                    "value": ["TLS_PLAINTEXT", "PLAINTEXT"]
+                  },
+                  {"path": "encryption_info.*.encryption_in_transit.*.client_broker", "op": "changed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-MSK.3",
+      "title": "MSK cluster policies must not allow any principal",
+      "severity": "critical",
+      "description": "A cluster policy that allows Principal \"*\" without a condition lets any account connect through multi-VPC private connectivity.",
+      "remediation": "Name the accounts that may connect.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/msk/latest/developerguide/mvpc-cluster-owner-action-policy.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/msk_cluster_policy"
+      ],
+      "match": {
+        "types": ["aws_msk_cluster_policy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_msk_channel",
+        "aws_msk_configuration",
+        "aws_msk_replicator",
+        "aws_msk_scram_secret_association",
+        "aws_msk_serverless_cluster",
+        "aws_msk_single_scram_secret_association",
+        "aws_msk_topic",
+        "aws_msk_vpc_connection"
+      ],
+      "reason": "configurations, SCRAM secret associations, replicators, topics, channels, VPC connections and serverless clusters: Kafka plumbing; the provisioned cluster is a built-in stateful type and its exposure is checked by AWS-MSK.1-.3"
+    }
+  ]
+}

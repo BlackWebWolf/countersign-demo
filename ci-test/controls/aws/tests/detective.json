@@ -1,0 +1,52 @@
+[
+  {
+    "name": "graph deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_detective_graph.this",
+          "type": "aws_detective_graph",
+          "name": "this",
+          "change": {
+            "actions": ["delete"],
+            "before": {"graph_arn": "arn:aws:detective:us-east-1:000000000000:graph:g"},
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-DETECTIVE.1"]}
+  },
+  {
+    "name": "org auto-enable off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_detective_organization_configuration.this",
+          "type": "aws_detective_organization_configuration",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"graph_arn": "g", "auto_enable": true},
+            "after": {"graph_arn": "g", "auto_enable": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-DETECTIVE.1"]}
+  },
+  {
+    "name": "graph created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_detective_graph.this",
+          "type": "aws_detective_graph",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-DETECTIVE.1"]}
+  }
+]

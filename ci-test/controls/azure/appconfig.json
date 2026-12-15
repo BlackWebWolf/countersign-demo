@@ -1,0 +1,51 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-APPCONFIG.1",
+      "title": "App Configuration access and purge protection must not be weakened",
+      "severity": "high",
+      "description": "Re-enabling access keys or public network access exposes configuration and feature flags; turning off purge protection makes deletions permanent.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/azure-app-configuration/howto-disable-access-key-authentication",
+        "https://learn.microsoft.com/en-us/azure/azure-app-configuration/concept-soft-delete"
+      ],
+      "match": {
+        "types": ["azurerm_app_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "local_auth_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "local_auth_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access", "op": "eq", "value": "Disabled", "side": "before"},
+                  {"path": "public_network_access", "op": "eq", "value": "Enabled"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "purge_protection_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "purge_protection_enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_app_configuration_key", "azurerm_app_configuration_feature"],
+      "reason": "Individual keys and feature flags are application configuration reviewed with the app; secret values are Key Vault references."
+    }
+  ]
+}

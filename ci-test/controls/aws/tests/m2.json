@@ -1,0 +1,53 @@
+[
+  {
+    "name": "AWS-M2.1 fires: public environment",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_m2_environment.a",
+          "type": "aws_m2_environment",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-M2.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-M2.1 quiet: private environment",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_m2_environment.a",
+          "type": "aws_m2_environment",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "publicly_accessible": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-M2.1"
+      ]
+    }
+  }
+]

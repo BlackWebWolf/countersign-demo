@@ -1,0 +1,147 @@
+{
+  "controls": [
+    {
+      "id": "OBS-OPSGENIE.1",
+      "title": "Opsgenie integrations, heartbeats, schedules and notification rules must not be disabled",
+      "severity": "high",
+      "description": "A disabled integration drops incoming alerts, a disabled heartbeat stops detecting silent sources, and a disabled schedule, notification rule or contact stops paging people.",
+      "remediation": "Keep them enabled; use a maintenance window for planned work.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/api_integration",
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/heartbeat"
+      ],
+      "match": {
+        "types": [
+          "opsgenie_api_integration",
+          "opsgenie_email_integration",
+          "opsgenie_heartbeat",
+          "opsgenie_schedule",
+          "opsgenie_notification_rule",
+          "opsgenie_user_contact"
+        ],
+        "attributes": [
+          {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+          {"path": "enabled", "op": "eq", "value": false}
+        ]
+      }
+    },
+    {
+      "id": "OBS-OPSGENIE.2",
+      "title": "Opsgenie notifications must not be suppressed",
+      "severity": "high",
+      "description": "Integrations with suppress_notifications and notification policies with suppress create alerts that notify nobody.",
+      "remediation": "Keep notifications on; scope suppression policies to known-noisy alerts.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": ["https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/notification_policy"],
+      "match": {
+        "types": ["opsgenie_api_integration", "opsgenie_email_integration", "opsgenie_notification_policy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "suppress_notifications", "op": "eq", "value": true},
+                  {"path": "suppress_notifications", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "suppress", "op": "eq", "value": true},
+                  {"path": "enabled", "op": "ne", "value": false},
+                  {
+                    "any_of": [
+                      {"path": "suppress", "op": "changed"},
+                      {"path": "filter", "op": "changed"},
+                      {"path": "enabled", "op": "changed"}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "OBS-OPSGENIE.3",
+      "title": "Opsgenie maintenance windows must be reviewed",
+      "severity": "high",
+      "description": "A maintenance window disables or silences the integrations and policies it lists for its duration.",
+      "remediation": "Limit the window to the affected integrations and the planned duration.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": ["https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/maintenance"],
+      "match": {"types": ["opsgenie_maintenance"], "actions": ["create", "update", "replace"]}
+    },
+    {
+      "id": "OBS-OPSGENIE.4",
+      "title": "Opsgenie escalation and routing changes must be reviewed",
+      "severity": "high",
+      "description": "Escalations, team routing rules, schedule rotations and integration actions decide who is notified; a change can silently re-route alerts.",
+      "remediation": "Add the new route or participant first, verify it, then retire the old one.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/escalation",
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/team_routing_rule"
+      ],
+      "match": {
+        "types": [
+          "opsgenie_escalation",
+          "opsgenie_team_routing_rule",
+          "opsgenie_schedule_rotation",
+          "opsgenie_integration_action",
+          "opsgenie_service_incident_rule"
+        ],
+        "actions": ["update", "replace"]
+      }
+    },
+    {
+      "id": "OBS-OPSGENIE.5",
+      "title": "Opsgenie admin roles and custom role rights must not be widened",
+      "severity": "high",
+      "description": "Admins and owners can change every integration, escalation and schedule; rights added to a custom role widen what its users can do.",
+      "remediation": "Grant the least role needed; review rights added to custom roles.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/user",
+        "https://registry.terraform.io/providers/opsgenie/opsgenie/latest/docs/resources/custom_role"
+      ],
+      "match": {
+        "types": ["opsgenie_user", "opsgenie_custom_role"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [{"path": "role", "op": "in", "value": ["Admin", "Owner"]}, {"path": "role", "op": "changed"}]
+              },
+              {"path": "granted_rights", "op": "added", "set": true},
+              {"path": "disallowed_rights", "op": "removed", "set": true}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["opsgenie_alert_policy"],
+      "reason": "alert policies modify alert fields (message, priority, tags, responders) for matching alerts; they do not stop notification, which is OBS-OPSGENIE.2"
+    },
+    {
+      "types": ["opsgenie_team", "opsgenie_service", "opsgenie_incident_template"],
+      "reason": "teams, services and incident templates: ownership and incident record metadata; membership is not an access grant beyond the team's own alerts; deletes already high via built-ins"
+    }
+  ]
+}

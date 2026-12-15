@@ -1,0 +1,4 @@
+[
+  {"name": "manifest changed", "plan": {"resource_changes": [{"address": "kubernetes_manifest.a", "type": "kubernetes_manifest", "change": {"actions": ["update"], "before": {"manifest": {"kind": "ConfigMap", "metadata": {"name": "a", "namespace": "apps"}, "data": {"a": "1"}}}, "after": {"manifest": {"kind": "ConfigMap", "metadata": {"name": "a", "namespace": "apps"}, "data": {"a": "2"}}}}}]}, "expect": {"severity": "high", "rules": ["K8S-MANIFEST.1"], "not_rules": ["K8S-RBAC.1"]}},
+  {"name": "typed configmap is not a manifest", "plan": {"resource_changes": [{"address": "kubernetes_config_map_v1.a", "type": "kubernetes_config_map_v1", "change": {"actions": ["update"], "before": {"metadata": [{"name": "a", "namespace": "apps"}], "data": {"a": "1"}}, "after": {"metadata": [{"name": "a", "namespace": "apps"}], "data": {"a": "2"}}}}]}, "expect": {"severity": "medium", "not_rules": ["K8S-MANIFEST.1"]}}
+]

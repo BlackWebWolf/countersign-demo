@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_transcribe_language_model",
+        "aws_transcribe_medical_vocabulary",
+        "aws_transcribe_vocabulary",
+        "aws_transcribe_vocabulary_filter"
+      ],
+      "reason": "Transcribe vocabularies, filters and language models tune speech recognition; no data access or exposure, and deletes are already high via built-ins."
+    }
+  ]
+}

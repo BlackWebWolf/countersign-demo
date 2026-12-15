@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_cloudcontrolapi_resource"
+      ],
+      "reason": "aws_cloudcontrolapi_resource manages any CloudFormation type through a JSON desired state; its risk depends on type_name, which this catalogue cannot model generically. Deletes and replaces are already high via built-ins; prefer native resources so the specific controls apply."
+    }
+  ]
+}

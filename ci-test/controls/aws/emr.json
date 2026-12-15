@@ -1,0 +1,192 @@
+{
+  "controls": [
+    {
+      "id": "AWS-EMR.1",
+      "title": "EMR block public access must stay enabled",
+      "severity": "critical",
+      "description": "Block public access stops clusters launching with security groups open to 0.0.0.0/0 or ::/0 on ports other than the listed exceptions.",
+      "remediation": "Keep block_public_security_group_rules true and limit permitted ranges to port 22.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EMR.2"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/emr_block_public_access_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_emr_block_public_access_configuration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace",
+          "delete"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "block_public_security_group_rules",
+                "op": "eq",
+                "value": false,
+                "side": "after"
+              },
+              {
+                "path": "block_public_security_group_rules",
+                "op": "removed"
+              },
+              {
+                "path": "permitted_public_security_group_rule_range",
+                "element": [
+                  {
+                    "not": {
+                      "all_of": [
+                        {
+                          "path": "min_range",
+                          "op": "eq",
+                          "value": 22
+                        },
+                        {
+                          "path": "max_range",
+                          "op": "eq",
+                          "value": 22
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EMR.2",
+      "title": "EMR security configurations must enable encryption at rest",
+      "severity": "high",
+      "description": "Without at-rest encryption, EMRFS data in S3 and local/EBS disks on cluster nodes are written unencrypted.",
+      "remediation": "Set EncryptionConfiguration.EnableAtRestEncryption true with S3 and local disk encryption.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EMR.3"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/emr_security_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_emr_security_configuration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "configuration",
+              "decode": "json",
+              "sub": "EncryptionConfiguration.EnableAtRestEncryption",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EMR.3",
+      "title": "EMR security configurations must enable encryption in transit",
+      "severity": "high",
+      "description": "Without in-transit encryption, data moves between cluster nodes and to S3 without TLS.",
+      "remediation": "Set EncryptionConfiguration.EnableInTransitEncryption true with a TLS certificate provider.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "EMR.4"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/emr_security_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_emr_security_configuration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "configuration",
+              "decode": "json",
+              "sub": "EncryptionConfiguration.EnableInTransitEncryption",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-EMR.4",
+      "title": "EMR cluster termination protection must not be turned off",
+      "severity": "high",
+      "description": "Termination protection stops a long-running cluster, and the HDFS data on it, being terminated by mistake.",
+      "remediation": "Keep termination_protection true on long-running clusters; turn it off only in the change that terminates them.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/emr_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_emr_cluster"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "termination_protection",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "termination_protection",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_emr_instance_fleet",
+        "aws_emr_instance_group",
+        "aws_emr_managed_scaling_policy",
+        "aws_emr_studio",
+        "aws_emr_studio_session_mapping"
+      ],
+      "reason": "EMR instance groups/fleets, managed scaling, studios and studio session mappings are capacity and notebook configuration; network exposure is governed by block public access (AWS-EMR.1) and security groups, and deletes are already high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_active_directory_domain",
+        "google_active_directory_domain_trust"
+      ],
+      "reason": "Managed Microsoft AD domains and trusts: directory access is governed inside AD; domain deletes are high via built-ins"
+    }
+  ]
+}

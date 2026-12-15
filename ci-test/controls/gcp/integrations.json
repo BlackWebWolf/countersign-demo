@@ -1,0 +1,15 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_integration_connectors_connection",
+        "google_integration_connectors_endpoint_attachment",
+        "google_integration_connectors_managed_zone",
+        "google_integrations_auth_config",
+        "google_integrations_client"
+      ],
+      "reason": "Application Integration connectors and auth configs: credentials and access use Secret Manager and IAM (GCP-SECRETMANAGER.*, GCP-IAM.*); deletes are high via built-ins"
+    }
+  ]
+}

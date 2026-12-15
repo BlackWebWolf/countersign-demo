@@ -1,0 +1,92 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-FRONTDOOR.1",
+      "title": "Front Door WAF must not be switched to detection or disabled",
+      "severity": "critical",
+      "description": "A WAF policy in Detection mode or disabled only logs attacks, letting injection, scraping and exploit traffic reach the origin.",
+      "remediation": "Keep the policy enabled in Prevention mode; tune false positives with exclusions or rule overrides.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/web-application-firewall/afds/afds-overview",
+        "https://learn.microsoft.com/en-us/azure/web-application-firewall/afds/waf-front-door-policy-settings"
+      ],
+      "match": {
+        "types": ["azurerm_cdn_frontdoor_firewall_policy", "azurerm_frontdoor_firewall_policy"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "mode", "op": "eq", "value": "Prevention", "side": "before"},
+                  {"path": "mode", "op": "eq", "value": "Detection"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-FRONTDOOR.2",
+      "title": "Front Door security policies must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a security policy detaches the WAF policy from its domains, so traffic reaches the origin unfiltered.",
+      "remediation": "Attach a replacement security policy to the same domains before removing the old one.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/frontdoor/front-door-security-policy"],
+      "match": {"types": ["azurerm_cdn_frontdoor_security_policy"], "actions": ["delete"]}
+    },
+    {
+      "id": "AZURE-FRONTDOOR.3",
+      "title": "Front Door and CDN routing changes must be reviewed",
+      "severity": "high",
+      "description": "Endpoints, routes, origins, rules, custom domains, certificates and WAF policies decide where production traffic goes and what is filtered on the way.",
+      "remediation": "Review edge changes as production routing changes; roll them through a staging profile first.",
+      "category": "edge",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/frontdoor/front-door-overview",
+        "https://learn.microsoft.com/en-us/azure/frontdoor/front-door-routing-architecture",
+        "https://learn.microsoft.com/en-us/azure/cdn/cdn-overview"
+      ],
+      "match": {
+        "types": [
+          "azurerm_cdn_frontdoor_profile",
+          "azurerm_cdn_frontdoor_endpoint",
+          "azurerm_cdn_frontdoor_origin_group",
+          "azurerm_cdn_frontdoor_origin",
+          "azurerm_cdn_frontdoor_route",
+          "azurerm_cdn_frontdoor_rule_set",
+          "azurerm_cdn_frontdoor_rule",
+          "azurerm_cdn_frontdoor_batch_rule_set",
+          "azurerm_cdn_frontdoor_edge_action",
+          "azurerm_cdn_frontdoor_custom_domain",
+          "azurerm_cdn_frontdoor_custom_domain_association",
+          "azurerm_cdn_frontdoor_secret",
+          "azurerm_cdn_frontdoor_security_policy",
+          "azurerm_cdn_frontdoor_firewall_policy",
+          "azurerm_frontdoor",
+          "azurerm_frontdoor_rules_engine",
+          "azurerm_frontdoor_custom_https_configuration",
+          "azurerm_frontdoor_firewall_policy",
+          "azurerm_cdn_profile",
+          "azurerm_cdn_endpoint",
+          "azurerm_cdn_endpoint_custom_domain"
+        ]
+      }
+    }
+  ],
+  "reviewed": []
+}

@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_recaptcha_enterprise_key"
+      ],
+      "reason": "reCAPTCHA Enterprise keys: public site keys for bot scoring; enforcement happens in the application"
+    }
+  ]
+}

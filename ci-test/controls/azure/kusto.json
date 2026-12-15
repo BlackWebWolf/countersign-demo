@@ -1,0 +1,88 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-KUSTO.1",
+      "title": "Data Explorer clusters and databases must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a Data Explorer cluster or database destroys its ingested data.",
+      "remediation": "Delete deliberately after exporting data; protect production clusters with delete locks.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/data-explorer/data-explorer-overview"],
+      "match": {"types": ["azurerm_kusto_cluster", "azurerm_kusto_database"], "actions": ["delete", "replace"]}
+    },
+    {
+      "id": "AZURE-KUSTO.2",
+      "title": "Data Explorer network restrictions must not be removed",
+      "severity": "high",
+      "description": "Public access, removed IP allow-lists or unrestricted outbound access expose the cluster or let queries send data anywhere.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/data-explorer/security-network-restrict-public-access",
+        "https://learn.microsoft.com/en-us/azure/data-explorer/security-network-restrict-outbound-access"
+      ],
+      "match": {
+        "types": ["azurerm_kusto_cluster"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "outbound_network_access_restricted", "op": "eq", "value": true, "side": "before"},
+                  {"path": "outbound_network_access_restricted", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "allowed_ip_ranges", "op": "empty", "value": false, "side": "before"},
+                  {"path": "allowed_ip_ranges", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-KUSTO.3",
+      "title": "Data Explorer admin principal assignments must be reviewed",
+      "severity": "high",
+      "description": "Admin roles on a cluster or database let the principal read all data, change retention and grant further access.",
+      "remediation": "Assign Viewer or Ingestor roles; keep Admin to a small reviewed group.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/data-explorer/manage-cluster-permissions"],
+      "match": {
+        "types": ["azurerm_kusto_cluster_principal_assignment", "azurerm_kusto_database_principal_assignment"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [{"path": "role", "op": "matches", "value": "(?i)admin"}]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_kusto_attached_database_configuration",
+        "azurerm_kusto_cluster_customer_managed_key",
+        "azurerm_kusto_cluster_managed_private_endpoint",
+        "azurerm_kusto_cosmosdb_data_connection",
+        "azurerm_kusto_eventgrid_data_connection",
+        "azurerm_kusto_eventhub_data_connection",
+        "azurerm_kusto_iothub_data_connection",
+        "azurerm_kusto_script"
+      ],
+      "reason": "Ingestion connections, follower databases, scripts and keys; no inbound exposure or admin grant, deletes are high via built-ins."
+    }
+  ]
+}

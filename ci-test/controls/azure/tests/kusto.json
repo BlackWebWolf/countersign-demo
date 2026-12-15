@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Kusto delete: positive",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_database.t0",
+          "type": "azurerm_kusto_database",
+          "change": {"actions": ["delete"], "before": {"name": "logs"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-KUSTO.1"]}
+  },
+  {
+    "name": "Kusto delete: negative",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_database.t0",
+          "type": "azurerm_kusto_database",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "logs", "hot_cache_period": "P7D"},
+            "after": {"name": "logs", "hot_cache_period": "P14D"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-KUSTO.1"]}
+  },
+  {
+    "name": "Kusto network weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_cluster.t0",
+          "type": "azurerm_kusto_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": false},
+            "after": {"name": "x", "public_network_access_enabled": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-KUSTO.2"]}
+  },
+  {
+    "name": "Kusto network hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_cluster.t0",
+          "type": "azurerm_kusto_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": true},
+            "after": {"name": "x", "public_network_access_enabled": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-KUSTO.2"]}
+  },
+  {
+    "name": "Kusto admin: positive",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_database_principal_assignment.t0",
+          "type": "azurerm_kusto_database_principal_assignment",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "a", "role": "Admin", "principal_id": "p"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-KUSTO.3"]}
+  },
+  {
+    "name": "Kusto admin: negative",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_kusto_database_principal_assignment.t0",
+          "type": "azurerm_kusto_database_principal_assignment",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "a", "role": "Viewer", "principal_id": "p"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-KUSTO.3"]}
+  }
+]

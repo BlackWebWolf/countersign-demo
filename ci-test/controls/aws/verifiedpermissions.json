@@ -1,0 +1,106 @@
+{
+  "controls": [
+    {
+      "id": "AWS-VERIFIEDPERMISSIONS.1",
+      "title": "Verified Permissions stores must keep deletion protection and validation",
+      "severity": "critical",
+      "description": "Deleting a policy store removes every authorization policy an application relies on; validation OFF lets malformed policies grant unintended access.",
+      "remediation": "Keep deletion_protection ENABLED and validation mode STRICT.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/verifiedpermissions_policy_store"
+      ],
+      "match": {
+        "types": [
+          "aws_verifiedpermissions_policy_store"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_protection",
+                    "op": "eq",
+                    "value": "DISABLED"
+                  },
+                  {
+                    "path": "deletion_protection",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "validation_settings.*.mode",
+                    "op": "eq",
+                    "value": "OFF"
+                  },
+                  {
+                    "path": "validation_settings.*.mode",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "path": "validation_settings",
+                  "op": "exists",
+                  "side": "after"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-VERIFIEDPERMISSIONS.2",
+      "title": "Verified Permissions policies must not permit everything unconditionally",
+      "severity": "critical",
+      "description": "A static permit with unconstrained principal, action and resource authorizes every request the application asks about.",
+      "remediation": "Constrain at least the principal or resource, and keep blanket permits out of production stores.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/verifiedpermissions_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_verifiedpermissions_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "definition.*.static.*.statement",
+            "op": "matches",
+            "value": "(?s)^\\s*permit\\s*\\(\\s*principal\\s*,\\s*action\\s*,\\s*resource\\s*\\)\\s*;?\\s*$"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_verifiedpermissions_identity_source",
+        "aws_verifiedpermissions_policy_template",
+        "aws_verifiedpermissions_schema"
+      ],
+      "reason": "Identity sources, schemas and policy templates shape how requests are evaluated; policies themselves are AWS-VERIFIEDPERMISSIONS.2, and deletes are already high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "controls": [
+    {
+      "id": "GCP-HEALTHCARE.1",
+      "title": "Healthcare datasets and stores must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a Healthcare dataset or FHIR, DICOM, HL7v2 or consent store destroys patient records with no recovery.",
+      "remediation": "Export to Cloud Storage or BigQuery and retire stores in a dedicated, reviewed change.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/healthcare-api/docs/how-tos/datasets#deleting_a_dataset"
+      ],
+      "match": {
+        "types": [
+          "google_healthcare_dataset",
+          "google_healthcare_fhir_store",
+          "google_healthcare_dicom_store",
+          "google_healthcare_hl7_v2_store",
+          "google_healthcare_consent_store"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_healthcare_pipeline_job",
+        "google_healthcare_workspace"
+      ],
+      "reason": "Data mapping/reconciliation pipelines and workspaces: processing configuration; stores are GCP-HEALTHCARE.1 and access is IAM (GCP-IAM.1)"
+    }
+  ]
+}

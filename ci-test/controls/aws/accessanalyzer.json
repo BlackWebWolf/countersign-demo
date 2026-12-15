@@ -1,0 +1,35 @@
+{
+  "controls": [
+    {
+      "id": "AWS-ACCESSANALYZER.1",
+      "title": "IAM Access Analyzer analyzers must not be removed",
+      "severity": "critical",
+      "description": "The analyzer is what reports resources shared outside the account or organization; deleting it stops those findings.",
+      "remediation": "Keep an organization or account analyzer in every Region in use.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/accessanalyzer_analyzer"
+      ],
+      "match": {"types": ["aws_accessanalyzer_analyzer"], "actions": ["delete"]}
+    },
+    {
+      "id": "AWS-ACCESSANALYZER.2",
+      "title": "IAM Access Analyzer archive rules hide findings",
+      "severity": "high",
+      "description": "An archive rule auto-archives every new finding that matches it, including future external access to matching resources.",
+      "remediation": "Archive narrowly by resource and principal, and review archive rules regularly.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-archive-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/accessanalyzer_archive_rule"
+      ],
+      "match": {"types": ["aws_accessanalyzer_archive_rule"], "actions": ["create", "update", "replace"]}
+    }
+  ],
+  "reviewed": []
+}

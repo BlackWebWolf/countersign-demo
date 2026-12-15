@@ -1,0 +1,61 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-SPRINGAPPS.1",
+      "title": "Spring Apps endpoints must not be made public or plain HTTP",
+      "severity": "high",
+      "description": "Assigning a public endpoint or turning off HTTPS-only on an app, gateway, API portal or dev tool portal exposes it to the internet or in transit.",
+      "remediation": "Keep apps private behind the Spring Cloud Gateway with HTTPS only.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/spring-apps/enterprise/how-to-configure-enterprise-spring-cloud-gateway"
+      ],
+      "match": {
+        "types": [
+          "azurerm_spring_cloud_app",
+          "azurerm_spring_cloud_gateway",
+          "azurerm_spring_cloud_api_portal",
+          "azurerm_spring_cloud_dev_tool_portal"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "is_public", "op": "eq", "value": false, "side": "before"},
+                  {"path": "is_public", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_endpoint_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_endpoint_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "https_only", "op": "eq", "value": true, "side": "before"},
+                  {"path": "https_only", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_spring_cloud_*"],
+      "reason": "Azure Spring Apps (retiring service) deployments, builders, bindings, certificates and APM integrations; endpoint exposure is AZURE-SPRINGAPPS.1, deletes high via built-ins."
+    }
+  ]
+}
