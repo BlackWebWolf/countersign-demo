@@ -1,0 +1,359 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-APPSERVICE.1",
+      "title": "App Service HTTPS-only and minimum TLS must not be weakened",
+      "severity": "high",
+      "description": "Turning off HTTPS-only, lowering the minimum TLS version or allowing plain FTP exposes requests, cookies and deployment credentials in transit.",
+      "remediation": "Keep https_only true, minimum_tls_version at 1.2 or higher and ftps_state FtpsOnly or Disabled.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-bindings#enforce-https",
+        "https://learn.microsoft.com/en-us/azure/app-service/deploy-ftp#enforce-ftps"
+      ],
+      "match": {
+        "types": [
+          "azurerm_linux_web_app",
+          "azurerm_windows_web_app",
+          "azurerm_linux_web_app_slot",
+          "azurerm_windows_web_app_slot",
+          "azurerm_linux_function_app",
+          "azurerm_windows_function_app",
+          "azurerm_linux_function_app_slot",
+          "azurerm_windows_function_app_slot",
+          "azurerm_function_app_flex_consumption",
+          "azurerm_logic_app_standard"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "https_only", "op": "eq", "value": true, "side": "before"},
+                  {"path": "https_only", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "site_config.*.minimum_tls_version", "op": "decreased"},
+              {"path": "site_config.*.scm_minimum_tls_version", "op": "decreased"},
+              {
+                "all_of": [
+                  {"path": "site_config.*.ftps_state", "op": "eq", "value": "AllAllowed"},
+                  {"not": {"path": "site_config.*.ftps_state", "op": "eq", "value": "AllAllowed", "side": "before"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auth_settings_v2.*.require_https", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auth_settings_v2.*.require_https", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-APPSERVICE.2",
+      "title": "App Service authentication must not be turned off",
+      "severity": "critical",
+      "description": "Disabling built-in authentication or allowing unauthenticated requests exposes an app that relied on App Service to keep anonymous users out.",
+      "remediation": "Keep authentication enabled with unauthenticated requests redirected or rejected; open specific paths with excluded_paths.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "application-security",
+      "references": ["https://learn.microsoft.com/en-us/azure/app-service/overview-authentication-authorization"],
+      "match": {
+        "types": [
+          "azurerm_linux_web_app",
+          "azurerm_windows_web_app",
+          "azurerm_linux_web_app_slot",
+          "azurerm_windows_web_app_slot",
+          "azurerm_linux_function_app",
+          "azurerm_windows_function_app",
+          "azurerm_linux_function_app_slot",
+          "azurerm_windows_function_app_slot",
+          "azurerm_function_app_flex_consumption"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "auth_settings_v2.*.auth_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auth_settings_v2.*.auth_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auth_settings.*.enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auth_settings.*.enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auth_settings_v2.*.require_authentication", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auth_settings_v2.*.require_authentication", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auth_settings_v2.*.unauthenticated_action", "op": "eq", "value": "AllowAnonymous"},
+                  {
+                    "path": "auth_settings_v2.*.unauthenticated_action",
+                    "op": "in",
+                    "value": ["RedirectToLoginPage", "Return401", "Return403", "Return404"],
+                    "side": "before"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "auth_settings.*.unauthenticated_client_action", "op": "eq", "value": "AllowAnonymous"},
+                  {
+                    "path": "auth_settings.*.unauthenticated_client_action",
+                    "op": "eq",
+                    "value": "RedirectToLoginPage",
+                    "side": "before"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-APPSERVICE.3",
+      "title": "App Service network restrictions must not be opened",
+      "severity": "high",
+      "description": "Enabling public network access or switching the main or SCM (Kudu) access-restriction default to Allow exposes the app or its deployment endpoint to every network.",
+      "remediation": "Keep public access disabled or default actions Deny with specific allow rules; never open the SCM site to the internet.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/app-service/app-service-ip-restrictions",
+        "https://learn.microsoft.com/en-us/azure/app-service/overview-private-endpoint"
+      ],
+      "match": {
+        "types": [
+          "azurerm_linux_web_app",
+          "azurerm_windows_web_app",
+          "azurerm_linux_web_app_slot",
+          "azurerm_windows_web_app_slot",
+          "azurerm_linux_function_app",
+          "azurerm_windows_function_app",
+          "azurerm_linux_function_app_slot",
+          "azurerm_windows_function_app_slot",
+          "azurerm_function_app_flex_consumption",
+          "azurerm_logic_app_standard",
+          "azurerm_static_web_app"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access", "op": "eq", "value": "Disabled", "side": "before"},
+                  {"path": "public_network_access", "op": "eq", "value": "Enabled"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "site_config.*.ip_restriction_default_action", "op": "eq", "value": "Deny", "side": "before"},
+                  {"path": "site_config.*.ip_restriction_default_action", "op": "eq", "value": "Allow"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "site_config.*.scm_ip_restriction_default_action",
+                    "op": "eq",
+                    "value": "Deny",
+                    "side": "before"
+                  },
+                  {"path": "site_config.*.scm_ip_restriction_default_action", "op": "eq", "value": "Allow"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "site_config.*.scm_use_main_ip_restriction", "op": "eq", "value": true, "side": "before"},
+                  {"path": "site_config.*.scm_use_main_ip_restriction", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-APPSERVICE.4",
+      "title": "App Service basic-auth publishing and remote debugging must stay off",
+      "severity": "high",
+      "description": "Basic-auth FTP/WebDeploy publishing credentials bypass Entra ID and let anyone holding them replace the code; remote debugging opens a debugger port into production.",
+      "remediation": "Keep the basic-auth publishing flags false and remote_debugging_enabled false; deploy with Entra ID identities.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/app-service/configure-basic-auth-disable",
+        "https://learn.microsoft.com/en-us/azure/app-service/configure-common#configure-general-settings"
+      ],
+      "match": {
+        "types": [
+          "azurerm_linux_web_app",
+          "azurerm_windows_web_app",
+          "azurerm_linux_web_app_slot",
+          "azurerm_windows_web_app_slot",
+          "azurerm_linux_function_app",
+          "azurerm_windows_function_app",
+          "azurerm_linux_function_app_slot",
+          "azurerm_windows_function_app_slot",
+          "azurerm_function_app_flex_consumption",
+          "azurerm_logic_app_standard",
+          "azurerm_static_web_app"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "ftp_publish_basic_authentication_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "ftp_publish_basic_authentication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "webdeploy_publish_basic_authentication_enabled",
+                    "op": "eq",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "webdeploy_publish_basic_authentication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "scm_publish_basic_authentication_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "scm_publish_basic_authentication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "site_config.*.remote_debugging_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "site_config.*.remote_debugging_enabled", "op": "eq", "value": true}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-APPSERVICE.5",
+      "title": "Deployment slot swaps must be reviewed",
+      "severity": "high",
+      "description": "Setting the active slot swaps a staging slot into production, changing the code and configuration that serve live traffic in one step.",
+      "remediation": "Swap after the slot has been verified, with the same review as a production deploy.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots"],
+      "match": {
+        "types": ["azurerm_web_app_active_slot", "azurerm_function_app_active_slot"],
+        "actions": ["create", "update", "replace"]
+      }
+    },
+    {
+      "id": "AZURE-APPSERVICE.6",
+      "title": "App Service capacity and isolation must not be reduced",
+      "severity": "high",
+      "description": "Lowering a plan's worker count or elastic maximum reduces serving capacity; making an App Service Environment external exposes every app in it to the internet.",
+      "remediation": "Scale down in a reviewed change after checking load; keep ASEs internal behind a gateway.",
+      "category": "compute",
+      "pillar": "reliability",
+      "area": "workload-architecture",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/app-service/manage-scale-up",
+        "https://learn.microsoft.com/en-us/azure/app-service/environment/overview"
+      ],
+      "match": {
+        "types": ["azurerm_service_plan", "azurerm_app_service_environment_v3"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "worker_count", "op": "decreased"},
+              {"path": "maximum_elastic_worker_count", "op": "decreased"},
+              {
+                "all_of": [
+                  {"path": "internal_load_balancing_mode", "op": "eq", "value": "None"},
+                  {"path": "internal_load_balancing_mode", "op": "ne", "value": "None", "side": "before"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_app_service_certificate",
+        "azurerm_app_service_certificate_binding",
+        "azurerm_app_service_certificate_order",
+        "azurerm_app_service_managed_certificate",
+        "azurerm_app_service_public_certificate",
+        "azurerm_app_service_custom_hostname_binding",
+        "azurerm_app_service_slot_custom_hostname_binding",
+        "azurerm_static_web_app_custom_domain"
+      ],
+      "reason": "Certificates and hostname bindings; a removed binding breaks a hostname (delete high via built-ins) and DNS records belong to the DNS catalogue."
+    },
+    {
+      "types": [
+        "azurerm_app_service_virtual_network_swift_connection",
+        "azurerm_app_service_slot_virtual_network_swift_connection",
+        "azurerm_app_service_connection",
+        "azurerm_function_app_connection",
+        "azurerm_web_app_hybrid_connection",
+        "azurerm_function_app_hybrid_connection"
+      ],
+      "reason": "Outbound VNet integration and service connectors give the app a path to private backends it already has credentials for; inbound exposure is AZURE-APPSERVICE.3."
+    },
+    {
+      "types": [
+        "azurerm_app_service_source_control",
+        "azurerm_app_service_source_control_slot",
+        "azurerm_source_control_token"
+      ],
+      "reason": "Continuous deployment source wiring; the source repository is the change-control point and the token is a secret managed outside the plan."
+    },
+    {
+      "types": ["azurerm_function_app_function", "azurerm_static_web_app_function_app_registration"],
+      "reason": "Individual function definitions and SWA backend links; code reviewed in its repository, authentication enforced at the app (AZURE-APPSERVICE.2)."
+    },
+    {
+      "types": [
+        "azurerm_logic_app_workflow",
+        "azurerm_logic_app_action_custom",
+        "azurerm_logic_app_action_http",
+        "azurerm_logic_app_trigger_custom",
+        "azurerm_logic_app_trigger_http_request",
+        "azurerm_logic_app_trigger_recurrence",
+        "azurerm_logic_app_integration_account",
+        "azurerm_logic_app_integration_account_*"
+      ],
+      "reason": "Consumption Logic App workflows and B2B integration artifacts are application logic reviewed as code; HTTP triggers are signed SAS URLs, deletes are high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SECURITYLAKE.1",
+      "title": "Security Lake log sources must not be removed",
+      "severity": "high",
+      "description": "Removing a log source stops collecting that security telemetry (CloudTrail, VPC flow logs, Route 53, findings) into the lake.",
+      "remediation": "Keep the organization log sources; change their scope in place.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securitylake_aws_log_source"
+      ],
+      "match": {
+        "types": [
+          "aws_securitylake_aws_log_source",
+          "aws_securitylake_custom_log_source"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-SECURITYLAKE.2",
+      "title": "Security Lake subscribers must be reviewed",
+      "severity": "high",
+      "description": "A subscriber gets query or S3 access to the organization's security logs from another account.",
+      "remediation": "Add subscribers only for approved security tooling accounts.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securitylake_subscriber"
+      ],
+      "match": {
+        "types": [
+          "aws_securitylake_subscriber",
+          "aws_securitylake_subscriber_notification"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-SECURITYLAKE.3",
+      "title": "Security Lake data must not be deleted or expire sooner",
+      "severity": "critical",
+      "description": "Deleting the data lake or shortening expiration destroys the security log history investigations depend on.",
+      "remediation": "Keep the data lake and its expiration; archive to colder storage instead of expiring sooner.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securitylake_data_lake"
+      ],
+      "match": {
+        "types": [
+          "aws_securitylake_data_lake"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "configuration.*.lifecycle_configuration.*.expiration.*.days",
+                "op": "decreased"
+              },
+              {
+                "not": {
+                  "path": "configuration",
+                  "op": "exists",
+                  "side": "after"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

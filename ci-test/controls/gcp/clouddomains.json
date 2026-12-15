@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_clouddomains_registration"
+      ],
+      "reason": "Domain registrations: DNS records and zones are covered by the DNS catalogue (DNS-*); registration deletes are high via built-ins"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "controls": [
+    {
+      "id": "CF-ACCESS.1",
+      "title": "Access applications and policies must not be deleted",
+      "severity": "critical",
+      "description": "Deleting an Access application or policy can leave the hostname it protected reachable without authentication.",
+      "remediation": "Replace the application or policy first, then remove the old one in a separate reviewed change.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/applications/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_application", "cloudflare_zero_trust_access_policy"],
+        "actions": ["delete"]
+      }
+    },
+    {
+      "id": "CF-ACCESS.2",
+      "title": "Access policies and groups must not include everyone",
+      "severity": "critical",
+      "description": "An include rule of everyone lets any identity that can log in (or anyone, with bypass) reach the application.",
+      "remediation": "Include specific email domains, groups or identity-provider groups instead.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/policies/access/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_policy", "cloudflare_zero_trust_access_group", "cloudflare_zero_trust_access_application"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "include.*.everyone", "op": "eq", "value": {}}, {"path": "include", "op": "changed"}]},
+            {"all_of": [
+              {"path": "policies.*.include.*.everyone", "op": "eq", "value": {}},
+              {"path": "policies", "op": "changed"}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-ACCESS.3",
+      "title": "Access policies must not be set to bypass",
+      "severity": "critical",
+      "description": "A bypass decision disables Access enforcement for the matching users or networks: no login, no logging of identity.",
+      "remediation": "Use allow with a service token or identity rule; reserve bypass for static public assets and review it separately.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/policies/access/#bypass",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_policy", "cloudflare_zero_trust_access_application"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "decision", "op": "eq", "value": "bypass"}, {"path": "decision", "op": "changed"}]},
+            {"path": "policies.*.decision", "op": "added", "set": true, "value": "bypass"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-ACCESS.4",
+      "title": "Access requirements must not be removed from policies or applications",
+      "severity": "high",
+      "description": "Removing a require rule, an approval group or isolation, or detaching a policy from an application, widens who can reach it.",
+      "remediation": "Change Access requirements in a reviewed change that names the population gaining access.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/policies/access/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_policy", "cloudflare_zero_trust_access_application", "cloudflare_zero_trust_access_group"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "require", "op": "removed", "set": true},
+            {"path": "approval_groups", "op": "removed", "set": true},
+            {"path": "isolation_required", "op": "removed", "set": true, "value": true},
+            {"path": "approval_required", "op": "removed", "set": true, "value": true},
+            {"path": "policies.*.id", "op": "removed", "set": true},
+            {"path": "policies.*.require", "op": "removed", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-ACCESS.5",
+      "title": "Multi-factor authentication must not be turned off in Access",
+      "severity": "critical",
+      "description": "Disabling MFA on an Access policy or application, or no longer requiring it for all apps, lets a stolen password alone grant access.",
+      "remediation": "Keep MFA required; change allowed authenticators instead of disabling MFA.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/access-controls/policies/mfa-requirements/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_organization"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_policy", "cloudflare_zero_trust_access_application", "cloudflare_zero_trust_organization"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "mfa_config.mfa_disabled", "op": "added", "set": true, "value": true},
+            {"path": "policies.*.mfa_config.mfa_disabled", "op": "added", "set": true, "value": true},
+            {"path": "mfa_required_for_all_apps", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-ACCESS.6",
+      "title": "Hostnames must not be removed from an Access application",
+      "severity": "critical",
+      "description": "A hostname or path removed from a self-hosted Access application stops being protected by Access while still being served.",
+      "remediation": "Move the hostname to another Access application first, or remove its DNS and origin in the same reviewed change.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_application"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "self_hosted_domains", "op": "removed", "set": true},
+            {"path": "destinations.*.uri", "op": "removed", "set": true},
+            {"path": "destinations.*.hostname", "op": "removed", "set": true},
+            {"path": "domain", "op": "removed", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "CF-ACCESS.7",
+      "title": "Access identity providers, credentials and groups must be reviewed",
+      "severity": "high",
+      "description": "Identity providers, service tokens, mTLS and short-lived certificates, groups and organization settings decide who passes Access.",
+      "remediation": "Review each change with the identity owner; rotate service tokens instead of extending them.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://developers.cloudflare.com/cloudflare-one/identity/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_identity_provider"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_identity_provider", "cloudflare_zero_trust_access_service_token", "cloudflare_zero_trust_access_group", "cloudflare_zero_trust_organization", "cloudflare_zero_trust_access_mtls_certificate", "cloudflare_zero_trust_access_mtls_hostname_settings", "cloudflare_zero_trust_access_short_lived_certificate", "cloudflare_zero_trust_access_key_configuration", "cloudflare_zero_trust_access_infrastructure_target", "cloudflare_zero_trust_organization_trust_settings"]
+      }
+    },
+    {
+      "id": "CF-ACCESS.8",
+      "title": "Access application and policy changes must be reviewed",
+      "severity": "high",
+      "description": "Access applications and policies decide who reaches internal applications; any change can widen access.",
+      "remediation": "Review the include, require and exclude rules and the hostnames before applying.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_policy"
+      ],
+      "match": {
+        "types": ["cloudflare_zero_trust_access_application", "cloudflare_zero_trust_access_policy", "cloudflare_zero_trust_access_ai_controls_mcp_portal", "cloudflare_zero_trust_access_ai_controls_mcp_server"]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["cloudflare_zero_trust_access_custom_page", "cloudflare_zero_trust_access_tag"], "reason": "Access block/login page branding and tags: no access decision; changes are rated by built-ins"}
+  ]
+}

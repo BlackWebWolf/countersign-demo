@@ -1,0 +1,19 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_lex_bot",
+        "aws_lex_bot_alias",
+        "aws_lex_intent",
+        "aws_lex_slot_type",
+        "aws_lexv2models_bot",
+        "aws_lexv2models_bot_locale",
+        "aws_lexv2models_bot_version",
+        "aws_lexv2models_intent",
+        "aws_lexv2models_slot",
+        "aws_lexv2models_slot_type"
+      ],
+      "reason": "Lex bots, intents, slots and aliases are conversational application logic; conversation-log destinations are governed by their CloudWatch/S3 controls, and deletes are already high via built-ins."
+    }
+  ]
+}

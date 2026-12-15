@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_internetmonitor_monitor"
+      ],
+      "reason": "Internet Monitor monitors are advisory performance telemetry, not a primary alert path; deletes are already high via built-ins."
+    }
+  ]
+}

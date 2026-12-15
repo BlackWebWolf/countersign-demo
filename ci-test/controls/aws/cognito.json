@@ -1,0 +1,136 @@
+{
+  "controls": [
+    {
+      "id": "AWS-COGNITO.1",
+      "title": "Cognito identity pools must not start allowing unauthenticated identities",
+      "severity": "critical",
+      "description": "Unauthenticated identities give AWS credentials for the pool unauthenticated role to anyone who calls the pool.",
+      "remediation": "Keep allow_unauthenticated_identities false unless the unauthenticated role is reviewed and minimal.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/cognito/latest/developerguide/identity-pools.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_pool"
+      ],
+      "match": {
+        "types": ["aws_cognito_identity_pool"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "allow_unauthenticated_identities", "op": "eq", "value": true},
+          {"path": "allow_unauthenticated_identities", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-COGNITO.2",
+      "title": "Cognito user pools must not weaken sign-in security",
+      "severity": "high",
+      "description": "Turning MFA from ON to optional or off, or opening self sign-up (allow_admin_create_user_only false), weakens who can create and use accounts.",
+      "remediation": "Keep MFA required and administrator-only sign-up where the application expects it.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_user_pool"
+      ],
+      "match": {
+        "types": ["aws_cognito_user_pool"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "mfa_configuration", "op": "eq", "value": "ON", "side": "before"},
+                  {"path": "mfa_configuration", "op": "in", "value": ["OPTIONAL", "OFF"]}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "admin_create_user_config.*.allow_admin_create_user_only",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "admin_create_user_config.*.allow_admin_create_user_only",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-COGNITO.3",
+      "title": "Cognito user pool deletion protection must not be turned off",
+      "severity": "critical",
+      "description": "Deleting a user pool deletes every user and their credentials irreversibly; deletion protection guards against it.",
+      "remediation": "Keep deletion_protection ACTIVE on production pools.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-deletion-protection.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_user_pool"
+      ],
+      "match": {
+        "types": ["aws_cognito_user_pool"],
+        "attributes": [
+          {"path": "deletion_protection", "op": "eq", "value": "ACTIVE", "side": "before"},
+          {"path": "deletion_protection", "op": "eq", "value": "INACTIVE"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-COGNITO.4",
+      "title": "Cognito app clients must not add implicit flows or redirect URLs unreviewed",
+      "severity": "high",
+      "description": "A new callback URL or the implicit grant lets tokens be delivered to that URL in the browser.",
+      "remediation": "Use the authorization code flow with PKCE and register only owned callback URLs.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_user_pool_client"
+      ],
+      "match": {
+        "types": ["aws_cognito_user_pool_client", "aws_cognito_managed_user_pool_client"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "callback_urls", "op": "added", "set": true},
+              {"path": "allowed_oauth_flows", "op": "added", "value": "implicit"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_cognito_identity_pool_provider_principal_tag",
+        "aws_cognito_identity_pool_roles_attachment",
+        "aws_cognito_identity_provider",
+        "aws_cognito_log_delivery_configuration",
+        "aws_cognito_managed_login_branding",
+        "aws_cognito_resource_server",
+        "aws_cognito_risk_configuration",
+        "aws_cognito_user",
+        "aws_cognito_user_group",
+        "aws_cognito_user_in_group",
+        "aws_cognito_user_pool_domain",
+        "aws_cognito_user_pool_ui_customization"
+      ],
+      "reason": "users, groups, memberships, identity providers, domains, resource servers, branding, risk and log configuration and role attachments: pool content and wiring; the role attached to identities is checked by the IAM controls"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_cloud_asset_folder_feed",
+        "google_cloud_asset_organization_feed",
+        "google_cloud_asset_project_feed"
+      ],
+      "reason": "Asset inventory change feeds to Pub/Sub: notification plumbing, no inventory or audit log is lost if a feed is removed; deletes are high via built-ins"
+    }
+  ]
+}

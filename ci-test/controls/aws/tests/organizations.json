@@ -1,0 +1,102 @@
+[
+  {
+    "name": "SCP detached",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_policy_attachment.this",
+          "type": "aws_organizations_policy_attachment",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"policy_id": "p-1", "target_id": "ou-1"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ORGANIZATIONS.1"]}
+  },
+  {
+    "name": "SCP policy type disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_organization.this",
+          "type": "aws_organizations_organization",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"enabled_policy_types": ["SERVICE_CONTROL_POLICY", "TAG_POLICY"]},
+            "after": {"enabled_policy_types": ["TAG_POLICY"]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ORGANIZATIONS.1"]}
+  },
+  {
+    "name": "SCP attached",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_policy_attachment.this",
+          "type": "aws_organizations_policy_attachment",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"policy_id": "p-1", "target_id": "ou-1"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ORGANIZATIONS.1"]}
+  },
+  {
+    "name": "account closed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_account.this",
+          "type": "aws_organizations_account",
+          "name": "this",
+          "change": {
+            "actions": ["delete"],
+            "before": {"name": "a", "close_on_deletion": true, "parent_id": "ou-1"},
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ORGANIZATIONS.2"]}
+  },
+  {
+    "name": "account moved",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_account.this",
+          "type": "aws_organizations_account",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "a", "parent_id": "ou-1"},
+            "after": {"name": "a", "parent_id": "ou-2"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ORGANIZATIONS.2"]}
+  },
+  {
+    "name": "account removed without closing",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_organizations_account.this",
+          "type": "aws_organizations_account",
+          "name": "this",
+          "change": {
+            "actions": ["delete"],
+            "before": {"name": "a", "close_on_deletion": false, "parent_id": "ou-1"},
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ORGANIZATIONS.2"]}
+  }
+]

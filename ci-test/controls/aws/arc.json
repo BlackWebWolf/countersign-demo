@@ -1,0 +1,88 @@
+{
+  "controls": [
+    {
+      "id": "AWS-ARC.1",
+      "title": "Zonal autoshift must not be disabled",
+      "severity": "medium",
+      "description": "Zonal autoshift moves traffic away from an impaired Availability Zone automatically; disabling it leaves recovery to humans.",
+      "remediation": "Keep zonal_autoshift_status ENABLED; use blocked windows instead of turning it off.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/arczonalshift_zonal_autoshift_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_arczonalshift_zonal_autoshift_configuration"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "zonal_autoshift_status",
+            "op": "eq",
+            "value": "ENABLED",
+            "side": "before"
+          },
+          {
+            "not": {
+              "path": "zonal_autoshift_status",
+              "op": "eq",
+              "value": "ENABLED",
+              "side": "after"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-ARC.2",
+      "title": "Routing controls and safety rules must not change unreviewed",
+      "severity": "high",
+      "description": "Application Recovery Controller routing controls switch traffic between cells or Regions, and safety rules stop an operator from turning every cell off at once. Removing or changing them changes how a failover behaves.",
+      "remediation": "Confirm which cells each routing control steers and that the safety rules still keep at least one cell serving.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.safety-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53recoverycontrolconfig_safety_rule"
+      ],
+      "match": {
+        "types": [
+          "aws_route53recoverycontrolconfig_routing_control",
+          "aws_route53recoverycontrolconfig_safety_rule"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_arcregionswitch_plan",
+        "aws_arczonalshift_autoshift_observer_notification_status"
+      ],
+      "reason": "Region switch plans and autoshift observer notifications are recovery runbooks and notification opt-ins; executing a plan is an API action outside Terraform, and deletes are already high via built-ins."
+    },
+    {
+      "types": [
+        "aws_route53recoverycontrolconfig_cluster",
+        "aws_route53recoverycontrolconfig_control_panel",
+        "aws_route53recoveryreadiness_cell",
+        "aws_route53recoveryreadiness_readiness_check",
+        "aws_route53recoveryreadiness_recovery_group",
+        "aws_route53recoveryreadiness_resource_set"
+      ],
+      "reason": "ARC clusters and control panels only host routing controls (checked by AWS-ARC.2); readiness checks, cells, recovery groups and resource sets only audit whether replicas are ready and never move traffic"
+    }
+  ]
+}

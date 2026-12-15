@@ -1,0 +1,22 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_data_pipeline_pipeline",
+        "google_dataflow_config_store_setting",
+        "google_dataflow_flex_template_job",
+        "google_dataflow_job",
+        "google_datastream_connection_profile",
+        "google_datastream_private_connection",
+        "google_datastream_stream",
+        "google_database_migration_service_connection_profile",
+        "google_database_migration_service_migration_job",
+        "google_database_migration_service_private_connection",
+        "google_transcoder_job",
+        "google_transcoder_job_template"
+      ],
+      "reason": "Batch/stream pipelines, CDC streams and migration jobs: they move data between stores controlled elsewhere (GCP-SQL.*, GCP-BIGQUERY.*, GCP-STORAGE.*) using service-account IAM; deletes are high via built-ins"
+    }
+  ]
+}

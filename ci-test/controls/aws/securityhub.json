@@ -1,0 +1,111 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SECURITYHUB.1",
+      "title": "Security Hub must not be disabled",
+      "severity": "critical",
+      "description": "Deleting the Security Hub account resource disables Security Hub, its standards checks and the aggregation of findings from other services.",
+      "remediation": "Keep Security Hub enabled in every account and Region in use.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-disable.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securityhub_account"
+      ],
+      "match": {"types": ["aws_securityhub_account", "aws_securityhub_account_v2"], "actions": ["delete"]}
+    },
+    {
+      "id": "AWS-SECURITYHUB.2",
+      "title": "Security Hub standards and controls must not be disabled",
+      "severity": "high",
+      "description": "Unsubscribing a standard, disabling a control or turning off organization auto-enable stops those checks from producing findings.",
+      "remediation": "Disable individual controls only with a recorded reason; keep standards subscribed.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/securityhub/latest/userguide/disable-controls-overview.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securityhub_standards_control_association"
+      ],
+      "match": {
+        "types": [
+          "aws_securityhub_standards_subscription",
+          "aws_securityhub_standards_control",
+          "aws_securityhub_standards_control_association",
+          "aws_securityhub_organization_configuration"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "standards_arn", "op": "exists", "side": "before"},
+                  {"path": "standards_arn", "op": "exists", "value": false, "side": "after"},
+                  {"path": "association_status", "op": "exists", "value": false, "side": "before"}
+                ]
+              },
+              {"path": "control_status", "op": "eq", "value": "DISABLED"},
+              {"path": "association_status", "op": "eq", "value": "DISABLED"},
+              {
+                "all_of": [
+                  {"path": "auto_enable", "op": "eq", "value": true, "side": "before"},
+                  {"path": "auto_enable", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-SECURITYHUB.3",
+      "title": "Security Hub automation rules must not suppress findings",
+      "severity": "high",
+      "description": "An automation rule that sets workflow status SUPPRESSED (or RESOLVED) hides every matching finding from triage.",
+      "remediation": "Suppress narrowly by resource and control with an owner; fix the underlying finding where possible.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/securityhub/latest/userguide/automation-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securityhub_automation_rule"
+      ],
+      "match": {
+        "types": ["aws_securityhub_automation_rule", "aws_securityhub_automation_rule_v2"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "actions.*.finding_fields_update.*.workflow.*.status",
+                "op": "in",
+                "value": ["SUPPRESSED", "RESOLVED"]
+              },
+              {"path": "action.*.finding_fields_update.*.status_id", "op": "in", "value": [3, 4, 5, 99]}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_securityhub_action_target",
+        "aws_securityhub_aggregator_v2",
+        "aws_securityhub_configuration_policy",
+        "aws_securityhub_configuration_policy_association",
+        "aws_securityhub_connector_v2",
+        "aws_securityhub_feature_v2",
+        "aws_securityhub_finding_aggregator",
+        "aws_securityhub_insight",
+        "aws_securityhub_invite_accepter",
+        "aws_securityhub_member",
+        "aws_securityhub_organization_admin_account",
+        "aws_securityhub_product_subscription"
+      ],
+      "reason": "membership, invitations, aggregators, insights, action targets, connectors and product subscriptions: they route or present findings; disabling detection is checked by AWS-SECURITYHUB.1-.3"
+    }
+  ]
+}

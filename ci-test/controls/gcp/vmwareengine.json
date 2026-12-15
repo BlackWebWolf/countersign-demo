@@ -1,0 +1,57 @@
+{
+  "controls": [
+    {
+      "id": "GCP-VMWAREENGINE.1",
+      "title": "VMware Engine external access must not allow the internet broadly",
+      "severity": "critical",
+      "description": "An ALLOW rule from 0.0.0.0/0 exposes private cloud workloads behind external addresses to the whole internet.",
+      "remediation": "Allow only specific source ranges and ports to external addresses.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://cloud.google.com/vmware-engine/docs/networking/howto-configure-external-access-rules"
+      ],
+      "match": {
+        "types": [
+          "google_vmwareengine_external_access_rule"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "action",
+            "op": "eq",
+            "value": "ALLOW"
+          },
+          {
+            "path": "source_ip_ranges.*.ip_address_range",
+            "op": "in",
+            "value": [
+              "0.0.0.0/0",
+              "::/0"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_vmwareengine_cluster",
+        "google_vmwareengine_datastore",
+        "google_vmwareengine_external_address",
+        "google_vmwareengine_network",
+        "google_vmwareengine_network_peering",
+        "google_vmwareengine_network_policy",
+        "google_vmwareengine_private_cloud",
+        "google_vmwareengine_subnet"
+      ],
+      "reason": "Private cloud capacity and networking: internet exposure is gated by external access rules (GCP-VMWAREENGINE.1); private cloud deletes are high via built-ins and have a recovery window"
+    }
+  ]
+}

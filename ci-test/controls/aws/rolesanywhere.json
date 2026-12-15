@@ -1,0 +1,92 @@
+{
+  "controls": [
+    {
+      "id": "AWS-ROLESANYWHERE.1",
+      "title": "IAM Roles Anywhere trust anchors must not be added or changed unreviewed",
+      "severity": "critical",
+      "description": "A trust anchor lets any certificate issued by its CA obtain AWS credentials for the roles in enabled profiles.",
+      "remediation": "Use a private CA dedicated to workloads and review anchor changes with the IAM owners.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rolesanywhere_trust_anchor"
+      ],
+      "match": {
+        "types": [
+          "aws_rolesanywhere_trust_anchor"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "source",
+                "op": "changed"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "enabled",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "enabled",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-ROLESANYWHERE.2",
+      "title": "Roles Anywhere profiles must not gain roles or lose session limits",
+      "severity": "high",
+      "description": "Profiles decide which roles certificate holders can assume and which session policies limit them.",
+      "remediation": "Review role additions and session policy changes with the IAM owners.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rolesanywhere_profile"
+      ],
+      "match": {
+        "types": [
+          "aws_rolesanywhere_profile"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "role_arns",
+                "op": "added",
+                "set": true
+              },
+              {
+                "path": "session_policy",
+                "op": "changed"
+              },
+              {
+                "path": "managed_policy_arns",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

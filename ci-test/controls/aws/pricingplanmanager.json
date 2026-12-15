@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_pricingplanmanager_subscription"
+      ],
+      "reason": "Pricing plan subscriptions are billing plans; they grant no access and hold no data."
+    }
+  ]
+}

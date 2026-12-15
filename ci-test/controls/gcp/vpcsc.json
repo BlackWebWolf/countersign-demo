@@ -1,0 +1,201 @@
+{
+  "controls": [
+    {
+      "id": "GCP-VPCSC.1",
+      "title": "VPC Service Controls perimeters must not lose protected services",
+      "severity": "critical",
+      "description": "Removing a restricted service or a project from an enforced perimeter lets data in it be copied to resources outside the perimeter.",
+      "remediation": "Add, never remove, enforced restrictions without a dry-run period; move projects with the dry-run spec first.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://cloud.google.com/vpc-service-controls/docs/overview",
+        "https://cloud.google.com/vpc-service-controls/docs/dry-run-mode"
+      ],
+      "match": {
+        "types": [
+          "google_access_context_manager_service_perimeter",
+          "google_access_context_manager_service_perimeters",
+          "google_access_context_manager_service_perimeter_resource"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "status.*.restricted_services",
+                "op": "removed",
+                "set": true
+              },
+              {
+                "path": "status.*.resources",
+                "op": "removed",
+                "set": true
+              },
+              {
+                "path": "service_perimeters.*.status.*.restricted_services",
+                "op": "removed",
+                "set": true
+              },
+              {
+                "path": "service_perimeters.*.status.*.resources",
+                "op": "removed",
+                "set": true
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "resource",
+                    "op": "exists",
+                    "side": "before"
+                  },
+                  {
+                    "path": "perimeter_name",
+                    "op": "exists",
+                    "side": "before"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-VPCSC.2",
+      "title": "Perimeter ingress and egress rules must not allow any identity",
+      "severity": "high",
+      "description": "An ANY_* identity type lets every caller (or every account of that kind) cross the perimeter for the listed resources and methods.",
+      "remediation": "List the specific identities or service accounts that need to cross the perimeter.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://cloud.google.com/vpc-service-controls/docs/ingress-egress-rules"
+      ],
+      "match": {
+        "types": [
+          "google_access_context_manager_service_perimeter",
+          "google_access_context_manager_service_perimeters",
+          "google_access_context_manager_service_perimeter_ingress_policy",
+          "google_access_context_manager_service_perimeter_egress_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "status.*.ingress_policies.*.ingress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              },
+              {
+                "path": "status.*.egress_policies.*.egress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              },
+              {
+                "path": "service_perimeters.*.status.*.ingress_policies.*.ingress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              },
+              {
+                "path": "service_perimeters.*.status.*.egress_policies.*.egress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              },
+              {
+                "path": "ingress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              },
+              {
+                "path": "egress_from.*.identity_type",
+                "op": "in",
+                "value": [
+                  "ANY_IDENTITY",
+                  "ANY_USER_ACCOUNT",
+                  "ANY_SERVICE_ACCOUNT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-VPCSC.3",
+      "title": "Access levels and perimeter rules need review",
+      "severity": "high",
+      "description": "Access levels and ingress/egress rules decide who reaches data inside a perimeter; widening one opens every perimeter that references it.",
+      "remediation": "Review access level conditions and perimeter rules as security changes and stage them in dry-run.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://cloud.google.com/access-context-manager/docs/overview"
+      ],
+      "match": {
+        "types": [
+          "google_access_context_manager_access_level",
+          "google_access_context_manager_access_levels",
+          "google_access_context_manager_access_level_condition",
+          "google_access_context_manager_authorized_orgs_desc",
+          "google_access_context_manager_gcp_user_access_binding",
+          "google_access_context_manager_service_perimeter",
+          "google_access_context_manager_service_perimeters",
+          "google_access_context_manager_service_perimeter_ingress_policy",
+          "google_access_context_manager_service_perimeter_egress_policy",
+          "google_access_context_manager_service_perimeter_resource",
+          "google_access_context_manager_ingress_policy",
+          "google_access_context_manager_egress_policy"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_access_context_manager_access_policy"
+      ],
+      "reason": "Access policy container: holds levels and perimeters controlled by GCP-VPCSC.*; deletes are high via built-ins and fail while perimeters exist"
+    },
+    {
+      "types": [
+        "google_access_context_manager_service_perimeter_dry_run_resource",
+        "google_access_context_manager_service_perimeter_dry_run_ingress_policy",
+        "google_access_context_manager_service_perimeter_dry_run_egress_policy"
+      ],
+      "reason": "Dry-run perimeter configuration only logs would-be violations and enforces nothing"
+    }
+  ]
+}

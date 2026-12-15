@@ -1,0 +1,36 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SIGNER.1",
+      "title": "Signer profile permissions let other principals sign or use profiles",
+      "severity": "high",
+      "description": "A profile permission lets another account or role start signing jobs with the profile, producing code that Lambda or containers will trust.",
+      "remediation": "Grant signer:StartSigningJob only to the build role; review cross-account grants.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/signer_signing_profile_permission"
+      ],
+      "match": {
+        "types": [
+          "aws_signer_signing_profile_permission"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_signer_signing_job",
+        "aws_signer_signing_profile"
+      ],
+      "reason": "Signing profiles and jobs: revoking or deleting a profile breaks deployments that require its signature and is already high via built-ins."
+    }
+  ]
+}

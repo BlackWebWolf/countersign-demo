@@ -1,0 +1,27 @@
+{
+  "controls": [
+    {
+      "id": "GCP-PAM.1",
+      "title": "Privileged Access Manager entitlements need review",
+      "severity": "high",
+      "description": "An entitlement defines who may self-grant which privileged roles and whether anyone must approve; widening it is equivalent to a standing grant.",
+      "remediation": "Keep approval workflows on entitlements for admin roles and limit eligible principals and duration.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://cloud.google.com/iam/docs/pam-overview"
+      ],
+      "match": {
+        "types": [
+          "google_privileged_access_manager_entitlement"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ]
+      }
+    }
+  ]
+}

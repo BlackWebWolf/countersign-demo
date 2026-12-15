@@ -1,0 +1,9 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": ["aws_scheduler_schedule", "aws_scheduler_schedule_group"],
+      "reason": "EventBridge Scheduler schedules invoke targets with an IAM role: like cron jobs they are application behaviour; the role they assume is checked by the IAM controls and deletes are rated by built-ins"
+    }
+  ]
+}

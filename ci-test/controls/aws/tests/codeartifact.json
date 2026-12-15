@@ -1,0 +1,169 @@
+[
+  {
+    "name": "AWS-CODEARTIFACT.1 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_domain_permissions_policy.a",
+          "type": "aws_codeartifact_domain_permissions_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEARTIFACT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEARTIFACT.1 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_domain_permissions_policy.a",
+          "type": "aws_codeartifact_domain_permissions_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEARTIFACT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEARTIFACT.1 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_domain_permissions_policy.a",
+          "type": "aws_codeartifact_domain_permissions_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEARTIFACT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEARTIFACT.1 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_domain_permissions_policy.a",
+          "type": "aws_codeartifact_domain_permissions_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy_document": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEARTIFACT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEARTIFACT.2 fires: npm upstream added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_repository.a",
+          "type": "aws_codeartifact_repository",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "external_connections": []
+            },
+            "after": {
+              "external_connections": [
+                {
+                  "external_connection_name": "public:npmjs"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-CODEARTIFACT.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEARTIFACT.2 quiet: description changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codeartifact_repository.a",
+          "type": "aws_codeartifact_repository",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "external_connections": [],
+              "description": "a"
+            },
+            "after": {
+              "external_connections": [],
+              "description": "b"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEARTIFACT.2"
+      ]
+    }
+  }
+]

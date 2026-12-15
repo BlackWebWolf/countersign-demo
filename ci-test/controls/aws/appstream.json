@@ -1,0 +1,16 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_appstream_directory_config",
+        "aws_appstream_fleet",
+        "aws_appstream_fleet_stack_association",
+        "aws_appstream_image_builder",
+        "aws_appstream_stack",
+        "aws_appstream_user",
+        "aws_appstream_user_stack_association"
+      ],
+      "reason": "AppStream fleets, stacks and users serve streamed desktops; exposure is governed by the identity provider and SAML, not by plan attributes, and deletes are already high via built-ins. Stack clipboard/file settings are product decisions."
+    }
+  ]
+}

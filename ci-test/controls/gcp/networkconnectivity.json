@@ -1,0 +1,30 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_network_connectivity_destination",
+        "google_network_connectivity_gateway_advertised_route",
+        "google_network_connectivity_group",
+        "google_network_connectivity_hub",
+        "google_network_connectivity_internal_range",
+        "google_network_connectivity_multicloud_data_transfer_config",
+        "google_network_connectivity_policy_based_route",
+        "google_network_connectivity_regional_endpoint",
+        "google_network_connectivity_service_connection_policy",
+        "google_network_connectivity_spoke",
+        "google_network_connectivity_transport",
+        "google_network_management_connectivity_test",
+        "google_network_management_network_monitoring_provider",
+        "google_service_networking_connection",
+        "google_service_networking_peered_dns_domain",
+        "google_service_networking_vpc_service_controls",
+        "google_vpc_access_connector",
+        "google_service_directory_endpoint",
+        "google_service_directory_namespace",
+        "google_service_directory_service"
+      ],
+      "reason": "Network Connectivity Center, private service access, Serverless VPC connectors and Service Directory: internal reachability whose deletes are high via built-ins; internet exposure is decided by firewalls (GCP-COMPUTE.1-3)"
+    }
+  ]
+}

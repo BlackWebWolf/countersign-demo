@@ -1,0 +1,55 @@
+[
+  {
+    "name": "AWS-BUDGETS.1 fires: automatic SCP action",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_budgets_budget_action.a",
+          "type": "aws_budgets_budget_action",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "approval_model": "AUTOMATIC",
+              "action_type": "APPLY_SCP_POLICY"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BUDGETS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BUDGETS.1 quiet: manual SCP action",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_budgets_budget_action.a",
+          "type": "aws_budgets_budget_action",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "approval_model": "MANUAL",
+              "action_type": "APPLY_SCP_POLICY"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BUDGETS.1"
+      ]
+    }
+  }
+]

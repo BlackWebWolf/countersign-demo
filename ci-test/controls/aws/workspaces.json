@@ -1,0 +1,138 @@
+{
+  "controls": [
+    {
+      "id": "AWS-WORKSPACES.1",
+      "title": "WorkSpaces user volumes must be encrypted at rest",
+      "severity": "high",
+      "description": "The user volume holds each user's files; encryption can only be set when the WorkSpace is created.",
+      "remediation": "Set user_volume_encryption_enabled true with a KMS key.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "WorkSpaces.1"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workspaces_workspace"
+      ],
+      "match": {
+        "types": [
+          "aws_workspaces_workspace"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "user_volume_encryption_enabled",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WORKSPACES.2",
+      "title": "WorkSpaces root volumes must be encrypted at rest",
+      "severity": "high",
+      "description": "The root volume holds the OS, cached credentials and application data; encryption can only be set at creation.",
+      "remediation": "Set root_volume_encryption_enabled true with a KMS key.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "WorkSpaces.2"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workspaces_workspace"
+      ],
+      "match": {
+        "types": [
+          "aws_workspaces_workspace"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "root_volume_encryption_enabled",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WORKSPACES.3",
+      "title": "WorkSpaces IP access groups must not allow the whole internet",
+      "severity": "high",
+      "description": "An IP access group rule for 0.0.0.0/0 removes the network restriction on who can connect to WorkSpaces.",
+      "remediation": "List only corporate egress CIDRs.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workspaces_ip_group"
+      ],
+      "match": {
+        "types": [
+          "aws_workspaces_ip_group"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "rules.*.source",
+            "op": "eq",
+            "value": "0.0.0.0/0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WORKSPACES.4",
+      "title": "WorkSpaces must not be destroyed",
+      "severity": "critical",
+      "description": "Deleting or replacing this resource destroys the data it holds, and Terraform cannot bring it back. The user volume and everything on it are deleted with the WorkSpace.",
+      "remediation": "Take a backup or export first, and remove the resource in a dedicated, reviewed change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workspaces_workspace"
+      ],
+      "match": {
+        "types": [
+          "aws_workspaces_workspace"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_workspaces_connection_alias",
+        "aws_workspaces_directory",
+        "aws_workspaces_pool"
+      ],
+      "reason": "WorkSpaces directories, pools and connection aliases register directories and routing for clients; IP restrictions are AWS-WORKSPACES.3 and deletes are already high via built-ins."
+    }
+  ]
+}

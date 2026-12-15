@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_ce_anomaly_monitor",
+        "aws_ce_anomaly_subscription",
+        "aws_ce_cost_allocation_tag",
+        "aws_ce_cost_category"
+      ],
+      "reason": "Cost Explorer anomaly monitors, subscriptions, cost categories and allocation tags are cost reporting; deleting a monitor or subscription is already high via built-ins and subscriber changes are medium in-place updates."
+    }
+  ]
+}

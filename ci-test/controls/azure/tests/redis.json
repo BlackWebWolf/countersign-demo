@@ -1,0 +1,131 @@
+[
+  {
+    "name": "Redis exposed and authentication off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_redis_firewall_rule.t0",
+          "type": "azurerm_redis_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "all", "start_ip": "0.0.0.0", "end_ip": "255.255.255.255"}
+          }
+        },
+        {
+          "address": "azurerm_redis_cache.t0",
+          "type": "azurerm_redis_cache",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "public_network_access_enabled": false,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.2",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": true}]
+            },
+            "after": {
+              "name": "r",
+              "public_network_access_enabled": true,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.0",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": false}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-REDIS.1", "AZURE-REDIS.2", "AZURE-REDIS.3"]}
+  },
+  {
+    "name": "managed Redis switched to plaintext",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_managed_redis.t0",
+          "type": "azurerm_managed_redis",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "m",
+              "public_network_access": "Disabled",
+              "default_database": [{"client_protocol": "Encrypted"}]
+            },
+            "after": {
+              "name": "m",
+              "public_network_access": "Disabled",
+              "default_database": [{"client_protocol": "Plaintext"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-REDIS.2"]}
+  },
+  {
+    "name": "Redis hardened and scaled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_redis_firewall_rule.t0",
+          "type": "azurerm_redis_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "office", "start_ip": "203.0.113.0", "end_ip": "203.0.113.255"}
+          }
+        },
+        {
+          "address": "azurerm_redis_cache.t0",
+          "type": "azurerm_redis_cache",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "public_network_access_enabled": true,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.0",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": false}]
+            },
+            "after": {
+              "name": "r",
+              "public_network_access_enabled": false,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.2",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": true}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_redis_cache.t1",
+          "type": "azurerm_redis_cache",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "public_network_access_enabled": false,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.2",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": true}]
+            },
+            "after": {
+              "name": "r",
+              "public_network_access_enabled": false,
+              "non_ssl_port_enabled": false,
+              "minimum_tls_version": "1.2",
+              "access_keys_authentication_enabled": false,
+              "redis_configuration": [{"authentication_enabled": true}],
+              "capacity": 2
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-REDIS.1", "AZURE-REDIS.2", "AZURE-REDIS.3"]}
+  }
+]

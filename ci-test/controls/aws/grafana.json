@@ -1,0 +1,87 @@
+{
+  "controls": [
+    {
+      "id": "AWS-GRAFANA.1",
+      "title": "Managed Grafana admin credentials and role grants must be reviewed",
+      "severity": "high",
+      "description": "API keys, service accounts and role associations with ADMIN can change data sources, alerting and users in the workspace.",
+      "remediation": "Grant ADMIN to groups through SSO, keep API keys short-lived, and prefer EDITOR or VIEWER.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/grafana_workspace_api_key"
+      ],
+      "match": {
+        "types": [
+          "aws_grafana_workspace_api_key",
+          "aws_grafana_workspace_service_account",
+          "aws_grafana_role_association"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "key_role",
+                "op": "eq",
+                "value": "ADMIN"
+              },
+              {
+                "path": "grafana_role",
+                "op": "eq",
+                "value": "ADMIN"
+              },
+              {
+                "path": "role",
+                "op": "eq",
+                "value": "ADMIN"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-GRAFANA.2",
+      "title": "Managed Grafana network access control must not be removed",
+      "severity": "high",
+      "description": "Network access control limits the workspace to listed VPC endpoints and prefix lists; removing it makes the workspace reachable from the internet.",
+      "remediation": "Keep network_access_control and change its lists in place.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/grafana_workspace"
+      ],
+      "match": {
+        "types": [
+          "aws_grafana_workspace"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "network_access_control.0",
+            "op": "removed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_grafana_license_association",
+        "aws_grafana_workspace_saml_configuration",
+        "aws_grafana_workspace_service_account_token"
+      ],
+      "reason": "Grafana license associations, SAML configuration and service account tokens: SAML role mapping is reviewed as identity provider config with the workspace, tokens inherit their service account role (AWS-GRAFANA.1), and deletes are already high via built-ins."
+    }
+  ]
+}

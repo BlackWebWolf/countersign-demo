@@ -1,0 +1,108 @@
+[
+  {
+    "name": "AWS-ARC.1 fires: autoshift disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_arczonalshift_zonal_autoshift_configuration.a",
+          "type": "aws_arczonalshift_zonal_autoshift_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "zonal_autoshift_status": "ENABLED"
+            },
+            "after": {
+              "zonal_autoshift_status": "DISABLED"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-ARC.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-ARC.1 quiet: autoshift enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_arczonalshift_zonal_autoshift_configuration.a",
+          "type": "aws_arczonalshift_zonal_autoshift_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "zonal_autoshift_status": "DISABLED"
+            },
+            "after": {
+              "zonal_autoshift_status": "ENABLED"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-ARC.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-ARC.2 fires: safety rule deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_route53recoverycontrolconfig_safety_rule.a",
+          "type": "aws_route53recoverycontrolconfig_safety_rule",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "name": "min-one-cell"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-ARC.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-ARC.2 quiet: new routing control",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_route53recoverycontrolconfig_routing_control.a",
+          "type": "aws_route53recoverycontrolconfig_routing_control",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "name": "cell-a"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-ARC.2"
+      ]
+    }
+  }
+]

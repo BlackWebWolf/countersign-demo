@@ -1,0 +1,56 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CONTROLTOWER.1",
+      "title": "Control Tower controls, baselines and the landing zone must not be removed",
+      "severity": "critical",
+      "description": "Disabling a control or baseline removes a preventive or detective guardrail from every account in the target OU.",
+      "remediation": "Disable a control only with the governance owners, in a dedicated change, and document the exception.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/controltower_control"
+      ],
+      "match": {
+        "types": [
+          "aws_controltower_control",
+          "aws_controltower_baseline",
+          "aws_controltower_landing_zone"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-CONTROLTOWER.2",
+      "title": "Control Tower landing zone manifest changes must be reviewed",
+      "severity": "high",
+      "description": "The landing zone manifest sets governed Regions, the logging and security accounts and log retention for the organization.",
+      "remediation": "Review manifest changes with the governance owners.",
+      "category": "governance",
+      "pillar": "security",
+      "area": "security-foundations",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/controltower_landing_zone"
+      ],
+      "match": {
+        "types": [
+          "aws_controltower_landing_zone"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "manifest_json",
+            "decode": "json",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ]
+}

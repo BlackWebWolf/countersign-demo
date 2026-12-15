@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_data_fusion_instance"
+      ],
+      "reason": "Cloud Data Fusion instances: pipelines run as service accounts (GCP-IAM.*); instance deletes are high via built-ins"
+    }
+  ]
+}

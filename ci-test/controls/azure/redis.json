@@ -1,0 +1,125 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-REDIS.1",
+      "title": "Redis firewall rules must not allow the whole internet",
+      "severity": "critical",
+      "description": "A Redis firewall rule from 0.0.0.0 to 255.255.255.255 exposes the cache endpoint to every internet address, protected only by access keys.",
+      "remediation": "Allow specific ranges or use private endpoints with public network access disabled.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-configure#firewall"],
+      "match": {
+        "types": ["azurerm_redis_firewall_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "start_ip", "op": "eq", "value": "0.0.0.0"},
+          {"path": "end_ip", "op": "eq", "value": "255.255.255.255"}
+        ]
+      }
+    },
+    {
+      "id": "AZURE-REDIS.2",
+      "title": "Redis network and transport security must not be weakened",
+      "severity": "high",
+      "description": "Enabling public network access, the non-TLS port, access-key authentication, plaintext client protocol or a lower minimum TLS version widens who can reach cached data and exposes it in transit.",
+      "remediation": "Keep public access off, TLS-only connections at TLS 1.2 and Entra ID authentication.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-network-isolation",
+        "https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-remove-tls-10-11",
+        "https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication"
+      ],
+      "match": {
+        "types": ["azurerm_redis_cache", "azurerm_managed_redis"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access", "op": "eq", "value": "Disabled", "side": "before"},
+                  {"path": "public_network_access", "op": "eq", "value": "Enabled"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "non_ssl_port_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "non_ssl_port_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "access_keys_authentication_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "access_keys_authentication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "default_database.*.access_keys_authentication_enabled",
+                    "op": "eq",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "default_database.*.access_keys_authentication_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "default_database.*.client_protocol", "op": "eq", "value": "Encrypted", "side": "before"},
+                  {"path": "default_database.*.client_protocol", "op": "eq", "value": "Plaintext"}
+                ]
+              },
+              {"path": "minimum_tls_version", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-REDIS.3",
+      "title": "Redis authentication must not be disabled",
+      "severity": "critical",
+      "description": "With authentication disabled any client that reaches the cache can read and write every key without credentials.",
+      "remediation": "Keep redis_configuration authentication_enabled true.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-configure#access-keys"],
+      "match": {
+        "types": ["azurerm_redis_cache"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "redis_configuration.*.authentication_enabled", "op": "eq", "value": true, "side": "before"},
+              {"path": "redis_configuration.*.authentication_enabled", "op": "eq", "value": false}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_redis_cache_access_policy",
+        "azurerm_redis_cache_access_policy_assignment",
+        "azurerm_managed_redis_access_policy_assignment"
+      ],
+      "reason": "Redis data-access policies and Entra assignments grant cache-level permissions to specific identities; deletes are high via built-ins; key-based access is AZURE-REDIS.2."
+    },
+    {
+      "types": ["azurerm_redis_linked_server", "azurerm_managed_redis_geo_replication"],
+      "reason": "Geo-replication links between caches the same team owns; unlinking is a delete rated high via built-ins."
+    }
+  ]
+}

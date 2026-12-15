@@ -1,0 +1,57 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CODEDEPLOY.1",
+      "title": "CodeDeploy automatic rollback must not be disabled",
+      "severity": "medium",
+      "description": "Automatic rollback reverts a failed deployment; without it a bad release stays live until someone notices.",
+      "remediation": "Keep auto_rollback_configuration enabled with DEPLOYMENT_FAILURE (and alarm) events.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/codedeploy_deployment_group"
+      ],
+      "match": {
+        "types": [
+          "aws_codedeploy_deployment_group"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "auto_rollback_configuration.*.enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "auto_rollback_configuration.*.enabled",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "path": "auto_rollback_configuration.0",
+                "op": "removed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_codedeploy_app",
+        "aws_codedeploy_deployment_config"
+      ],
+      "reason": "CodeDeploy applications and deployment configs define rollout speed; a deployment config change is an in-place update (medium) and deletes are already high via built-ins."
+    }
+  ]
+}

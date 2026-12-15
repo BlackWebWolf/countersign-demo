@@ -1,0 +1,511 @@
+{
+  "controls": [
+    {
+      "id": "AWS-S3.1",
+      "title": "S3 Block Public Access must not be turned off",
+      "severity": "critical",
+      "description": "Turning off a Block Public Access flag lets a bucket policy or ACL make objects public, at bucket or account level.",
+      "remediation": "Keep all four block_public_* flags true; serve public content through CloudFront with origin access control.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {"aws-fsbp": ["S3.1", "S3.8"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_public_access_block", "aws_s3_account_public_access_block"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "block_public_acls", "op": "eq", "value": true, "side": "before"},
+                  {
+                    "any_of": [
+                      {"path": "block_public_acls", "op": "eq", "value": false},
+                      {"path": "block_public_acls", "op": "exists", "value": false, "side": "after"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "block_public_policy", "op": "eq", "value": true, "side": "before"},
+                  {
+                    "any_of": [
+                      {"path": "block_public_policy", "op": "eq", "value": false},
+                      {"path": "block_public_policy", "op": "exists", "value": false, "side": "after"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "ignore_public_acls", "op": "eq", "value": true, "side": "before"},
+                  {
+                    "any_of": [
+                      {"path": "ignore_public_acls", "op": "eq", "value": false},
+                      {"path": "ignore_public_acls", "op": "exists", "value": false, "side": "after"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "restrict_public_buckets", "op": "eq", "value": true, "side": "before"},
+                  {
+                    "any_of": [
+                      {"path": "restrict_public_buckets", "op": "eq", "value": false},
+                      {"path": "restrict_public_buckets", "op": "exists", "value": false, "side": "after"}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.2",
+      "title": "S3 bucket and access point policies must not allow anyone",
+      "severity": "critical",
+      "description": "A statement that allows Principal \"*\" (or uses NotPrincipal) without a condition makes the bucket or access point readable or writable by anyone on the internet.",
+      "remediation": "Grant named principals, or add a condition (aws:SourceVpce, aws:PrincipalOrgID, aws:SourceArn) that limits who the wildcard covers.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_s3_bucket_policy",
+          "aws_s3_bucket",
+          "aws_s3control_bucket_policy",
+          "aws_s3control_access_point_policy",
+          "aws_s3control_multi_region_access_point_policy",
+          "aws_s3control_object_lambda_access_point_policy",
+          "aws_s3control_access_grants_instance_resource_policy"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              },
+              {
+                "path": "details.*.policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.3",
+      "title": "S3 ACLs must not grant public access",
+      "severity": "critical",
+      "description": "Canned ACLs such as public-read and grants to the AllUsers or AuthenticatedUsers groups expose buckets and objects to anyone.",
+      "remediation": "Use bucket owner enforced object ownership (ACLs disabled) and grant access with policies to named principals.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/acl-overview.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_acl"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_acl", "aws_s3_bucket", "aws_s3_object", "aws_s3_object_copy"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "acl", "op": "in", "value": ["public-read", "public-read-write", "authenticated-read"]},
+              {
+                "path": "access_control_policy.*.grant.*.grantee.*.uri",
+                "op": "matches",
+                "value": "/global/(AllUsers|AuthenticatedUsers)$"
+              },
+              {
+                "path": "grant",
+                "unknown": "ignore",
+                "element": [{"path": "uri", "op": "matches", "value": "/global/(AllUsers|AuthenticatedUsers)$"}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.4",
+      "title": "S3 versioning must not be suspended",
+      "severity": "critical",
+      "description": "Suspending versioning (or destroying the versioning resource) means overwritten and deleted objects can no longer be recovered.",
+      "remediation": "Keep versioning Enabled; expire old versions with a lifecycle rule instead.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "mappings": {"aws-fsbp": ["S3.14"]},
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_versioning", "aws_s3_bucket"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "versioning_configuration.*.status",
+                    "op": "eq",
+                    "value": "Enabled",
+                    "side": "before"
+                  },
+                  {
+                    "any_of": [
+                      {
+                        "path": "versioning_configuration.*.status",
+                        "op": "in",
+                        "value": ["Suspended", "Disabled"]
+                      },
+                      {
+                        "path": "versioning_configuration.*.status",
+                        "op": "exists",
+                        "value": false,
+                        "side": "after"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "versioning.*.enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "versioning.*.enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.5",
+      "title": "S3 Object Lock retention must not be weakened or removed",
+      "severity": "critical",
+      "description": "Object Lock is the write-once guarantee behind backups and audit archives; a shorter default retention, a switch from COMPLIANCE to GOVERNANCE or removing the configuration lets data be deleted early.",
+      "remediation": "Keep the default retention and mode; for a new retention policy create a new bucket rather than weakening the lock.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_object_lock_configuration"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_object_lock_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule.*.default_retention.*.days", "op": "decreased"},
+              {"path": "rule.*.default_retention.*.years", "op": "decreased"},
+              {
+                "all_of": [
+                  {
+                    "path": "rule.*.default_retention.*.mode",
+                    "op": "eq",
+                    "value": "COMPLIANCE",
+                    "side": "before"
+                  },
+                  {"not": {"path": "rule.*.default_retention.*.mode", "op": "eq", "value": "COMPLIANCE"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "rule", "op": "empty", "value": false, "side": "before"},
+                  {"path": "rule", "op": "empty", "side": "after"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.6",
+      "title": "S3 lifecycle expiration must not be shortened",
+      "severity": "critical",
+      "description": "A shorter expiration deletes current objects or old versions sooner, and the deletion is permanent.",
+      "remediation": "Lengthen or keep expiration; if data must be removed earlier, delete it deliberately and record why.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_lifecycle_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule.*.expiration.*.days", "op": "decreased"},
+              {"path": "rule.*.noncurrent_version_expiration.*.noncurrent_days", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.7",
+      "title": "S3 lifecycle expiration added or changed",
+      "severity": "high",
+      "description": "An expiration rule deletes objects automatically; adding one or changing its scope can delete data the owner still needs.",
+      "remediation": "Confirm the prefix or filter and the retention period with the data owner before applying.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_lifecycle_configuration"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "rule.*.expiration.*.days", "op": "exists"},
+          {"path": "rule.*.expiration.*.days", "op": "changed"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.8",
+      "title": "S3 default encryption must not be downgraded from KMS",
+      "severity": "high",
+      "description": "Moving from SSE-KMS to SSE-S3 (or removing the configuration, which falls back to SSE-S3) drops key-policy access control and CloudTrail key-usage audit.",
+      "remediation": "Keep aws:kms or aws:kms:dsse as the default algorithm; rotate to another KMS key if the key must change.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-bucket-encryption.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_server_side_encryption_configuration"],
+        "attributes": [
+          {
+            "path": "rule.*.apply_server_side_encryption_by_default.*.sse_algorithm",
+            "op": "matches",
+            "value": "^aws:kms",
+            "side": "before"
+          },
+          {
+            "any_of": [
+              {
+                "path": "rule.*.apply_server_side_encryption_by_default.*.sse_algorithm",
+                "op": "eq",
+                "value": "AES256"
+              },
+              {
+                "path": "rule.*.apply_server_side_encryption_by_default.*.sse_algorithm",
+                "op": "exists",
+                "value": false,
+                "side": "after"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.9",
+      "title": "S3 server access logging must not be removed",
+      "severity": "high",
+      "description": "Server access logs are the record of who read and wrote objects; removing the logging configuration stops it.",
+      "remediation": "Keep access logging (or CloudTrail data events) on buckets with sensitive data; change the target bucket rather than removing logging.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging"
+      ],
+      "match": {"types": ["aws_s3_bucket_logging"], "actions": ["delete"]}
+    },
+    {
+      "id": "AWS-S3.10",
+      "title": "S3 log-delivery bucket policy must not drop the logging service grant",
+      "severity": "critical",
+      "description": "A bucket policy that grants delivery.logs.amazonaws.com or logging.s3.amazonaws.com is what lets VPC flow logs, load balancer, CloudFront and S3 access logs land in the bucket; deleting the policy or the grant silently stops that audit trail.",
+      "remediation": "Keep the log-delivery statement when editing the policy; move logging to a new bucket before retiring the old one.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/enable-server-access-logging.html",
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AWS-logs-and-resource-policy.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_policy", "aws_s3_bucket"],
+        "attributes": [
+          {
+            "path": "policy",
+            "op": "in",
+            "value": ["delivery.logs.amazonaws.com", "logging.s3.amazonaws.com"],
+            "side": "before",
+            "decode": "json",
+            "sub": "Statement.Principal.Service"
+          },
+          {
+            "not": {
+              "path": "policy",
+              "op": "in",
+              "value": ["delivery.logs.amazonaws.com", "logging.s3.amazonaws.com"],
+              "decode": "json",
+              "sub": "Statement.Principal.Service",
+              "side": "after"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.11",
+      "title": "S3 object ownership must not re-enable ACLs",
+      "severity": "high",
+      "description": "Moving away from BucketOwnerEnforced turns ACLs back on, so objects can again be shared or made public by ACL.",
+      "remediation": "Keep object_ownership BucketOwnerEnforced and grant access with bucket policies.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_ownership_controls"],
+        "attributes": [
+          {"path": "rule.*.object_ownership", "op": "eq", "value": "BucketOwnerEnforced", "side": "before"},
+          {
+            "not": {"path": "rule.*.object_ownership", "op": "eq", "value": "BucketOwnerEnforced", "side": "after"}
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-S3.12",
+      "title": "S3 replication must not be removed",
+      "severity": "high",
+      "description": "Replication keeps a copy of the data in another bucket, Region or account; removing it leaves a single copy.",
+      "remediation": "Keep replication for buckets that rely on it for recovery; change the destination rather than deleting the configuration.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_replication_configuration"
+      ],
+      "match": {
+        "types": ["aws_s3_bucket_replication_configuration"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule", "op": "exists", "value": false, "side": "after"},
+              {
+                "all_of": [
+                  {"path": "rule.*.status", "op": "eq", "value": "Enabled", "side": "before"},
+                  {"path": "rule.*.status", "op": "eq", "value": "Disabled"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["aws_s3_object", "aws_s3_bucket_object", "aws_s3_object_copy"],
+      "reason": "object contents are data managed by Terraform, not access configuration; public object ACLs are checked by AWS-S3.3"
+    },
+    {
+      "types": [
+        "aws_s3_bucket_accelerate_configuration",
+        "aws_s3_bucket_analytics_configuration",
+        "aws_s3_bucket_intelligent_tiering_configuration",
+        "aws_s3_bucket_inventory",
+        "aws_s3_bucket_metric",
+        "aws_s3_bucket_request_payment_configuration",
+        "aws_s3_bucket_metadata_configuration",
+        "aws_s3_bucket_abac",
+        "aws_s3control_storage_lens_configuration"
+      ],
+      "reason": "S3 performance, cost, analytics and metadata settings: they neither expose nor delete data"
+    },
+    {
+      "types": ["aws_s3_bucket_cors_configuration", "aws_s3_bucket_website_configuration"],
+      "reason": "browser CORS and website hosting change how browsers reach a bucket but grant no access by themselves; public access needs a policy or ACL (AWS-S3.1-S3.3)"
+    },
+    {
+      "types": ["aws_s3_bucket_notification"],
+      "reason": "event notifications to SQS, SNS or Lambda: integration wiring, no data access"
+    },
+    {
+      "types": ["aws_s3_directory_bucket", "aws_s3control_bucket", "aws_s3control_directory_bucket_access_point_scope"],
+      "reason": "directory and Outposts buckets: deletion is rated by built-ins; access is controlled by their policies (AWS-S3.2)"
+    },
+    {
+      "types": [
+        "aws_s3_access_point",
+        "aws_s3control_multi_region_access_point",
+        "aws_s3control_multi_region_access_point_routes",
+        "aws_s3control_object_lambda_access_point",
+        "aws_s3control_bucket_lifecycle_configuration"
+      ],
+      "reason": "access point and routing objects: who can use them is set by their policies (AWS-S3.2) and by Block Public Access (AWS-S3.1)"
+    },
+    {
+      "types": [
+        "aws_s3control_access_grants_instance",
+        "aws_s3control_access_grants_location",
+        "aws_s3control_access_grant"
+      ],
+      "reason": "S3 Access Grants map directory identities to prefixes through IAM roles; the grant role and its IAM policy are checked by the IAM controls"
+    }
+  ]
+}

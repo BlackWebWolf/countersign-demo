@@ -1,0 +1,20 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_active_directory_domain_service",
+        "azurerm_active_directory_domain_service_replica_set",
+        "azurerm_active_directory_domain_service_trust"
+      ],
+      "reason": "Entra Domain Services managed domain, replicas and forest trusts: directory content is managed in Entra ID, and deletes or replaces are high via built-ins."
+    },
+    {
+      "types": ["azurerm_aadb2c_directory"],
+      "reason": "Creates an Azure AD B2C tenant; user flows and policies live in that tenant, not in this plan; deletion is high via built-ins."
+    },
+    {
+      "types": ["azurerm_trusted_signing_account", "azurerm_attestation_provider", "azurerm_confidential_ledger"],
+      "reason": "Code-signing accounts, attestation policy providers and confidential ledgers; signing identities and ledger users are managed in the service, deletes high via built-ins."
+    }
+  ]
+}

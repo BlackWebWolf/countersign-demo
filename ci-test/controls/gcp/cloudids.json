@@ -1,0 +1,11 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_cloud_ids_endpoint"
+      ],
+      "reason": "Cloud IDS endpoints: packet-inspection sensors; deleting one is high via built-ins and their alerts are routed by the observability catalogue"
+    }
+  ]
+}

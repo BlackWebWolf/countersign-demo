@@ -1,0 +1,199 @@
+{
+  "controls": [
+    {
+      "id": "AWS-DOCDB.1",
+      "title": "DocumentDB deletion protection must not be turned off",
+      "severity": "critical",
+      "description": "Deletion protection is what stops a cluster delete; turning it off is the first step of losing the database.",
+      "remediation": "Keep deletion_protection true; turn it off only in the same reviewed change that deletes the cluster.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "mappings": {
+        "aws-fsbp": [
+          "DocumentDB.5"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/docdb_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_docdb_cluster",
+          "aws_docdb_global_cluster"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "deletion_protection",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "deletion_protection",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-DOCDB.2",
+      "title": "DocumentDB clusters must keep at least 7 days of backups and a final snapshot",
+      "severity": "high",
+      "description": "Short backup retention limits how far back the data can be restored, and skip_final_snapshot drops the last copy on delete.",
+      "remediation": "Keep backup_retention_period at 7 days or more and skip_final_snapshot false.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "mappings": {
+        "aws-fsbp": [
+          "DocumentDB.2"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/docdb_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_docdb_cluster"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "backup_retention_period",
+                "op": "lt",
+                "value": 7
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "skip_final_snapshot",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "skip_final_snapshot",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-DOCDB.3",
+      "title": "DocumentDB clusters must be encrypted at rest",
+      "severity": "high",
+      "description": "Storage encryption can only be set at creation; an unencrypted cluster stays unencrypted for its lifetime.",
+      "remediation": "Create clusters with storage_encrypted = true and a KMS key.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "DocumentDB.1"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/docdb_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_docdb_cluster"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "storage_encrypted",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-DOCDB.4",
+      "title": "DocumentDB audit log export must not be removed",
+      "severity": "high",
+      "description": "Audit logs record authentication attempts and data-changing operations in the database.",
+      "remediation": "Keep \"audit\" in enabled_cloudwatch_logs_exports.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "mappings": {
+        "aws-fsbp": [
+          "DocumentDB.4"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/docdb_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_docdb_cluster"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "enabled_cloudwatch_logs_exports",
+            "op": "removed",
+            "value": "audit",
+            "set": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-DOCDB.5",
+      "title": "DocumentDB snapshots and elastic clusters must not be destroyed",
+      "severity": "critical",
+      "description": "Deleting or replacing this resource destroys the data it holds, and Terraform cannot bring it back.",
+      "remediation": "Take a backup or export first, and remove the resource in a dedicated, reviewed change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/docdb_cluster_snapshot"
+      ],
+      "match": {
+        "types": [
+          "aws_docdb_cluster_snapshot",
+          "aws_docdbelastic_cluster",
+          "aws_docdb_global_cluster"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_docdb_cluster_instance",
+        "aws_docdb_cluster_parameter_group",
+        "aws_docdb_event_subscription",
+        "aws_docdb_subnet_group"
+      ],
+      "reason": "DocumentDB instances, parameter groups, subnet groups and event subscriptions: instances are compute members of a cluster (data lives in the cluster volume, covered by the built-in stateful list and AWS-DOCDB.1-5); deletes are already high via built-ins."
+    }
+  ]
+}

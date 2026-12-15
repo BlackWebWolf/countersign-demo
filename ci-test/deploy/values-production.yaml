@@ -1,0 +1,5 @@
+# Production values for the synthetic chart (deploy/chart = infra-countersign scripts/k8s/examples/shared/charts/webapp-1.4.0).
+replicaCount: 2
+securityContext:
+  privileged: false
+  runAsNonRoot: true

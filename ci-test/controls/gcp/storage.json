@@ -1,0 +1,259 @@
+{
+  "controls": [
+    {
+      "id": "GCP-STORAGE.1",
+      "title": "Storage public access prevention must not be turned off",
+      "severity": "critical",
+      "description": "Public access prevention is what blocks allUsers grants and public ACLs; inherited or unspecified lets a later grant make objects public.",
+      "remediation": "Keep public_access_prevention = enforced; serve public content through a CDN with a private bucket.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/storage/docs/public-access-prevention"
+      ],
+      "match": {
+        "types": [
+          "google_storage_bucket"
+        ],
+        "attributes": [
+          {
+            "path": "public_access_prevention",
+            "op": "eq",
+            "value": "enforced",
+            "side": "before"
+          },
+          {
+            "path": "public_access_prevention",
+            "op": "ne",
+            "value": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-STORAGE.2",
+      "title": "Storage uniform bucket-level access must not be turned off",
+      "severity": "high",
+      "description": "Without uniform bucket-level access object ACLs come back, and a single object can be shared publicly outside IAM review.",
+      "remediation": "Keep uniform_bucket_level_access = true and grant access with IAM.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+      ],
+      "match": {
+        "types": [
+          "google_storage_bucket"
+        ],
+        "attributes": [
+          {
+            "all_of": [
+              {
+                "path": "uniform_bucket_level_access",
+                "op": "eq",
+                "value": true,
+                "side": "before"
+              },
+              {
+                "path": "uniform_bucket_level_access",
+                "op": "eq",
+                "value": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-STORAGE.3",
+      "title": "Storage versioning, retention and soft delete must not be weakened",
+      "severity": "critical",
+      "description": "Versioning, retention policies and soft delete are what let overwritten or deleted objects be recovered.",
+      "remediation": "Keep versioning on and retention and soft-delete windows at or above the recovery objective.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/storage/docs/object-versioning",
+        "https://cloud.google.com/storage/docs/bucket-lock",
+        "https://cloud.google.com/storage/docs/soft-delete"
+      ],
+      "match": {
+        "types": [
+          "google_storage_bucket"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "versioning.*.enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "versioning.*.enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "path": "retention_policy.*.retention_period",
+                "op": "decreased"
+              },
+              {
+                "path": "retention_policy",
+                "op": "removed"
+              },
+              {
+                "path": "soft_delete_policy.*.retention_duration_seconds",
+                "op": "decreased"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-STORAGE.4",
+      "title": "Storage ACLs must not grant access to allUsers or allAuthenticatedUsers",
+      "severity": "critical",
+      "description": "A public ACL entry or predefined ACL makes the bucket or object readable (or writable) by anyone.",
+      "remediation": "Turn on uniform bucket-level access and public access prevention; grant access with IAM to named principals.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/storage/docs/access-control/lists",
+        "https://cloud.google.com/storage/docs/access-control/making-data-public"
+      ],
+      "match": {
+        "types": [
+          "google_storage_bucket_acl",
+          "google_storage_object_acl",
+          "google_storage_default_object_acl",
+          "google_storage_bucket_access_control",
+          "google_storage_object_access_control",
+          "google_storage_default_object_access_control",
+          "google_storage_bucket_object"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "role_entity.*",
+                "op": "matches",
+                "value": "(^|:)all(Authenticated)?Users$"
+              },
+              {
+                "path": "entity",
+                "op": "in",
+                "value": [
+                  "allUsers",
+                  "allAuthenticatedUsers"
+                ]
+              },
+              {
+                "path": "predefined_acl",
+                "op": "in",
+                "value": [
+                  "publicRead",
+                  "publicReadWrite",
+                  "authenticatedRead"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-STORAGE.5",
+      "title": "Storage HMAC keys must not be created or reactivated",
+      "severity": "high",
+      "description": "HMAC keys are long-lived secrets that give S3-compatible access to every bucket the service account can reach.",
+      "remediation": "Use OAuth or workload identity; if interoperability needs HMAC, scope the service account and rotate the key.",
+      "category": "secrets",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://cloud.google.com/storage/docs/authentication/hmackeys"
+      ],
+      "match": {
+        "types": [
+          "google_storage_hmac_key"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "state",
+            "op": "ne",
+            "value": "INACTIVE"
+          },
+          {
+            "path": "state",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_storage_managed_folder",
+        "google_storage_folder"
+      ],
+      "reason": "Folders inside buckets: access is IAM (GCP-IAM.1); no public flag, retention or backup setting of their own"
+    },
+    {
+      "types": [
+        "google_storage_notification"
+      ],
+      "reason": "Pub/Sub notifications on object changes: no data or access change"
+    },
+    {
+      "types": [
+        "google_storage_anywhere_cache",
+        "google_storage_insights_dataset_config",
+        "google_storage_insights_report_config",
+        "google_storage_control_folder_intelligence_config",
+        "google_storage_control_organization_intelligence_config",
+        "google_storage_control_project_intelligence_config"
+      ],
+      "reason": "Caching and storage insights/intelligence reporting: performance and inventory reports, no access or data-protection setting"
+    },
+    {
+      "types": [
+        "google_storage_batch_operations_job",
+        "google_storage_transfer_job",
+        "google_storage_transfer_agent_pool"
+      ],
+      "reason": "Batch operations and transfer jobs move or rewrite objects; destination buckets carry their own controls (GCP-STORAGE.*, GCP-IAM.1); job creation is a reviewed create and deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_storage_ftp_server",
+        "google_storage_ftp_user"
+      ],
+      "reason": "Storage FTP endpoints: access is per user and per bucket IAM (GCP-IAM.*); deletes are high via built-ins"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+[
+  {
+    "name": "AWS-GLACIER.1 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault.a",
+          "type": "aws_glacier_vault",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-GLACIER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLACIER.1 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault.a",
+          "type": "aws_glacier_vault",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-GLACIER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLACIER.1 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault.a",
+          "type": "aws_glacier_vault",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLACIER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLACIER.1 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault.a",
+          "type": "aws_glacier_vault",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "access_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLACIER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLACIER.2 fires: lock completed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault_lock.a",
+          "type": "aws_glacier_vault_lock",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "complete_lock": true,
+              "policy": "{}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GLACIER.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLACIER.2 quiet: lock in progress",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glacier_vault_lock.a",
+          "type": "aws_glacier_vault_lock",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "complete_lock": false,
+              "policy": "{}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLACIER.2"
+      ]
+    }
+  }
+]

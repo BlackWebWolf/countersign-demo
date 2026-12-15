@@ -1,0 +1,45 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-AUTOMATION.1",
+      "title": "Automation accounts public access and local auth must not be re-enabled",
+      "severity": "high",
+      "description": "Enabling public network access or key/local authentication on Automation accounts exposes its endpoints to every network or lets shared keys bypass Entra ID and RBAC.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/automation/automation-disable-local-authentication",
+        "https://learn.microsoft.com/en-us/azure/automation/how-to/private-link-security"
+      ],
+      "match": {
+        "types": ["azurerm_automation_account"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "local_authentication_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "local_authentication_enabled", "op": "eq", "value": true}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_automation_*"],
+      "reason": "Runbooks, schedules, modules, variables, credentials, DSC and hybrid workers are automation code run by the account's identity; review runbook code in its repository; deletes are high via built-ins."
+    }
+  ]
+}

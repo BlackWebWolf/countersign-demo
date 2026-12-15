@@ -1,0 +1,281 @@
+{
+  "controls": [
+    {
+      "id": "AWS-NEPTUNE.1",
+      "title": "Neptune deletion protection must not be turned off",
+      "severity": "critical",
+      "description": "Deletion protection is what stops a cluster delete; turning it off is the first step of losing the graph.",
+      "remediation": "Keep deletion_protection true; turn it off only in the same reviewed change that deletes the cluster.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "mappings": {
+        "aws-fsbp": [
+          "Neptune.4"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster",
+          "aws_neptune_global_cluster",
+          "aws_neptunegraph_graph"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "deletion_protection",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "deletion_protection",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.2",
+      "title": "Neptune clusters must keep at least 7 days of backups and a final snapshot",
+      "severity": "high",
+      "description": "Short backup retention limits how far back the data can be restored, and skip_final_snapshot drops the last copy on delete.",
+      "remediation": "Keep backup_retention_period at 7 days or more and skip_final_snapshot false.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "mappings": {
+        "aws-fsbp": [
+          "Neptune.5"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "backup_retention_period",
+                "op": "lt",
+                "value": 7
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "skip_final_snapshot",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "skip_final_snapshot",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.3",
+      "title": "Neptune clusters must be encrypted at rest",
+      "severity": "high",
+      "description": "Storage encryption can only be set at creation; an unencrypted cluster stays unencrypted for its lifetime.",
+      "remediation": "Create clusters with storage_encrypted = true and a KMS key.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {
+        "aws-fsbp": [
+          "Neptune.1"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "storage_encrypted",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.4",
+      "title": "Neptune audit log export must not be removed",
+      "severity": "high",
+      "description": "Audit logs record every query and the identity that ran it.",
+      "remediation": "Keep \"audit\" in enable_cloudwatch_logs_exports.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "mappings": {
+        "aws-fsbp": [
+          "Neptune.2"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "enable_cloudwatch_logs_exports",
+            "op": "removed",
+            "value": "audit",
+            "set": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.5",
+      "title": "Neptune IAM database authentication must not be turned off",
+      "severity": "high",
+      "description": "Without IAM authentication, any client that reaches the endpoint can query the graph without signed requests.",
+      "remediation": "Keep iam_database_authentication_enabled true.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "mappings": {
+        "aws-fsbp": [
+          "Neptune.7"
+        ]
+      },
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "iam_database_authentication_enabled",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "path": "iam_database_authentication_enabled",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.6",
+      "title": "Neptune instances and graphs must not be publicly reachable",
+      "severity": "critical",
+      "description": "publicly_accessible instances and public_connectivity graphs get internet-reachable endpoints.",
+      "remediation": "Keep publicly_accessible and public_connectivity false; use private graph endpoints.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster_instance"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster_instance",
+          "aws_neptunegraph_graph"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "publicly_accessible",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "path": "public_connectivity",
+                "op": "eq",
+                "value": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-NEPTUNE.7",
+      "title": "Neptune snapshots, global clusters and graphs must not be destroyed",
+      "severity": "critical",
+      "description": "Deleting or replacing this resource destroys the data it holds, and Terraform cannot bring it back.",
+      "remediation": "Take a backup or export first, and remove the resource in a dedicated, reviewed change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/neptune_cluster_snapshot"
+      ],
+      "match": {
+        "types": [
+          "aws_neptune_cluster_snapshot",
+          "aws_neptune_global_cluster",
+          "aws_neptunegraph_graph"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_neptune_cluster_endpoint",
+        "aws_neptune_cluster_parameter_group",
+        "aws_neptune_event_subscription",
+        "aws_neptune_parameter_group",
+        "aws_neptune_subnet_group",
+        "aws_neptunegraph_private_graph_endpoint"
+      ],
+      "reason": "Neptune instances (compute members of the cluster), endpoints, parameter/subnet groups, event subscriptions and private graph endpoints: data lives in the cluster volume (built-in stateful list), and deletes are already high via built-ins."
+    }
+  ]
+}

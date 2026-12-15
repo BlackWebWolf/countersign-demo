@@ -1,0 +1,165 @@
+[
+  {
+    "name": "AWS-MAILMANAGER.1 fires: archive deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mailmanager_archive.a",
+          "type": "aws_mailmanager_archive",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "name": "legal"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-MAILMANAGER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MAILMANAGER.1 fires: retention changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mailmanager_archive.a",
+          "type": "aws_mailmanager_archive",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "name": "legal",
+              "retention": [
+                {
+                  "retention_period": "SEVEN_YEARS"
+                }
+              ]
+            },
+            "after": {
+              "name": "legal",
+              "retention": [
+                {
+                  "retention_period": "ONE_YEAR"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-MAILMANAGER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MAILMANAGER.1 quiet: renamed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mailmanager_archive.a",
+          "type": "aws_mailmanager_archive",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "name": "legal",
+              "retention": [
+                {
+                  "retention_period": "ONE_YEAR"
+                }
+              ]
+            },
+            "after": {
+              "name": "legal2",
+              "retention": [
+                {
+                  "retention_period": "ONE_YEAR"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-MAILMANAGER.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MAILMANAGER.2 fires: unauthenticated relay",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mailmanager_relay.a",
+          "type": "aws_mailmanager_relay",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "authentication": [
+                {
+                  "no_authentication": [
+                    {}
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-MAILMANAGER.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-MAILMANAGER.2 quiet: authenticated relay",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_mailmanager_relay.a",
+          "type": "aws_mailmanager_relay",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "authentication": [
+                {
+                  "secret_arn": "arn:aws:secretsmanager:eu-west-1:000000000000:secret:x",
+                  "no_authentication": []
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-MAILMANAGER.2"
+      ]
+    }
+  }
+]

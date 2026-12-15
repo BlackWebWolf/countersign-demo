@@ -1,0 +1,106 @@
+{
+  "controls": [
+    {
+      "id": "DNS-ZONE.1",
+      "title": "DNS zones must not be deleted or replaced",
+      "severity": "critical",
+      "description": "Deleting a hosted zone removes every record at once; a recreated zone gets new nameservers, so the domain stops resolving until the registrar is updated.",
+      "remediation": "Remove records first and keep the zone; migrate zones with a parallel zone and a registrar cutover.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DeleteHostedZone.html"],
+      "match": {
+        "types": ["aws_route53_zone", "cloudflare_zone", "google_dns_managed_zone", "azurerm_dns_zone", "azurerm_private_dns_zone"],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "DNS-ZONE.2",
+      "title": "DNSSEC must not be turned off",
+      "severity": "critical",
+      "description": "Turning DNSSEC signing off, or deactivating the signing key while a DS record is published, either removes spoofing protection or makes the zone fail validation.",
+      "remediation": "Remove the DS record at the registrar first, wait for its TTL, then turn signing off in a reviewed change.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-disable.html",
+        "https://developers.cloudflare.com/dns/dnssec/"
+      ],
+      "match": {
+        "types": ["aws_route53_hosted_zone_dnssec", "aws_route53_key_signing_key", "cloudflare_zone_dnssec", "google_dns_managed_zone"],
+        "attributes": [
+          {"any_of": [
+            {"path": "signing_status", "op": "removed", "set": true, "value": "SIGNING"},
+            {"path": "status", "op": "removed", "set": true, "value": "ACTIVE"},
+            {"path": "status", "op": "removed", "set": true, "value": "active"},
+            {"path": "dnssec_config.*.state", "op": "removed", "set": true, "value": "on"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "DNS-ZONE.3",
+      "title": "Zone transfers, DNS firewall and private zone links must be reviewed",
+      "severity": "high",
+      "description": "Outgoing zone transfers copy the whole zone to another server; resolver settings and private-zone VPC links decide which networks see which names.",
+      "remediation": "Review the transfer peers and linked networks before applying.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/dns/zone-setups/zone-transfers/",
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-associate-vpcs.html"
+      ],
+      "match": {
+        "types": ["cloudflare_dns_zone_transfers_acl", "cloudflare_dns_zone_transfers_incoming", "cloudflare_dns_zone_transfers_outgoing", "cloudflare_dns_zone_transfers_peer", "cloudflare_dns_zone_transfers_tsig", "cloudflare_dns_firewall", "cloudflare_zone_dns_settings", "cloudflare_account_dns_settings", "cloudflare_account_dns_settings_internal_view", "aws_route53_zone_association", "aws_route53_vpc_association_authorization", "azurerm_private_dns_zone_virtual_network_link", "google_dns_policy", "google_dns_response_policy", "google_dns_response_policy_rule"]
+      }
+    },
+    {
+      "id": "DNS-ZONE.4",
+      "title": "Cloud DNS query logging must not be turned off",
+      "severity": "high",
+      "description": "Query logs are the record of which names were resolved; turning them off removes evidence for incident response.",
+      "remediation": "Keep query logging on for public and private zones.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://cloud.google.com/dns/docs/monitoring"],
+      "match": {
+        "types": ["google_dns_managed_zone"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"path": "cloud_logging_config.*.enable_logging", "op": "removed", "set": true, "value": true}
+        ]
+      }
+    },
+    {
+      "id": "DNS-DOMAIN.1",
+      "title": "Registered domain nameservers and transfer lock must not change unreviewed",
+      "severity": "critical",
+      "description": "Changing a registered domain's nameservers moves control of the whole domain; turning off the transfer lock lets it be transferred away.",
+      "remediation": "Change registrar nameservers only in a reviewed migration; keep the transfer lock on.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-name-servers-glue-records.html",
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-lock.html"
+      ],
+      "match": {
+        "types": ["aws_route53domains_registered_domain", "aws_route53domains_domain"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "name_server", "op": "changed"},
+            {"path": "transfer_lock", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

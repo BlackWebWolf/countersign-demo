@@ -1,0 +1,634 @@
+[
+  {
+    "name": "AWS-CODEBUILD.1 fires: project made public",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "project_visibility": "PRIVATE"
+            },
+            "after": {
+              "project_visibility": "PUBLIC_READ"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEBUILD.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.1 quiet: private project",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "project_visibility": "PRIVATE"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.2 fires: privileged mode on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "environment": [
+                {
+                  "privileged_mode": false
+                }
+              ]
+            },
+            "after": {
+              "environment": [
+                {
+                  "privileged_mode": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CODEBUILD.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.2 quiet: image changed, privileged unchanged",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "environment": [
+                {
+                  "privileged_mode": true,
+                  "image": "a"
+                }
+              ]
+            },
+            "after": {
+              "environment": [
+                {
+                  "privileged_mode": true,
+                  "image": "b"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.3 fires: all logging off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "logs_config": [
+                {
+                  "cloudwatch_logs": [
+                    {
+                      "status": "ENABLED"
+                    }
+                  ],
+                  "s3_logs": [
+                    {
+                      "status": "DISABLED"
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "logs_config": [
+                {
+                  "cloudwatch_logs": [
+                    {
+                      "status": "DISABLED"
+                    }
+                  ],
+                  "s3_logs": [
+                    {
+                      "status": "DISABLED"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CODEBUILD.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.3 quiet: logs moved to S3",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "logs_config": [
+                {
+                  "cloudwatch_logs": [
+                    {
+                      "status": "ENABLED"
+                    }
+                  ],
+                  "s3_logs": [
+                    {
+                      "status": "DISABLED"
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "logs_config": [
+                {
+                  "cloudwatch_logs": [
+                    {
+                      "status": "DISABLED"
+                    }
+                  ],
+                  "s3_logs": [
+                    {
+                      "status": "ENABLED"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.4 fires: token registered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_source_credential.a",
+          "type": "aws_codebuild_source_credential",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "auth_type": "PERSONAL_ACCESS_TOKEN",
+              "server_type": "GITHUB"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CODEBUILD.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.4 fires: webhook builds every branch",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_webhook.a",
+          "type": "aws_codebuild_webhook",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "filter_group": [
+                {
+                  "filter": [
+                    {
+                      "type": "HEAD_REF",
+                      "pattern": "^refs/heads/main$"
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "filter_group": [
+                {
+                  "filter": [
+                    {
+                      "type": "HEAD_REF",
+                      "pattern": ".*"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-CODEBUILD.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.4 quiet: unrelated project change",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "description": "a"
+            },
+            "after": {
+              "description": "b"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.5 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_resource_policy.a",
+          "type": "aws_codebuild_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEBUILD.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.5 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_resource_policy.a",
+          "type": "aws_codebuild_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEBUILD.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.5 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_resource_policy.a",
+          "type": "aws_codebuild_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.5 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_resource_policy.a",
+          "type": "aws_codebuild_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.5"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.6 fires: plaintext secret key",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "environment": [
+                {
+                  "environment_variable": [
+                    {
+                      "name": "AWS_SECRET_ACCESS_KEY",
+                      "value": "x",
+                      "type": "PLAINTEXT"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEBUILD.6"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.6 quiet: key from parameter store",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "environment": [
+                {
+                  "environment_variable": [
+                    {
+                      "name": "AWS_SECRET_ACCESS_KEY",
+                      "value": "/ci/key",
+                      "type": "PARAMETER_STORE"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.6"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.7 fires: token in URL",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "source": [
+                {
+                  "type": "BITBUCKET",
+                  "location": "https://ci:token@bitbucket.example.invalid/team/repo.git"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODEBUILD.7"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.7 quiet: plain URL",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "source": [
+                {
+                  "type": "BITBUCKET",
+                  "location": "https://bitbucket.example.invalid/team/repo.git"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.7"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.8 fires: unencrypted artifacts",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "artifacts": [
+                {
+                  "type": "S3",
+                  "encryption_disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-CODEBUILD.8"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODEBUILD.8 quiet: encrypted artifacts",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codebuild_project.a",
+          "type": "aws_codebuild_project",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "artifacts": [
+                {
+                  "type": "S3",
+                  "encryption_disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODEBUILD.8"
+      ]
+    }
+  }
+]

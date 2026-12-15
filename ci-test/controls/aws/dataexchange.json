@@ -1,0 +1,13 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_dataexchange_data_set",
+        "aws_dataexchange_event_action",
+        "aws_dataexchange_revision",
+        "aws_dataexchange_revision_assets"
+      ],
+      "reason": "Data Exchange data sets, revisions and event actions publish or receive licensed data; publication to subscribers requires a Marketplace listing outside Terraform, and deletes are already high via built-ins."
+    }
+  ]
+}

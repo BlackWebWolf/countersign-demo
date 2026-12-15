@@ -1,0 +1,15 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_location_geofence_collection",
+        "aws_location_map",
+        "aws_location_place_index",
+        "aws_location_route_calculator",
+        "aws_location_tracker",
+        "aws_location_tracker_association"
+      ],
+      "reason": "Location Service maps, place indexes, route calculators, trackers and geofence collections are application features; tracker positions are short-lived telemetry, and deletes are already high via built-ins."
+    }
+  ]
+}

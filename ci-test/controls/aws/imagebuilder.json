@@ -1,0 +1,84 @@
+{
+  "controls": [
+    {
+      "id": "AWS-IMAGEBUILDER.1",
+      "title": "Image Builder must not distribute public AMIs",
+      "severity": "critical",
+      "description": "A launch permission for the \"all\" group makes every AMI the pipeline builds public, including anything baked into it.",
+      "remediation": "Share AMIs with specific accounts, organizations or OUs instead.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/imagebuilder_distribution_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_imagebuilder_distribution_configuration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "distribution.*.ami_distribution_configuration.*.launch_permission.*.user_groups",
+            "op": "contains",
+            "value": "all"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-IMAGEBUILDER.2",
+      "title": "Image Builder cross-account AMI distribution must be reviewed",
+      "severity": "high",
+      "description": "Target accounts and launch permissions decide which other accounts receive or can launch the built images.",
+      "remediation": "Distribute only to accounts in the organization, reviewed by the image owners.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/imagebuilder_distribution_configuration"
+      ],
+      "match": {
+        "types": [
+          "aws_imagebuilder_distribution_configuration"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "distribution.*.ami_distribution_configuration.*.target_account_ids",
+                "op": "changed"
+              },
+              {
+                "path": "distribution.*.ami_distribution_configuration.*.launch_permission",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_imagebuilder_component",
+        "aws_imagebuilder_container_recipe",
+        "aws_imagebuilder_image",
+        "aws_imagebuilder_image_pipeline",
+        "aws_imagebuilder_image_recipe",
+        "aws_imagebuilder_infrastructure_configuration",
+        "aws_imagebuilder_lifecycle_policy",
+        "aws_imagebuilder_workflow"
+      ],
+      "reason": "Image Builder components, recipes, pipelines, infrastructure configurations, workflows and lifecycle policies define how images are built; their content is reviewed as code, and deletes are already high via built-ins."
+    }
+  ]
+}

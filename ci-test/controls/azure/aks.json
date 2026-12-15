@@ -1,0 +1,312 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-AKS.1",
+      "title": "AKS API server must not be made public or opened to the internet",
+      "severity": "critical",
+      "description": "Turning off the private cluster, allowing 0.0.0.0/0 or dropping the authorized IP ranges of a public API server exposes the Kubernetes control plane to every internet address.",
+      "remediation": "Keep the cluster private, or keep the public API server restricted to specific authorized IP ranges.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/aks/private-clusters",
+        "https://learn.microsoft.com/en-us/azure/aks/api-server-authorized-ip-ranges"
+      ],
+      "match": {
+        "types": ["azurerm_kubernetes_cluster", "azurerm_kubernetes_automatic_cluster"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "private_cluster_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "private_cluster_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "api_server_access_profile.*.authorized_ip_ranges", "op": "contains", "value": "0.0.0.0/0"},
+                  {
+                    "not": {
+                      "path": "api_server_access_profile.*.authorized_ip_ranges",
+                      "op": "contains",
+                      "value": "0.0.0.0/0",
+                      "side": "before"
+                    }
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "api_server_access.*.authorized_ip_ranges", "op": "contains", "value": "0.0.0.0/0"},
+                  {
+                    "not": {
+                      "path": "api_server_access.*.authorized_ip_ranges",
+                      "op": "contains",
+                      "value": "0.0.0.0/0",
+                      "side": "before"
+                    }
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "private_cluster_enabled", "op": "eq", "value": false},
+                  {
+                    "all_of": [
+                      {
+                        "path": "api_server_access_profile.*.authorized_ip_ranges",
+                        "op": "empty",
+                        "value": false,
+                        "side": "before"
+                      },
+                      {"path": "api_server_access_profile.*.authorized_ip_ranges", "op": "empty"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "all_of": [
+                      {"path": "private_cluster", "op": "empty", "value": false, "side": "before"},
+                      {"path": "private_cluster", "op": "empty"}
+                    ]
+                  },
+                  {
+                    "all_of": [
+                      {
+                        "path": "api_server_access.*.authorized_ip_ranges",
+                        "op": "empty",
+                        "value": false,
+                        "side": "before"
+                      },
+                      {"path": "api_server_access.*.authorized_ip_ranges", "op": "empty"}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-AKS.2",
+      "title": "AKS authentication and authorization must not be weakened",
+      "severity": "critical",
+      "description": "Enabling local accounts gives a static cluster-admin credential outside Entra ID; turning off Kubernetes RBAC or Azure RBAC removes authorization checks or their central management.",
+      "remediation": "Keep local_account_disabled true and Kubernetes RBAC with Entra ID and Azure RBAC enabled.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/aks/manage-local-accounts-managed-azure-ad",
+        "https://learn.microsoft.com/en-us/azure/aks/manage-azure-rbac"
+      ],
+      "match": {
+        "types": ["azurerm_kubernetes_cluster"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "local_account_disabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "local_account_disabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "role_based_access_control_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "role_based_access_control_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "azure_active_directory_role_based_access_control.*.azure_rbac_enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "azure_active_directory_role_based_access_control.*.azure_rbac_enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "azure_active_directory_role_based_access_control",
+                    "op": "empty",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {"path": "azure_active_directory_role_based_access_control", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-AKS.3",
+      "title": "AKS security add-ons and guardrails must not be removed",
+      "severity": "high",
+      "description": "Removing Defender for Containers, Azure Policy, monitoring agents or deployment safeguards, or enabling run command, removes runtime detection and admission guardrails.",
+      "remediation": "Keep microsoft_defender, azure_policy_enabled, oms_agent and deployment safeguards in place and run_command_enabled false.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/aks/use-azure-policy",
+        "https://learn.microsoft.com/en-us/azure/aks/deployment-safeguards",
+        "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-containers-introduction"
+      ],
+      "match": {
+        "types": ["azurerm_kubernetes_cluster", "azurerm_kubernetes_cluster_deployment_safeguard"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "microsoft_defender", "op": "empty", "value": false, "side": "before"},
+                  {"path": "microsoft_defender", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "azure_policy_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "azure_policy_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "oms_agent", "op": "empty", "value": false, "side": "before"},
+                  {"path": "oms_agent", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "run_command_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "run_command_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "level", "op": "eq", "value": "Enforcement", "side": "before"},
+                  {"path": "level", "op": "eq", "value": "Warning"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "level", "op": "eq", "value": "Enforcement", "side": "before"},
+                  {"path": "level", "op": "removed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-AKS.4",
+      "title": "AKS nodes must not get public IP addresses",
+      "severity": "high",
+      "description": "Node public IPs expose every node's kubelet and node ports directly to the internet.",
+      "remediation": "Keep node_public_ip_enabled false and expose workloads through load balancers or ingress.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/aks/use-node-public-ips"],
+      "match": {
+        "types": ["azurerm_kubernetes_cluster", "azurerm_kubernetes_cluster_node_pool"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "default_node_pool.*.node_public_ip_enabled", "op": "eq", "value": true},
+                  {
+                    "not": {
+                      "path": "default_node_pool.*.node_public_ip_enabled",
+                      "op": "eq",
+                      "value": true,
+                      "side": "before"
+                    }
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "node_public_ip_enabled", "op": "eq", "value": true},
+                  {"not": {"path": "node_public_ip_enabled", "op": "eq", "value": true, "side": "before"}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-AKS.5",
+      "title": "Trusted access bindings and GitOps sources must be reviewed",
+      "severity": "high",
+      "description": "A trusted access role binding lets another Azure resource act inside the cluster; a Flux configuration decides which repository's manifests run in it.",
+      "remediation": "Bind only reviewed resources to minimal roles, and point Flux only at repositories with protected branches.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/aks/trusted-access-feature",
+        "https://learn.microsoft.com/en-us/azure/azure-arc/kubernetes/conceptual-gitops-flux2"
+      ],
+      "match": {
+        "types": [
+          "azurerm_kubernetes_cluster_trusted_access_role_binding",
+          "azurerm_kubernetes_flux_configuration",
+          "azurerm_arc_kubernetes_flux_configuration"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "roles", "op": "changed"},
+              {"path": "source_resource_id", "op": "changed"},
+              {"path": "git_repository.*.url", "op": "changed"},
+              {"path": "bucket.*.url", "op": "changed"},
+              {"path": "blob_storage.*.container_id", "op": "changed"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_kubernetes_cluster_extension", "azurerm_arc_kubernetes_cluster_extension"],
+      "reason": "Marketplace or first-party extensions installed by Azure into the cluster; removal is high via built-ins and Defender/Policy add-ons are AZURE-AKS.3."
+    },
+    {
+      "types": [
+        "azurerm_kubernetes_fleet_manager",
+        "azurerm_kubernetes_fleet_member",
+        "azurerm_kubernetes_fleet_update_run",
+        "azurerm_kubernetes_fleet_update_strategy"
+      ],
+      "reason": "Fleet Manager membership and upgrade orchestration; upgrade runs are planned updates and deletes are high via built-ins."
+    },
+    {
+      "types": ["azurerm_arc_kubernetes_cluster", "azurerm_arc_kubernetes_provisioned_cluster"],
+      "reason": "Azure Arc projection of clusters run elsewhere; the cluster's own control plane security is managed outside Azure."
+    },
+    {
+      "types": ["azurerm_redhat_openshift_cluster"],
+      "reason": "Azure Red Hat OpenShift: visibility and identity are configured in OpenShift itself; cluster deletes are high via built-ins."
+    }
+  ]
+}

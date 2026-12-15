@@ -1,0 +1,61 @@
+[
+  {
+    "name": "AWS-DRS.1 fires: public staging IPs",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_drs_replication_configuration_template.a",
+          "type": "aws_drs_replication_configuration_template",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "create_public_ip": false,
+              "ebs_encryption": "DEFAULT"
+            },
+            "after": {
+              "create_public_ip": true,
+              "ebs_encryption": "DEFAULT"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "medium",
+      "rules": [
+        "AWS-DRS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DRS.1 quiet: custom key",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_drs_replication_configuration_template.a",
+          "type": "aws_drs_replication_configuration_template",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "create_public_ip": false,
+              "ebs_encryption": "DEFAULT"
+            },
+            "after": {
+              "create_public_ip": false,
+              "ebs_encryption": "CUSTOM"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-DRS.1"
+      ]
+    }
+  }
+]

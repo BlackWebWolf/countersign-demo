@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Health Data Services weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_healthcare_fhir_service.t0",
+          "type": "azurerm_healthcare_fhir_service",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": false},
+            "after": {"name": "x", "public_network_access_enabled": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-HEALTHCARE.1"]}
+  },
+  {
+    "name": "Health Data Services hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_healthcare_fhir_service.t0",
+          "type": "azurerm_healthcare_fhir_service",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": true},
+            "after": {"name": "x", "public_network_access_enabled": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-HEALTHCARE.1"]}
+  }
+]

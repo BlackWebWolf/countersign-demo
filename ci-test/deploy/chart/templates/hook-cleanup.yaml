@@ -1,0 +1,21 @@
+{{- if .Values.hooks.cleanup.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "webapp.fullname" . }}-cleanup
+  labels:
+    {{- include "webapp.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-delete-policy: hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "webapp.fullname" . }}
+      containers:
+        - name: cleanup
+          image: "registry.example.invalid/webapp-tools:{{ .Chart.AppVersion }}"
+          args: ["purge-uploads", "--all"]
+{{- end }}

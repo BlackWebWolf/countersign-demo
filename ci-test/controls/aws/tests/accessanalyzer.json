@@ -1,0 +1,58 @@
+[
+  {
+    "name": "analyzer deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_accessanalyzer_analyzer.this",
+          "type": "aws_accessanalyzer_analyzer",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"analyzer_name": "a", "type": "ORGANIZATION"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ACCESSANALYZER.1"]}
+  },
+  {
+    "name": "analyzer created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_accessanalyzer_analyzer.this",
+          "type": "aws_accessanalyzer_analyzer",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"analyzer_name": "a", "type": "ORGANIZATION"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ACCESSANALYZER.1"]}
+  },
+  {
+    "name": "archive rule created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_accessanalyzer_archive_rule.this",
+          "type": "aws_accessanalyzer_archive_rule",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"analyzer_name": "a", "rule_name": "r"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ACCESSANALYZER.2"]}
+  },
+  {
+    "name": "archive rule deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_accessanalyzer_archive_rule.this",
+          "type": "aws_accessanalyzer_archive_rule",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"analyzer_name": "a", "rule_name": "r"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ACCESSANALYZER.2"]}
+  }
+]

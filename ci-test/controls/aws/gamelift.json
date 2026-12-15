@@ -1,0 +1,15 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_gamelift_alias",
+        "aws_gamelift_build",
+        "aws_gamelift_fleet",
+        "aws_gamelift_game_server_group",
+        "aws_gamelift_game_session_queue",
+        "aws_gamelift_script"
+      ],
+      "reason": "GameLift fleets, builds, scripts, aliases, queues and server groups host game sessions; inbound permissions are open to players by design and deletes are already high via built-ins."
+    }
+  ]
+}

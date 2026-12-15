@@ -1,0 +1,122 @@
+[
+  {
+    "name": "AWS-DAX.1 fires: cluster without SSE",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dax_cluster.a",
+          "type": "aws_dax_cluster",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "server_side_encryption": [
+                {
+                  "enabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-DAX.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DAX.1 quiet: cluster with SSE",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dax_cluster.a",
+          "type": "aws_dax_cluster",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "server_side_encryption": [
+                {
+                  "enabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-DAX.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DAX.2 fires: plaintext endpoint",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dax_cluster.a",
+          "type": "aws_dax_cluster",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "cluster_endpoint_encryption_type": "NONE",
+              "server_side_encryption": [
+                {
+                  "enabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-DAX.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-DAX.2 quiet: TLS endpoint",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_dax_cluster.a",
+          "type": "aws_dax_cluster",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "cluster_endpoint_encryption_type": "TLS",
+              "server_side_encryption": [
+                {
+                  "enabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-DAX.2"
+      ]
+    }
+  }
+]

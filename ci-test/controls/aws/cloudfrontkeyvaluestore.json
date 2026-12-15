@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_cloudfrontkeyvaluestore_key",
+        "aws_cloudfrontkeyvaluestore_keys_exclusive"
+      ],
+      "reason": "CloudFront KeyValueStore keys are data read by CloudFront Functions; whether a key steers routing depends on function code reviewed with CloudFront (other controls). Deletes are already high via built-ins."
+    }
+  ]
+}

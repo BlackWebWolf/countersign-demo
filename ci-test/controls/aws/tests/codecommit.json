@@ -1,0 +1,81 @@
+[
+  {
+    "name": "AWS-CODECOMMIT.1 fires: template disassociated",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codecommit_approval_rule_template_association.a",
+          "type": "aws_codecommit_approval_rule_template_association",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "repository_name": "app"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODECOMMIT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODECOMMIT.1 fires: fewer approvals",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codecommit_approval_rule_template.a",
+          "type": "aws_codecommit_approval_rule_template",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "content": "{\"Statements\":[{\"NumberOfApprovalsNeeded\":2}]}"
+            },
+            "after": {
+              "content": "{\"Statements\":[{\"NumberOfApprovalsNeeded\":1}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-CODECOMMIT.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-CODECOMMIT.1 quiet: template associated",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_codecommit_approval_rule_template_association.a",
+          "type": "aws_codecommit_approval_rule_template_association",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "repository_name": "app"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-CODECOMMIT.1"
+      ]
+    }
+  }
+]

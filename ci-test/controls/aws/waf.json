@@ -1,0 +1,223 @@
+{
+  "controls": [
+    {
+      "id": "AWS-WAF.1",
+      "title": "WAF rules must not stop blocking",
+      "severity": "critical",
+      "description": "A rule whose action moves from block to count, allow or challenge, or a blocking rule that is removed, lets the traffic it stopped through.",
+      "remediation": "Test new rules in count mode as separate rules; keep existing block rules in place until their replacement blocks.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-action.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl"
+      ],
+      "match": {
+        "types": ["aws_wafv2_web_acl", "aws_wafv2_rule_group", "aws_wafv2_web_acl_rule"],
+        "actions": ["update", "delete"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule.*.action.*.block", "op": "removed", "set": true},
+              {"path": "action.*.block", "op": "removed", "set": true},
+              {"path": "rule_json", "op": "removed", "decode": "json", "sub": "Action.Block", "set": true},
+              {"path": "rules_json", "op": "removed", "decode": "json", "sub": "Action.Block", "set": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WAF.2",
+      "title": "WAF managed and referenced rule groups must not be switched to count",
+      "severity": "critical",
+      "description": "Overriding a rule group to count (override_action count, or a rule_action_override to count) keeps it evaluating but stops it blocking.",
+      "remediation": "Use a scope-down statement or a narrower rule_action_override for the false positive instead of counting the whole group.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-rule-group-override-options.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl"
+      ],
+      "match": {
+        "types": ["aws_wafv2_web_acl", "aws_wafv2_web_acl_rule", "aws_wafv2_web_acl_rule_group_association"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "rule.*.override_action.*.none", "op": "removed", "set": true},
+              {"path": "override_action.*.none", "op": "removed", "set": true},
+              {
+                "all_of": [
+                  {"path": "override_action", "op": "eq", "value": "none", "side": "before"},
+                  {"path": "override_action", "op": "eq", "value": "count"}
+                ]
+              },
+              {
+                "path": "rule.*.statement.*.managed_rule_group_statement.*.rule_action_override.*.action_to_use.*.count",
+                "op": "added",
+                "set": true
+              },
+              {
+                "path": "rule.*.statement.*.rule_group_reference_statement.*.rule_action_override.*.action_to_use.*.count",
+                "op": "added",
+                "set": true
+              },
+              {
+                "path": "managed_rule_group.*.rule_action_override.*.action_to_use.*.count",
+                "op": "added",
+                "set": true
+              },
+              {
+                "path": "rule_json",
+                "op": "removed",
+                "decode": "json",
+                "sub": "OverrideAction.None",
+                "set": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WAF.3",
+      "title": "WAF default action must not change from block to allow",
+      "severity": "critical",
+      "description": "A web ACL that blocked by default and only allowed listed traffic starts allowing everything its rules do not block.",
+      "remediation": "Keep the default block and add allow rules for the new traffic.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-default-action.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl"
+      ],
+      "match": {
+        "types": ["aws_wafv2_web_acl", "aws_waf_web_acl", "aws_wafregional_web_acl"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "default_action.*.block", "op": "removed", "set": true},
+              {
+                "all_of": [
+                  {"path": "default_action.*.type", "op": "eq", "value": "BLOCK", "side": "before"},
+                  {"path": "default_action.*.type", "op": "ne", "value": "BLOCK"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-WAF.4",
+      "title": "WAF web ACLs, associations and Shield protections must not be removed",
+      "severity": "critical",
+      "description": "Deleting a web ACL, its association or a Shield Advanced protection removes request filtering or DDoS protection from the resource.",
+      "remediation": "Associate the replacement ACL or protection before removing the old one.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html",
+        "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_association"
+      ],
+      "match": {
+        "types": [
+          "aws_wafv2_web_acl",
+          "aws_wafv2_web_acl_association",
+          "aws_wafv2_rule_group",
+          "aws_waf_web_acl",
+          "aws_wafregional_web_acl",
+          "aws_wafregional_web_acl_association",
+          "aws_shield_protection",
+          "aws_shield_protection_group",
+          "aws_shield_subscription"
+        ],
+        "actions": ["delete"]
+      }
+    },
+    {
+      "id": "AWS-WAF.5",
+      "title": "WAF logging must not be removed",
+      "severity": "high",
+      "description": "Web ACL logs are the record of what was blocked and allowed; deleting the logging configuration stops it.",
+      "remediation": "Keep logging; change destinations or filters in place.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/logging.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_web_acl_logging_configuration"
+      ],
+      "match": {"types": ["aws_wafv2_web_acl_logging_configuration"], "actions": ["delete"]}
+    },
+    {
+      "id": "AWS-WAF.6",
+      "title": "WAF IP set entries added",
+      "severity": "high",
+      "description": "IP sets feed allow and block rules; an address added to an allow-list set bypasses the web ACL for that source.",
+      "remediation": "Check which rules reference the set; allow-list only addresses the owner can name.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/waf-ip-set-managing.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/wafv2_ip_set"
+      ],
+      "match": {
+        "types": ["aws_wafv2_ip_set"],
+        "actions": ["update"],
+        "attributes": [{"path": "addresses", "op": "added", "set": true}]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_waf_byte_match_set",
+        "aws_waf_geo_match_set",
+        "aws_waf_ipset",
+        "aws_waf_rate_based_rule",
+        "aws_waf_regex_match_set",
+        "aws_waf_regex_pattern_set",
+        "aws_waf_rule",
+        "aws_waf_rule_group",
+        "aws_waf_size_constraint_set",
+        "aws_waf_sql_injection_match_set",
+        "aws_waf_xss_match_set",
+        "aws_wafregional_byte_match_set",
+        "aws_wafregional_geo_match_set",
+        "aws_wafregional_ipset",
+        "aws_wafregional_rate_based_rule",
+        "aws_wafregional_regex_match_set",
+        "aws_wafregional_regex_pattern_set",
+        "aws_wafregional_rule",
+        "aws_wafregional_rule_group",
+        "aws_wafregional_size_constraint_set",
+        "aws_wafregional_sql_injection_match_set",
+        "aws_wafregional_xss_match_set"
+      ],
+      "reason": "AWS WAF Classic match sets and rules: the service is retired for new use; web ACL deletes and default actions are checked by AWS-WAF.3 and AWS-WAF.4"
+    },
+    {
+      "types": ["aws_wafv2_regex_pattern_set", "aws_wafv2_api_key"],
+      "reason": "pattern sets and CAPTCHA API keys are referenced by rules; rule actions and overrides are checked by AWS-WAF.1 and AWS-WAF.2"
+    },
+    {
+      "types": [
+        "aws_shield_application_layer_automatic_response",
+        "aws_shield_drt_access_log_bucket_association",
+        "aws_shield_drt_access_role_arn_association",
+        "aws_shield_proactive_engagement",
+        "aws_shield_protection_health_check_association"
+      ],
+      "reason": "Shield Advanced response team access, proactive engagement and automatic mitigation settings: support wiring; protections themselves are checked by AWS-WAF.4"
+    }
+  ]
+}

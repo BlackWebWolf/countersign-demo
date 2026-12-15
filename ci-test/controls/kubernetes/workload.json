@@ -1,0 +1,499 @@
+{
+  "controls": [
+    {
+      "id": "K8S-WORKLOAD.1",
+      "title": "Containers must not run privileged",
+      "severity": "critical",
+      "description": "A privileged container has all capabilities and host device access: it can take over the node and every pod on it.",
+      "remediation": "Drop privileged; grant the specific capability the container needs.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_deployment", "kubernetes_deployment_v1", "kubernetes_daemonset", "kubernetes_daemon_set_v1", "kubernetes_stateful_set", "kubernetes_stateful_set_v1", "kubernetes_job", "kubernetes_job_v1", "kubernetes_replication_controller", "kubernetes_replication_controller_v1", "kubernetes_pod", "kubernetes_pod_v1", "kubernetes_cron_job", "kubernetes_cron_job_v1", "kubernetes_manifest"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.template.*.spec.*.init_container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.init_container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.init_container.*.security_context.*.privileged", "op": "added", "set": true, "value": true},
+            {"path": "manifest.spec.template.spec.containers.*.securityContext.privileged", "op": "added", "set": true, "value": true},
+            {"path": "manifest.spec.containers.*.securityContext.privileged", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.2",
+      "title": "Workloads must not use host namespaces or host paths",
+      "severity": "critical",
+      "description": "Host network, PID or IPC namespaces and hostPath volumes break pod isolation: the pod can sniff node traffic, signal host processes or read node files.",
+      "remediation": "Use a Service and normal volumes; run node agents in a dedicated, reviewed namespace.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_deployment", "kubernetes_deployment_v1", "kubernetes_daemonset", "kubernetes_daemon_set_v1", "kubernetes_stateful_set", "kubernetes_stateful_set_v1", "kubernetes_job", "kubernetes_job_v1", "kubernetes_replication_controller", "kubernetes_replication_controller_v1", "kubernetes_pod", "kubernetes_pod_v1", "kubernetes_cron_job", "kubernetes_cron_job_v1", "kubernetes_manifest"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.*.template.*.spec.*.host_network", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.template.*.spec.*.host_pid", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.template.*.spec.*.host_ipc", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.template.*.spec.*.volume.*.host_path.*.path", "op": "added", "set": true},
+            {"path": "spec.*.host_network", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.host_pid", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.host_ipc", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.volume.*.host_path.*.path", "op": "added", "set": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.host_network", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.host_pid", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.host_ipc", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.volume.*.host_path.*.path", "op": "added", "set": true},
+            {"path": "manifest.spec.template.spec.hostNetwork", "op": "added", "set": true, "value": true},
+            {"path": "manifest.spec.hostNetwork", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.3",
+      "title": "Containers must not add dangerous capabilities or allow escalation",
+      "severity": "high",
+      "description": "SYS_ADMIN, NET_ADMIN, SYS_PTRACE or ALL, or allow_privilege_escalation, give a container most of a privileged container's power.",
+      "remediation": "Drop ALL capabilities and add back only what is needed; keep allow_privilege_escalation false.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted",
+        "https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/deployment_v1"
+      ],
+      "match": {
+        "types": ["kubernetes_deployment", "kubernetes_deployment_v1", "kubernetes_daemonset", "kubernetes_daemon_set_v1", "kubernetes_stateful_set", "kubernetes_stateful_set_v1", "kubernetes_job", "kubernetes_job_v1", "kubernetes_replication_controller", "kubernetes_replication_controller_v1", "kubernetes_pod", "kubernetes_pod_v1", "kubernetes_cron_job", "kubernetes_cron_job_v1"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.template.*.spec.*.container.*.security_context.*.allow_privilege_escalation", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.container.*.security_context.*.allow_privilege_escalation", "op": "added", "set": true, "value": true},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "NET_ADMIN"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.init_container.*.security_context.*.capabilities.*.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "spec.*.job_template.*.spec.*.template.*.spec.*.container.*.security_context.*.allow_privilege_escalation", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.4",
+      "title": "Changes in system namespaces must be reviewed",
+      "severity": "high",
+      "description": "kube-system and the other system namespaces run cluster components; a change there can break or take over the cluster.",
+      "remediation": "Manage cluster add-ons through a reviewed add-on process.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#initial-namespaces"
+      ],
+      "match": {
+        "types": ["kubernetes_annotations", "kubernetes_config_map", "kubernetes_config_map_v1", "kubernetes_config_map_v1_data", "kubernetes_cron_job", "kubernetes_cron_job_v1", "kubernetes_daemon_set_v1", "kubernetes_daemonset", "kubernetes_default_service_account", "kubernetes_default_service_account_v1", "kubernetes_deployment", "kubernetes_deployment_v1", "kubernetes_endpoint_slice_v1", "kubernetes_endpoints", "kubernetes_endpoints_v1", "kubernetes_env", "kubernetes_horizontal_pod_autoscaler", "kubernetes_horizontal_pod_autoscaler_v1", "kubernetes_horizontal_pod_autoscaler_v2", "kubernetes_horizontal_pod_autoscaler_v2beta2", "kubernetes_ingress", "kubernetes_ingress_v1", "kubernetes_job", "kubernetes_job_v1", "kubernetes_labels", "kubernetes_limit_range", "kubernetes_limit_range_v1", "kubernetes_network_policy", "kubernetes_network_policy_v1", "kubernetes_persistent_volume_claim", "kubernetes_persistent_volume_claim_v1", "kubernetes_pod", "kubernetes_pod_disruption_budget", "kubernetes_pod_disruption_budget_v1", "kubernetes_pod_v1", "kubernetes_replication_controller", "kubernetes_replication_controller_v1", "kubernetes_resource_quota", "kubernetes_resource_quota_v1", "kubernetes_role", "kubernetes_role_binding", "kubernetes_role_binding_v1", "kubernetes_role_v1", "kubernetes_secret", "kubernetes_secret_v1", "kubernetes_secret_v1_data", "kubernetes_service", "kubernetes_service_account", "kubernetes_service_account_v1", "kubernetes_service_v1", "kubernetes_stateful_set", "kubernetes_stateful_set_v1", "kubernetes_token_request_v1", "kubernetes_manifest", "helm_release"],
+        "attributes": [
+          {"any_of": [
+            {"path": "metadata.*.namespace", "op": "in", "value": ["kube-system", "kube-public", "kube-node-lease"], "side": "either"},
+            {"path": "manifest.metadata.namespace", "op": "in", "value": ["kube-system", "kube-public", "kube-node-lease"], "side": "either"},
+            {"path": "namespace", "op": "in", "value": ["kube-system", "kube-public", "kube-node-lease"], "side": "either"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.5",
+      "title": "Containers must not run privileged",
+      "severity": "critical",
+      "description": "A privileged container has all capabilities and host device access: it can take over the node and every pod on it.",
+      "remediation": "Drop privileged; grant the specific capability the container needs.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "containers.*.securityContext.privileged", "op": "added", "set": true, "value": true},
+            {"path": "initContainers.*.securityContext.privileged", "op": "added", "set": true, "value": true},
+            {"path": "ephemeralContainers.*.securityContext.privileged", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.6",
+      "title": "Pods must not use host namespaces or hostPath volumes",
+      "severity": "critical",
+      "description": "Host network, PID or IPC namespaces and hostPath volumes break pod isolation: the pod can sniff node traffic, signal host processes or read node files.",
+      "remediation": "Use a Service and normal volumes; run node agents in a dedicated, reviewed namespace.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://kubernetes.io/docs/concepts/storage/volumes/#hostpath"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "hostNetwork", "op": "eq", "value": true}, {"not": {"path": "hostNetwork", "op": "eq", "value": true, "side": "before"}}]},
+            {"all_of": [{"path": "hostPID", "op": "eq", "value": true}, {"not": {"path": "hostPID", "op": "eq", "value": true, "side": "before"}}]},
+            {"all_of": [{"path": "hostIPC", "op": "eq", "value": true}, {"not": {"path": "hostIPC", "op": "eq", "value": true, "side": "before"}}]},
+            {"path": "volumes.*.hostPath.path", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.7",
+      "title": "Containers must not add node-level capabilities",
+      "severity": "critical",
+      "description": "ALL, SYS_ADMIN, SYS_MODULE, SYS_PTRACE and DAC_READ_SEARCH each allow a known escape from the container to the node.",
+      "remediation": "Drop ALL capabilities and add back only the narrow ones the Pod Security baseline allows.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-capabilities-for-a-container"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_MODULE"},
+            {"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "DAC_READ_SEARCH"},
+            {"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_MODULE"},
+            {"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "DAC_READ_SEARCH"},
+            {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "ALL"},
+            {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_ADMIN"},
+            {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_MODULE"},
+            {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "SYS_PTRACE"},
+            {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true, "value": "DAC_READ_SEARCH"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.8",
+      "title": "Containers must not add capabilities beyond the baseline set",
+      "severity": "high",
+      "description": "A capability outside the Pod Security baseline list (NET_ADMIN, NET_RAW, SYS_TIME, ...) widens what a compromised container can do to the pod network or the node.",
+      "remediation": "Add only capabilities from the baseline list; justify any other in review and keep it to one container.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-capabilities-for-a-container"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "containers.*.securityContext.capabilities.add", "op": "added", "set": true}, {"path": "containers.*.securityContext.capabilities.add", "op": "not_in", "value": ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"]}]},
+            {"all_of": [{"path": "initContainers.*.securityContext.capabilities.add", "op": "added", "set": true}, {"path": "initContainers.*.securityContext.capabilities.add", "op": "not_in", "value": ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"]}]},
+            {"all_of": [{"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "added", "set": true}, {"path": "ephemeralContainers.*.securityContext.capabilities.add", "op": "not_in", "value": ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"]}]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.9",
+      "title": "Containers must not be switched to run as root",
+      "severity": "high",
+      "description": "runAsUser 0, runAsNonRoot false or a removed runAsNonRoot lets the container run as root, which turns any container breakout into root on the node.",
+      "remediation": "Run as a non-zero user and keep runAsNonRoot true at pod or container level.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "securityContext.runAsUser", "op": "eq", "value": 0}, {"not": {"path": "securityContext.runAsUser", "op": "eq", "value": 0, "side": "before"}}]},
+            {"all_of": [{"path": "securityContext.runAsNonRoot", "op": "eq", "value": false}, {"not": {"path": "securityContext.runAsNonRoot", "op": "eq", "value": false, "side": "before"}}]},
+            {"path": "securityContext.runAsNonRoot", "op": "removed"},
+            {"path": "containers.*.securityContext.runAsUser", "op": "added", "set": true, "value": 0},
+            {"path": "containers.*.securityContext.runAsNonRoot", "op": "added", "set": true, "value": false},
+            {"path": "containers.*.securityContext.runAsNonRoot", "op": "removed", "set": true, "value": true},
+            {"path": "initContainers.*.securityContext.runAsUser", "op": "added", "set": true, "value": 0},
+            {"path": "initContainers.*.securityContext.runAsNonRoot", "op": "added", "set": true, "value": false},
+            {"path": "initContainers.*.securityContext.runAsNonRoot", "op": "removed", "set": true, "value": true},
+            {"path": "ephemeralContainers.*.securityContext.runAsUser", "op": "added", "set": true, "value": 0},
+            {"path": "ephemeralContainers.*.securityContext.runAsNonRoot", "op": "added", "set": true, "value": false},
+            {"path": "ephemeralContainers.*.securityContext.runAsNonRoot", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.10",
+      "title": "Containers must not allow privilege escalation",
+      "severity": "high",
+      "description": "allowPrivilegeEscalation true lets a process gain more privileges than its parent through setuid binaries or file capabilities.",
+      "remediation": "Set allowPrivilegeEscalation false on every container.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "containers.*.securityContext.allowPrivilegeEscalation", "op": "added", "set": true, "value": true},
+            {"path": "initContainers.*.securityContext.allowPrivilegeEscalation", "op": "added", "set": true, "value": true},
+            {"path": "ephemeralContainers.*.securityContext.allowPrivilegeEscalation", "op": "added", "set": true, "value": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.11",
+      "title": "Container memory limits must not be removed",
+      "severity": "high",
+      "description": "Without a memory limit a container can use the node's memory until the kernel kills other pods on the node.",
+      "remediation": "Keep a memory limit on every container; raise it instead of removing it.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "foundations",
+      "references": [
+        "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "containers.*.resources.limits.memory", "op": "removed"},
+            {"path": "initContainers.*.resources.limits.memory", "op": "removed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.12",
+      "title": "Liveness and readiness probes must not be removed",
+      "severity": "high",
+      "description": "Without a readiness probe traffic reaches pods that cannot serve it, including during every rollout; without a liveness probe a hung container is never restarted.",
+      "remediation": "Keep both probes; loosen their thresholds instead of removing them.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "containers.*.livenessProbe", "op": "removed"},
+            {"path": "containers.*.readinessProbe", "op": "removed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.13",
+      "title": "Changes in system namespaces must be reviewed",
+      "severity": "high",
+      "description": "kube-system, kube-public and kube-node-lease hold cluster components, their service accounts and their roles; a workload or RBAC object added, changed or removed there can break or take over the cluster.",
+      "remediation": "Manage cluster add-ons through a reviewed add-on process and keep application objects out of the system namespaces.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#initial-namespaces"
+      ],
+      "match": {
+        "types": [
+          "k8s:core/Pod",
+          "k8s:core/ReplicationController",
+          "k8s:core/PodTemplate",
+          "k8s:apps/Deployment",
+          "k8s:apps/StatefulSet",
+          "k8s:apps/DaemonSet",
+          "k8s:apps/ReplicaSet",
+          "k8s:batch/Job",
+          "k8s:batch/CronJob",
+          "k8s:rbac.authorization.k8s.io/Role",
+          "k8s:rbac.authorization.k8s.io/RoleBinding",
+          "k8s:core/ServiceAccount",
+          "k8s:core/ConfigMap",
+          "k8s:core/Secret",
+          "k8s:core/Service"
+        ],
+        "attributes": [
+          {
+            "path": "metadata.namespace",
+            "op": "in",
+            "value": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease"
+            ],
+            "side": "either"
+          }
+        ]
+      }
+    },
+    {
+      "id": "K8S-WORKLOAD.14",
+      "title": "Device claims must not request admin access",
+      "severity": "high",
+      "description": "A dynamic resource allocation request with adminAccess gets devices already in use by other pods and may enable extra permissions when the device is made available in the container.",
+      "remediation": "Keep admin access to dedicated maintenance namespaces and request it in a separately reviewed change.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/#admin-access"
+      ],
+      "match": {
+        "types": [
+          "k8s:resource.k8s.io/ResourceClaim",
+          "k8s:resource.k8s.io/ResourceClaimTemplate"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "spec.devices.requests.*.exactly.adminAccess",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "spec.devices.requests.*.exactly.adminAccess",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "spec.spec.devices.requests.*.exactly.adminAccess",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "spec.spec.devices.requests.*.exactly.adminAccess",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "spec.devices.requests.*.adminAccess",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "spec.devices.requests.*.adminAccess",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "spec.spec.devices.requests.*.adminAccess",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "spec.spec.devices.requests.*.adminAccess",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["kubernetes_horizontal_pod_autoscaler", "kubernetes_horizontal_pod_autoscaler_v1", "kubernetes_horizontal_pod_autoscaler_v2", "kubernetes_horizontal_pod_autoscaler_v2beta2", "kubernetes_pod_disruption_budget", "kubernetes_pod_disruption_budget_v1", "kubernetes_limit_range", "kubernetes_limit_range_v1", "kubernetes_resource_quota", "kubernetes_resource_quota_v1", "kubernetes_priority_class", "kubernetes_priority_class_v1", "kubernetes_runtime_class_v1", "kubernetes_node_taint"], "reason": "scaling, disruption budgets, quotas, priority and runtime classes and node taints: capacity and scheduling, no access or data change; in-place updates medium and deletes high by built-ins"},
+    {"types": ["kubernetes_annotations", "kubernetes_labels", "kubernetes_env", "kubernetes_config_map", "kubernetes_config_map_v1", "kubernetes_config_map_v1_data", "kubernetes_secret", "kubernetes_secret_v1", "kubernetes_secret_v1_data"], "reason": "configuration and secret data, annotation/label/env patches: application config; secret values are sensitive in the plan; aws-auth and system namespaces are K8S-RBAC.6 and K8S-WORKLOAD.4"},
+    {"types": ["k8s:apps/ControllerRevision"], "reason": "rollout history written by the DaemonSet and StatefulSet controllers (snapshots of the pod template): the owning workload's change is what the pod-view controls rate; deletes high by built-ins"}
+  ]
+}

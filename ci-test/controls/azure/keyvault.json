@@ -1,0 +1,162 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-KEYVAULT.1",
+      "title": "Key Vault purge protection and soft-delete retention must not be reduced",
+      "severity": "critical",
+      "description": "Purge protection and soft-delete retention are the only way to recover deleted keys, secrets and certificates; without them a deletion destroys every resource encrypted with those keys.",
+      "remediation": "Keep purge_protection_enabled true and soft_delete_retention_days at its current value or longer.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview",
+        "https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/recovery"
+      ],
+      "match": {
+        "types": ["azurerm_key_vault", "azurerm_key_vault_managed_hardware_security_module"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "purge_protection_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "purge_protection_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "soft_delete_retention_days", "op": "decreased"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-KEYVAULT.2",
+      "title": "Key Vault network access must not be opened to all networks",
+      "severity": "high",
+      "description": "Enabling public network access or switching the firewall default action to Allow exposes the vault's data plane to every network.",
+      "remediation": "Keep public_network_access_enabled false or network_acls default_action Deny, and use private endpoints.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/network-security",
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/private-link-service"
+      ],
+      "match": {
+        "types": ["azurerm_key_vault", "azurerm_key_vault_managed_hardware_security_module"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "network_acls.*.default_action", "op": "eq", "value": "Deny", "side": "before"},
+                  {"path": "network_acls.*.default_action", "op": "eq", "value": "Allow"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-KEYVAULT.3",
+      "title": "Key Vault access policies and HSM role grants must not add permissions",
+      "severity": "high",
+      "description": "Access policies and Managed HSM role assignments grant direct data-plane access to keys, secrets and certificates; new permissions widen who can read or destroy them.",
+      "remediation": "Grant the narrowest permission set to a specific identity, preferably through Azure RBAC with a reviewed role assignment.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy",
+        "https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/access-control"
+      ],
+      "match": {
+        "types": [
+          "azurerm_key_vault",
+          "azurerm_key_vault_access_policy",
+          "azurerm_key_vault_managed_hardware_security_module_role_assignment"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "access_policy", "op": "added", "set": true},
+              {"path": "key_permissions", "op": "added", "set": true},
+              {"path": "secret_permissions", "op": "added", "set": true},
+              {"path": "certificate_permissions", "op": "added", "set": true},
+              {"path": "storage_permissions", "op": "added", "set": true},
+              {"path": "role_definition_id", "op": "changed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-KEYVAULT.4",
+      "title": "Key Vault RBAC authorization must not be turned off",
+      "severity": "high",
+      "description": "Turning off RBAC authorization switches the vault back to access policies, which bypass role assignment review, PIM and conditional access on data-plane roles.",
+      "remediation": "Keep rbac_authorization_enabled true and grant data-plane access through Key Vault RBAC roles.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide",
+        "https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-migration"
+      ],
+      "match": {
+        "types": ["azurerm_key_vault"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "rbac_authorization_enabled", "op": "eq", "value": true, "side": "before"},
+              {"path": "rbac_authorization_enabled", "op": "eq", "value": false}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_key_vault_key",
+        "azurerm_key_vault_secret",
+        "azurerm_key_vault_certificate",
+        "azurerm_key_vault_managed_hardware_security_module_key"
+      ],
+      "reason": "Key, secret and certificate objects: deletes and replaces are already high via built-ins and recoverable while AZURE-KEYVAULT.1 keeps soft delete and purge protection; values are sensitive and never inspected."
+    },
+    {
+      "types": ["azurerm_key_vault_certificate_contacts", "azurerm_key_vault_certificate_issuer"],
+      "reason": "Certificate expiry contacts and issuer (CA account) configuration; no data-plane access grant."
+    },
+    {
+      "types": ["azurerm_key_vault_managed_hardware_security_module_key_rotation_policy"],
+      "reason": "Key rotation schedule for an HSM key; rotation keeps old versions, no access or retention change."
+    },
+    {
+      "types": ["azurerm_key_vault_managed_hardware_security_module_role_definition"],
+      "reason": "Custom Managed HSM role definitions take effect only when assigned, which AZURE-KEYVAULT.3 rates."
+    },
+    {
+      "types": [
+        "azurerm_key_vault_managed_storage_account",
+        "azurerm_key_vault_managed_storage_account_sas_token_definition"
+      ],
+      "reason": "Legacy Key Vault-managed storage account keys and SAS definitions (deprecated feature); storage key access itself is governed by AZURE-STORAGE.4."
+    },
+    {
+      "types": ["azurerm_dedicated_hardware_security_module"],
+      "reason": "Dedicated (Thales) HSM appliance in a delegated subnet; key material and access are managed inside the appliance, not in Terraform; deletes are high via built-ins."
+    }
+  ]
+}

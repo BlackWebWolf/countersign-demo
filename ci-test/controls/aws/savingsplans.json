@@ -1,0 +1,26 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SAVINGSPLANS.1",
+      "title": "Savings Plans purchases are irreversible financial commitments",
+      "severity": "high",
+      "description": "Creating a Savings Plan commits the account to an hourly spend for one or three years; it cannot be cancelled after the return window.",
+      "remediation": "Purchase Savings Plans only after a reviewed coverage analysis, approved by the finance owner.",
+      "category": "governance",
+      "pillar": "cost-optimization",
+      "area": "practice-cloud-financial-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/savingsplans_savings_plan"
+      ],
+      "match": {
+        "types": [
+          "aws_savingsplans_savings_plan"
+        ],
+        "actions": [
+          "create",
+          "replace"
+        ]
+      }
+    }
+  ]
+}

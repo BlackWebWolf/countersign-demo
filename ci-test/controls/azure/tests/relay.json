@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Relay SAS weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_relay_namespace_authorization_rule.t0",
+          "type": "azurerm_relay_namespace_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": false},
+            "after": {"name": "x", "manage": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-RELAY.1"]}
+  },
+  {
+    "name": "Relay SAS hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_relay_namespace_authorization_rule.t0",
+          "type": "azurerm_relay_namespace_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": true},
+            "after": {"name": "x", "manage": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-RELAY.1"]}
+  }
+]

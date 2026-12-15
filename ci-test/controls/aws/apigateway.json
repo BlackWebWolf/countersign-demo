@@ -1,0 +1,175 @@
+{
+  "controls": [
+    {
+      "id": "AWS-APIGATEWAY.1",
+      "title": "API Gateway method authorization must not be removed",
+      "severity": "critical",
+      "description": "Changing a method from IAM, Cognito or a custom authorizer to NONE makes it callable by anyone who can reach the API.",
+      "remediation": "Keep an authorizer on the method; for public endpoints create them explicitly as NONE and review them.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-control-access-to-api.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_method"
+      ],
+      "match": {
+        "types": ["aws_api_gateway_method"],
+        "attributes": [
+          {"path": "authorization", "op": "ne", "value": "NONE", "side": "before"},
+          {"path": "authorization", "op": "eq", "value": "NONE"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAY.2",
+      "title": "Private REST APIs must not become public",
+      "severity": "critical",
+      "description": "Switching endpoint type from PRIVATE to REGIONAL or EDGE exposes an API that was reachable only through VPC endpoints to the internet.",
+      "remediation": "Keep the API PRIVATE; publish a separate public API for external consumers.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_rest_api"
+      ],
+      "match": {
+        "types": ["aws_api_gateway_rest_api"],
+        "attributes": [
+          {"path": "endpoint_configuration.*.types", "op": "contains", "value": "PRIVATE", "side": "before"},
+          {"path": "endpoint_configuration.*.types", "op": "not_contains", "value": "PRIVATE"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAY.3",
+      "title": "REST API resource policies must not allow any principal without a condition",
+      "severity": "high",
+      "description": "An API policy statement that allows Principal \"*\" without a condition (for example aws:SourceVpce) lets any caller, from any VPC endpoint, invoke a private API.",
+      "remediation": "Limit the wildcard with aws:SourceVpce, aws:SourceVpc or aws:SourceIp conditions.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_rest_api_policy"
+      ],
+      "match": {
+        "types": ["aws_api_gateway_rest_api_policy", "aws_api_gateway_rest_api"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAY.4",
+      "title": "API Gateway access and execution logging must not be removed",
+      "severity": "high",
+      "description": "Removing a stage access log destination or turning execution logging OFF stops the request record used in incident response.",
+      "remediation": "Keep access logging on every stage; lower verbosity rather than turning it off.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_stage"
+      ],
+      "match": {
+        "types": ["aws_api_gateway_stage", "aws_api_gateway_method_settings"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "access_log_settings", "op": "empty", "value": false, "side": "before"},
+                  {"path": "access_log_settings", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.logging_level",
+                    "op": "in",
+                    "value": ["ERROR", "INFO"],
+                    "side": "before"
+                  },
+                  {"path": "settings.*.logging_level", "op": "eq", "value": "OFF"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-APIGATEWAY.5",
+      "title": "API Gateway domain TLS policy must not be downgraded",
+      "severity": "high",
+      "description": "A lower security policy lets clients negotiate TLS 1.0 and weak ciphers on the custom domain.",
+      "remediation": "Keep TLS_1_2 or a newer enhanced security policy.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-custom-domain-tls-version.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_domain_name"
+      ],
+      "match": {
+        "types": ["aws_api_gateway_domain_name"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "security_policy", "op": "ne", "value": "TLS_1_0", "side": "before"},
+              {"path": "security_policy", "op": "eq", "value": "TLS_1_0"}
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_api_gateway_account",
+        "aws_api_gateway_api_key",
+        "aws_api_gateway_authorizer",
+        "aws_api_gateway_base_path_mapping",
+        "aws_api_gateway_client_certificate",
+        "aws_api_gateway_deployment",
+        "aws_api_gateway_documentation_part",
+        "aws_api_gateway_documentation_version",
+        "aws_api_gateway_domain_name_access_association",
+        "aws_api_gateway_gateway_response",
+        "aws_api_gateway_integration",
+        "aws_api_gateway_integration_response",
+        "aws_api_gateway_method_response",
+        "aws_api_gateway_model",
+        "aws_api_gateway_request_validator",
+        "aws_api_gateway_resource",
+        "aws_api_gateway_rest_api_put",
+        "aws_api_gateway_usage_plan",
+        "aws_api_gateway_usage_plan_key",
+        "aws_api_gateway_vpc_link"
+      ],
+      "reason": "resources, integrations, responses, models, deployments, usage plans, API keys, client certificates, VPC links, documentation and account settings: API wiring and quotas; authorization, exposure and logging are checked by AWS-APIGATEWAY.1-.5"
+    }
+  ]
+}

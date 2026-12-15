@@ -1,0 +1,358 @@
+[
+  {
+    "name": "AWS-GLUE.1 fires: catalog encryption off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_data_catalog_encryption_settings.a",
+          "type": "aws_glue_data_catalog_encryption_settings",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "data_catalog_encryption_settings": [
+                {
+                  "encryption_at_rest": [
+                    {
+                      "catalog_encryption_mode": "SSE-KMS"
+                    }
+                  ],
+                  "connection_password_encryption": [
+                    {
+                      "return_connection_password_encrypted": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "data_catalog_encryption_settings": [
+                {
+                  "encryption_at_rest": [
+                    {
+                      "catalog_encryption_mode": "DISABLED"
+                    }
+                  ],
+                  "connection_password_encryption": [
+                    {
+                      "return_connection_password_encrypted": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GLUE.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.1 quiet: fully encrypted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_data_catalog_encryption_settings.a",
+          "type": "aws_glue_data_catalog_encryption_settings",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "data_catalog_encryption_settings": [
+                {
+                  "encryption_at_rest": [
+                    {
+                      "catalog_encryption_mode": "SSE-KMS"
+                    }
+                  ],
+                  "connection_password_encryption": [
+                    {
+                      "return_connection_password_encrypted": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLUE.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.2 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_resource_policy.a",
+          "type": "aws_glue_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-GLUE.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.2 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_resource_policy.a",
+          "type": "aws_glue_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-GLUE.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.2 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_resource_policy.a",
+          "type": "aws_glue_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLUE.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.2 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_resource_policy.a",
+          "type": "aws_glue_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLUE.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.3 fires: S3 encryption off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_security_configuration.a",
+          "type": "aws_glue_security_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "encryption_configuration": [
+                {
+                  "s3_encryption": [
+                    {
+                      "s3_encryption_mode": "DISABLED"
+                    }
+                  ],
+                  "cloudwatch_encryption": [
+                    {
+                      "cloudwatch_encryption_mode": "SSE-KMS"
+                    }
+                  ],
+                  "job_bookmarks_encryption": [
+                    {
+                      "job_bookmarks_encryption_mode": "CSE-KMS"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GLUE.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.3 quiet: all encrypted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_security_configuration.a",
+          "type": "aws_glue_security_configuration",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "encryption_configuration": [
+                {
+                  "s3_encryption": [
+                    {
+                      "s3_encryption_mode": "SSE-KMS"
+                    }
+                  ],
+                  "cloudwatch_encryption": [
+                    {
+                      "cloudwatch_encryption_mode": "SSE-KMS"
+                    }
+                  ],
+                  "job_bookmarks_encryption": [
+                    {
+                      "job_bookmarks_encryption_mode": "CSE-KMS"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLUE.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.4 fires: crawler deletes tables",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_crawler.a",
+          "type": "aws_glue_crawler",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "schema_change_policy": [
+                {
+                  "delete_behavior": "LOG"
+                }
+              ]
+            },
+            "after": {
+              "schema_change_policy": [
+                {
+                  "delete_behavior": "DELETE_FROM_DATABASE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GLUE.4"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GLUE.4 quiet: crawler deprecates",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_glue_crawler.a",
+          "type": "aws_glue_crawler",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "schema_change_policy": [
+                {
+                  "delete_behavior": "DELETE_FROM_DATABASE"
+                }
+              ]
+            },
+            "after": {
+              "schema_change_policy": [
+                {
+                  "delete_behavior": "DEPRECATE_IN_DATABASE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GLUE.4"
+      ]
+    }
+  }
+]

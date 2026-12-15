@@ -1,0 +1,104 @@
+{
+  "controls": [
+    {
+      "id": "AWS-ELASTICACHE.1",
+      "title": "ElastiCache automatic snapshots must not be disabled",
+      "severity": "critical",
+      "description": "Setting snapshot_retention_limit to 0 stops automatic backups and deletes the existing automatic snapshots.",
+      "remediation": "Keep a retention of at least one day for caches holding data that is not trivially rebuilt.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/backups-automatic.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group"
+      ],
+      "match": {
+        "types": ["aws_elasticache_cluster", "aws_elasticache_replication_group", "aws_elasticache_serverless_cache"],
+        "attributes": [
+          {"path": "snapshot_retention_limit", "op": "gt", "value": 0, "side": "before"},
+          {"path": "snapshot_retention_limit", "op": "eq", "value": 0}
+        ]
+      }
+    },
+    {
+      "id": "AWS-ELASTICACHE.2",
+      "title": "ElastiCache snapshot retention must not be shortened",
+      "severity": "high",
+      "description": "Shorter retention removes the oldest automatic snapshots.",
+      "remediation": "Keep or lengthen retention.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/backups-automatic.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_replication_group"
+      ],
+      "match": {
+        "types": ["aws_elasticache_cluster", "aws_elasticache_replication_group", "aws_elasticache_serverless_cache"],
+        "attributes": [{"path": "snapshot_retention_limit", "op": "decreased"}]
+      }
+    },
+    {
+      "id": "AWS-ELASTICACHE.3",
+      "title": "ElastiCache in-transit encryption and authentication must not be weakened",
+      "severity": "high",
+      "description": "Turning transit encryption off or to preferred, or creating a user that needs no password, lets clients connect in plaintext or without credentials.",
+      "remediation": "Keep transit_encryption_enabled with mode required, and require passwords or IAM authentication for users.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/in-transit-encryption.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_user"
+      ],
+      "match": {
+        "types": ["aws_elasticache_replication_group", "aws_elasticache_cluster", "aws_elasticache_user"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "transit_encryption_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "transit_encryption_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "transit_encryption_mode", "op": "eq", "value": "required", "side": "before"},
+                  {"path": "transit_encryption_mode", "op": "eq", "value": "preferred"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "no_password_required", "op": "eq", "value": true},
+                  {"path": "no_password_required", "op": "changed"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "authentication_mode.*.type", "op": "eq", "value": "no-password-required"},
+                  {"path": "authentication_mode.*.type", "op": "changed"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_elasticache_global_replication_group",
+        "aws_elasticache_parameter_group",
+        "aws_elasticache_reserved_cache_node",
+        "aws_elasticache_subnet_group",
+        "aws_elasticache_user_group",
+        "aws_elasticache_user_group_association"
+      ],
+      "reason": "parameter and subnet groups, user groups, reserved nodes and global datastores: tuning and placement; the caches themselves are built-in stateful types (aws_elasticache_*)"
+    }
+  ]
+}

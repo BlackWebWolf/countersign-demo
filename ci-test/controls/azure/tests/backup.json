@@ -1,0 +1,106 @@
+[
+  {
+    "name": "backups weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_recovery_services_vault.t0",
+          "type": "azurerm_recovery_services_vault",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "v", "immutability": "Locked", "storage_mode_type": "GeoRedundant"},
+            "after": {"name": "v", "immutability": "Disabled", "storage_mode_type": "GeoRedundant"}
+          }
+        },
+        {
+          "address": "azurerm_backup_protected_vm.t0",
+          "type": "azurerm_backup_protected_vm",
+          "change": {"actions": ["delete"], "before": {"source_vm_id": "vm", "backup_policy_id": "p"}, "after": null}
+        },
+        {
+          "address": "azurerm_backup_policy_vm.t0",
+          "type": "azurerm_backup_policy_vm",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "daily",
+              "retention_daily": [{"count": 30}],
+              "retention_weekly": [{"count": 12, "weekdays": ["Sunday"]}]
+            },
+            "after": {
+              "name": "daily",
+              "retention_daily": [{"count": 7}],
+              "retention_weekly": [{"count": 12, "weekdays": ["Sunday"]}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-BACKUP.1", "AZURE-BACKUP.2", "AZURE-BACKUP.3"]}
+  },
+  {
+    "name": "data protection vault soft delete off and policy duration changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_data_protection_backup_vault.t0",
+          "type": "azurerm_data_protection_backup_vault",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "bv", "soft_delete": "On", "redundancy": "GeoRedundant"},
+            "after": {"name": "bv", "soft_delete": "Off", "redundancy": "GeoRedundant"}
+          }
+        },
+        {
+          "address": "azurerm_data_protection_backup_policy_disk.t0",
+          "type": "azurerm_data_protection_backup_policy_disk",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "p", "default_retention_duration": "P30D"},
+            "after": {"name": "p", "default_retention_duration": "P7D"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-BACKUP.1", "AZURE-BACKUP.3"], "not_rules": ["AZURE-BACKUP.2"]}
+  },
+  {
+    "name": "backups strengthened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_recovery_services_vault.t0",
+          "type": "azurerm_recovery_services_vault",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "v", "immutability": "Unlocked", "storage_mode_type": "LocallyRedundant"},
+            "after": {"name": "v", "immutability": "Locked", "storage_mode_type": "GeoRedundant"}
+          }
+        },
+        {
+          "address": "azurerm_backup_protected_vm.t0",
+          "type": "azurerm_backup_protected_vm",
+          "change": {"actions": ["create"], "before": null, "after": {"source_vm_id": "vm", "backup_policy_id": "p"}}
+        },
+        {
+          "address": "azurerm_backup_policy_vm.t0",
+          "type": "azurerm_backup_policy_vm",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "daily",
+              "retention_daily": [{"count": 30}],
+              "retention_weekly": [{"count": 12, "weekdays": ["Sunday"]}]
+            },
+            "after": {
+              "name": "daily",
+              "retention_daily": [{"count": 60}],
+              "retention_weekly": [{"count": 12, "weekdays": ["Sunday"]}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-BACKUP.1", "AZURE-BACKUP.2", "AZURE-BACKUP.3"]}
+  }
+]

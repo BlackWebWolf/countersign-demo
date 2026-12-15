@@ -1,0 +1,61 @@
+{
+  "controls": [
+    {
+      "id": "GCP-APIKEYS.1",
+      "title": "API keys must be restricted",
+      "severity": "high",
+      "description": "An unrestricted API key works from any client against every enabled API it can call, and keys leak easily in apps and repositories.",
+      "remediation": "Add API targets plus browser, server, Android or iOS application restrictions to every key.",
+      "category": "secrets",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://cloud.google.com/docs/authentication/api-keys#api_key_restrictions"
+      ],
+      "match": {
+        "types": [
+          "google_apikeys_key"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "restrictions",
+                "op": "empty"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "restrictions.*.api_targets",
+                    "op": "empty"
+                  },
+                  {
+                    "path": "restrictions.*.browser_key_restrictions",
+                    "op": "empty"
+                  },
+                  {
+                    "path": "restrictions.*.server_key_restrictions",
+                    "op": "empty"
+                  },
+                  {
+                    "path": "restrictions.*.android_key_restrictions",
+                    "op": "empty"
+                  },
+                  {
+                    "path": "restrictions.*.ios_key_restrictions",
+                    "op": "empty"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

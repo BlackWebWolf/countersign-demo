@@ -1,0 +1,256 @@
+{
+  "controls": [
+    {
+      "id": "GCP-LOGGING.1",
+      "title": "Audit log configuration must not be removed or narrowed",
+      "severity": "critical",
+      "description": "Removing an audit config, a log type or adding exempted members stops Data Access audit logs being written for those principals or services.",
+      "remediation": "Keep audit configs for allServices; avoid exemptions, or scope them to non-human pipeline identities after review.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/logging/docs/audit/configure-data-access"
+      ],
+      "match": {
+        "types": [
+          "google_project_iam_audit_config",
+          "google_folder_iam_audit_config",
+          "google_organization_iam_audit_config"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "audit_log_config.*.log_type",
+                "op": "removed",
+                "set": true
+              },
+              {
+                "path": "audit_log_config.*.exempted_members",
+                "op": "added",
+                "set": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-LOGGING.2",
+      "title": "Log sinks must not be deleted, disabled or redirected",
+      "severity": "critical",
+      "description": "Sinks export audit and security logs to long-term or central storage; deleting, disabling or re-pointing one silently ends that trail.",
+      "remediation": "Add the new sink before removing the old one; keep central security sinks owned by the security team.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/logging/docs/export/configure_export_v2",
+        "https://cloud.google.com/logging/docs/routing/overview"
+      ],
+      "match": {
+        "types": [
+          "google_logging_project_sink",
+          "google_logging_folder_sink",
+          "google_logging_organization_sink",
+          "google_logging_billing_account_sink"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "destination",
+                "op": "changed"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "disabled",
+                    "op": "eq",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {
+                    "path": "disabled",
+                    "op": "eq",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "path": "filter",
+                "op": "changed"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "include_children",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "include_children",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "path": "exclusions",
+                "op": "added"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-LOGGING.3",
+      "title": "Log exclusions need review",
+      "severity": "high",
+      "description": "Exclusions drop matching logs before they are stored; a broad filter can discard audit or security logs.",
+      "remediation": "Exclude only high-volume, non-security logs, never cloudaudit.googleapis.com; prefer sampling or a cheaper bucket.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/logging/docs/routing/overview#exclusions"
+      ],
+      "match": {
+        "types": [
+          "google_logging_project_exclusion",
+          "google_logging_folder_exclusion",
+          "google_logging_organization_exclusion",
+          "google_logging_billing_account_exclusion"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "not": {
+              "path": "disabled",
+              "op": "eq",
+              "value": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-LOGGING.4",
+      "title": "Log bucket retention must not be shortened",
+      "severity": "high",
+      "description": "Shortening retention deletes older logs needed for investigations and compliance.",
+      "remediation": "Keep retention_days at or above the investigation and compliance window; lock buckets that hold audit logs.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/logging/docs/buckets#custom-retention"
+      ],
+      "match": {
+        "types": [
+          "google_logging_project_bucket_config",
+          "google_logging_folder_bucket_config",
+          "google_logging_organization_bucket_config",
+          "google_logging_billing_account_bucket_config"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "retention_days",
+                "op": "decreased"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "locked",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "locked",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-LOGGING.5",
+      "title": "Default log sinks must not be turned off for an org or folder",
+      "severity": "critical",
+      "description": "disable_default_sink stops _Default sinks in every new project below, so their logs are not stored unless another sink exists.",
+      "remediation": "Keep default sinks, or route logs centrally with an aggregated sink before disabling them.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/logging/docs/default-settings"
+      ],
+      "match": {
+        "types": [
+          "google_logging_organization_settings",
+          "google_logging_folder_settings"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "disable_default_sink",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "path": "disable_default_sink",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_logging_metric"
+      ],
+      "reason": "Log-based metrics feed alerting; alert policies themselves are covered by the observability catalogue (OBS-*); deletes are high via built-ins"
+    },
+    {
+      "types": [
+        "google_logging_log_view",
+        "google_logging_log_scope",
+        "google_logging_saved_query",
+        "google_logging_linked_dataset"
+      ],
+      "reason": "Log views, scopes, saved queries and BigQuery linked datasets: read paths over stored logs; access is IAM (GCP-IAM.*); nothing stops logs being written"
+    }
+  ]
+}

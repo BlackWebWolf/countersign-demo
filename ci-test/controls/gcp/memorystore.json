@@ -1,0 +1,139 @@
+{
+  "controls": [
+    {
+      "id": "GCP-MEMORYSTORE.1",
+      "title": "Memorystore authentication and in-transit encryption must stay on",
+      "severity": "high",
+      "description": "Turning off AUTH/IAM authorization or TLS lets anything on the network read and write the cache in clear text.",
+      "remediation": "Keep auth_enabled / IAM_AUTH authorization and SERVER_AUTHENTICATION transit encryption.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/memorystore/docs/redis/about-redis-auth",
+        "https://cloud.google.com/memorystore/docs/redis/about-in-transit-encryption"
+      ],
+      "match": {
+        "types": [
+          "google_redis_instance",
+          "google_redis_cluster",
+          "google_memorystore_instance"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "auth_enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "auth_enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "authorization_mode",
+                    "op": "eq",
+                    "value": "AUTH_MODE_IAM_AUTH",
+                    "side": "before"
+                  },
+                  {
+                    "path": "authorization_mode",
+                    "op": "eq",
+                    "value": "AUTH_MODE_DISABLED"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "authorization_mode",
+                    "op": "eq",
+                    "value": "IAM_AUTH",
+                    "side": "before"
+                  },
+                  {
+                    "path": "authorization_mode",
+                    "op": "eq",
+                    "value": "AUTH_DISABLED"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "SERVER_AUTHENTICATION",
+                    "side": "before"
+                  },
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "DISABLED"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "TRANSIT_ENCRYPTION_MODE_SERVER_AUTHENTICATION",
+                    "side": "before"
+                  },
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "TRANSIT_ENCRYPTION_MODE_DISABLED"
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "SERVER_AUTHENTICATION",
+                    "side": "before"
+                  },
+                  {
+                    "path": "transit_encryption_mode",
+                    "op": "eq",
+                    "value": "TRANSIT_ENCRYPTION_DISABLED"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_redis_cluster_acl_policy",
+        "google_redis_cluster_token_auth_user",
+        "google_redis_cluster_user_created_connections",
+        "google_memorystore_acl_policy",
+        "google_memorystore_instance_desired_user_created_endpoints"
+      ],
+      "reason": "ACL policies, token users and PSC endpoints of cache clusters: access within the VPC; changes are medium/high via built-ins"
+    },
+    {
+      "types": [
+        "google_memcache_instance"
+      ],
+      "reason": "Memcached instances: volatile cache with no persistence, auth or public endpoint settings"
+    }
+  ]
+}

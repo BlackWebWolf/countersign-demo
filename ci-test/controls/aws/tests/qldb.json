@@ -1,0 +1,141 @@
+[
+  {
+    "name": "AWS-QLDB.1 fires: protection off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_qldb_ledger.a",
+          "type": "aws_qldb_ledger",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "deletion_protection": true,
+              "permissions_mode": "STANDARD"
+            },
+            "after": {
+              "deletion_protection": false,
+              "permissions_mode": "STANDARD"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-QLDB.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QLDB.1 fires: ledger deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_qldb_ledger.a",
+          "type": "aws_qldb_ledger",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "deletion_protection": false,
+              "permissions_mode": "STANDARD"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-QLDB.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QLDB.1 quiet: protection on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_qldb_ledger.a",
+          "type": "aws_qldb_ledger",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "deletion_protection": false,
+              "permissions_mode": "STANDARD"
+            },
+            "after": {
+              "deletion_protection": true,
+              "permissions_mode": "STANDARD"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-QLDB.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QLDB.2 fires: allow-all ledger",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_qldb_ledger.a",
+          "type": "aws_qldb_ledger",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "permissions_mode": "ALLOW_ALL",
+              "deletion_protection": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-QLDB.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-QLDB.2 quiet: standard ledger",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_qldb_ledger.a",
+          "type": "aws_qldb_ledger",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "permissions_mode": "STANDARD",
+              "deletion_protection": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-QLDB.2"
+      ]
+    }
+  }
+]

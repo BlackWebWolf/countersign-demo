@@ -1,0 +1,45 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-DATABRICKS.1",
+      "title": "Databricks public access and secure cluster connectivity must stay on",
+      "severity": "high",
+      "description": "Public workspace access exposes the UI and APIs to every network; turning off secure cluster connectivity gives cluster nodes public IPs.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/databricks/security/network/classic/secure-cluster-connectivity",
+        "https://learn.microsoft.com/en-us/azure/databricks/security/network/front-end/front-end-private-connect"
+      ],
+      "match": {
+        "types": ["azurerm_databricks_workspace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "custom_parameters.*.no_public_ip", "op": "eq", "value": true, "side": "before"},
+                  {"path": "custom_parameters.*.no_public_ip", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_databricks_access_connector", "azurerm_databricks_workspace_root_dbfs_customer_managed_key"],
+      "reason": "Managed identity connector for Unity Catalog and DBFS encryption key; removals are deletes rated high via built-ins."
+    }
+  ]
+}

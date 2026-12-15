@@ -1,0 +1,88 @@
+{
+  "controls": [
+    {
+      "id": "AWS-DX.1",
+      "title": "Direct Connect routing changes reroute hybrid traffic",
+      "severity": "high",
+      "description": "Gateway associations, their allowed prefixes and virtual interfaces decide which networks are reachable over Direct Connect.",
+      "remediation": "Change advertised prefixes and virtual interfaces in dedicated changes with the network team, with a fallback path ready.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dx_gateway_association"
+      ],
+      "match": {
+        "types": [
+          "aws_dx_gateway_association",
+          "aws_dx_gateway_association_proposal",
+          "aws_dx_private_virtual_interface",
+          "aws_dx_public_virtual_interface",
+          "aws_dx_transit_virtual_interface",
+          "aws_dx_hosted_private_virtual_interface",
+          "aws_dx_hosted_public_virtual_interface",
+          "aws_dx_hosted_transit_virtual_interface",
+          "aws_dx_bgp_peer",
+          "aws_dx_gateway"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-DX.2",
+      "title": "Direct Connect MACsec encryption must not be relaxed",
+      "severity": "high",
+      "description": "encryption_mode no_encrypt or should_encrypt lets traffic cross the link without MACsec.",
+      "remediation": "Keep encryption_mode must_encrypt on MACsec-capable connections.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dx_connection"
+      ],
+      "match": {
+        "types": [
+          "aws_dx_connection"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "path": "encryption_mode",
+            "op": "eq",
+            "value": "must_encrypt",
+            "side": "before"
+          },
+          {
+            "not": {
+              "path": "encryption_mode",
+              "op": "eq",
+              "value": "must_encrypt",
+              "side": "after"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_dx_connection_association",
+        "aws_dx_connection_confirmation",
+        "aws_dx_hosted_connection",
+        "aws_dx_hosted_private_virtual_interface_accepter",
+        "aws_dx_hosted_public_virtual_interface_accepter",
+        "aws_dx_hosted_transit_virtual_interface_accepter",
+        "aws_dx_lag",
+        "aws_dx_macsec_key_association"
+      ],
+      "reason": "Connections, LAGs, hosted connections, confirmations/accepters and MACsec key associations are physical-port and ownership plumbing; deletes and replaces are already high via built-ins, and routing is AWS-DX.1."
+    }
+  ]
+}

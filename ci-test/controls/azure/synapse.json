@@ -1,0 +1,154 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-SYNAPSE.1",
+      "title": "Synapse firewall rules must not allow the whole internet",
+      "severity": "critical",
+      "description": "A workspace firewall rule from 0.0.0.0 to 255.255.255.255 exposes SQL and development endpoints to every internet address.",
+      "remediation": "Allow specific ranges or use managed private endpoints with public access disabled.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/synapse-analytics/security/synapse-workspace-ip-firewall"],
+      "match": {
+        "types": ["azurerm_synapse_firewall_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "start_ip_address", "op": "eq", "value": "0.0.0.0"},
+          {"path": "end_ip_address", "op": "eq", "value": "255.255.255.255"}
+        ]
+      }
+    },
+    {
+      "id": "AZURE-SYNAPSE.2",
+      "title": "Synapse network isolation and Entra-only auth must not be weakened",
+      "severity": "high",
+      "description": "Public network access, the 'allow Azure services' rule, disabled exfiltration protection or SQL logins widen who can reach the workspace or where data can go.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/synapse-analytics/security/workspace-data-exfiltration-protection",
+        "https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/active-directory-authentication"
+      ],
+      "match": {
+        "types": ["azurerm_synapse_workspace", "azurerm_synapse_firewall_rule"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "data_exfiltration_protection_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "data_exfiltration_protection_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "azuread_authentication_only", "op": "eq", "value": true, "side": "before"},
+                  {"path": "azuread_authentication_only", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "start_ip_address", "op": "eq", "value": "0.0.0.0"},
+                  {"path": "end_ip_address", "op": "eq", "value": "0.0.0.0"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-SYNAPSE.3",
+      "title": "Synapse auditing and threat detection must not be turned off",
+      "severity": "critical",
+      "description": "Workspace and SQL pool auditing and security alert policies record and alert on data access; disabling them removes the audit trail.",
+      "remediation": "Keep auditing with log monitoring and the security alert policy enabled.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://learn.microsoft.com/en-us/azure/azure-sql/database/auditing-overview"],
+      "match": {
+        "types": [
+          "azurerm_synapse_workspace_extended_auditing_policy",
+          "azurerm_synapse_sql_pool_extended_auditing_policy",
+          "azurerm_synapse_workspace_security_alert_policy",
+          "azurerm_synapse_sql_pool_security_alert_policy"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "log_monitoring_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "log_monitoring_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "retention_in_days", "op": "decreased", "zero_means": "unlimited"},
+              {
+                "all_of": [
+                  {"path": "policy_state", "op": "eq", "value": "Enabled", "side": "before"},
+                  {"path": "policy_state", "op": "eq", "value": "Disabled"}
+                ]
+              },
+              {"path": "synapse_workspace_id", "op": "removed"},
+              {"path": "sql_pool_id", "op": "removed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-SYNAPSE.4",
+      "title": "Synapse SQL pools must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a dedicated SQL pool destroys the warehouse data unless a restore point outlives it.",
+      "remediation": "Pause pools to save cost; delete only after a verified restore point.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/backup-and-restore"],
+      "match": {"types": ["azurerm_synapse_sql_pool"], "actions": ["delete", "replace"]}
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "azurerm_synapse_role_assignment",
+        "azurerm_synapse_workspace_aad_admin",
+        "azurerm_synapse_workspace_sql_aad_admin"
+      ],
+      "reason": "Synapse RBAC role grants and Entra admins inside the workspace; grants are reviewed like role assignments, removals are high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_synapse_spark_pool",
+        "azurerm_synapse_integration_runtime_azure",
+        "azurerm_synapse_integration_runtime_self_hosted",
+        "azurerm_synapse_linked_service",
+        "azurerm_synapse_managed_private_endpoint",
+        "azurerm_synapse_private_link_hub",
+        "azurerm_synapse_sql_pool_workload_classifier",
+        "azurerm_synapse_sql_pool_workload_group",
+        "azurerm_synapse_workspace_key"
+      ],
+      "reason": "Compute pools, runtimes, linked services and workload management; no inbound exposure, deletes are high via built-ins."
+    },
+    {
+      "types": [
+        "azurerm_synapse_sql_pool_vulnerability_assessment",
+        "azurerm_synapse_sql_pool_vulnerability_assessment_baseline",
+        "azurerm_synapse_workspace_vulnerability_assessment"
+      ],
+      "reason": "Vulnerability scans and baselines; removal is a delete rated high via built-ins, alert policy weakening is AZURE-SYNAPSE.3."
+    }
+  ]
+}

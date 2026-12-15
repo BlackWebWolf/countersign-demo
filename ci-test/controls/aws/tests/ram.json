@@ -1,0 +1,57 @@
+[
+  {
+    "name": "AWS-RAM.1 fires: external principals allowed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ram_resource_share.a",
+          "type": "aws_ram_resource_share",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "allow_external_principals": false
+            },
+            "after": {
+              "allow_external_principals": true
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-RAM.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-RAM.1 quiet: external principals blocked",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ram_resource_share.a",
+          "type": "aws_ram_resource_share",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "allow_external_principals": true
+            },
+            "after": {
+              "allow_external_principals": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-RAM.1"
+      ]
+    }
+  }
+]

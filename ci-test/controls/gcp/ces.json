@@ -1,0 +1,19 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_ces_agent",
+        "google_ces_app",
+        "google_ces_app_root_agent_association",
+        "google_ces_app_version",
+        "google_ces_deployment",
+        "google_ces_example",
+        "google_ces_guardrail",
+        "google_ces_tool",
+        "google_ces_toolset"
+      ],
+      "reason": "Customer Engagement Suite agent apps, tools and guardrails: conversational configuration; tool credentials and access are IAM and Secret Manager (GCP-IAM.*, GCP-SECRETMANAGER.*)"
+    }
+  ]
+}

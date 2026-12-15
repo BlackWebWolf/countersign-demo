@@ -1,0 +1,78 @@
+{
+  "controls": [
+    {
+      "id": "K8S-IMAGE.1",
+      "title": "Images must not move to the implicit default registry",
+      "severity": "high",
+      "description": "An image without a registry host is pulled from Docker Hub; moving a workload whose images all named a registry to such an image changes who supplies the code.",
+      "remediation": "Name the registry host in every image reference and mirror public images into the registry you control.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://kubernetes.io/docs/concepts/containers/images/#image-names"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "containers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "not_matches", "value": "^([^/]*[.:][^/]*|localhost)/"}]}, {"path": "containers", "side": "before", "quantifier": "all", "element": [{"path": "image", "op": "matches", "value": "^([^/]*[.:][^/]*|localhost)/"}]}]},
+            {"all_of": [{"path": "initContainers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "not_matches", "value": "^([^/]*[.:][^/]*|localhost)/"}]}, {"path": "initContainers", "side": "before", "quantifier": "all", "element": [{"path": "image", "op": "matches", "value": "^([^/]*[.:][^/]*|localhost)/"}]}]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-IMAGE.2",
+      "title": "Images pinned by digest must not be replaced by tags",
+      "severity": "high",
+      "description": "A digest names exactly the image that was reviewed; a tag can be moved to other content after review.",
+      "remediation": "Keep the @sha256 digest and update it with the new image.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://kubernetes.io/docs/concepts/containers/images/#image-names"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "containers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "not_matches", "value": "@sha256:[0-9a-f]{64}$"}]}, {"path": "containers", "side": "before", "quantifier": "all", "element": [{"path": "image", "op": "matches", "value": "@sha256:[0-9a-f]{64}$"}]}]},
+            {"all_of": [{"path": "initContainers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "not_matches", "value": "@sha256:[0-9a-f]{64}$"}]}, {"path": "initContainers", "side": "before", "quantifier": "all", "element": [{"path": "image", "op": "matches", "value": "@sha256:[0-9a-f]{64}$"}]}]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "K8S-IMAGE.3",
+      "title": "Images must not use the latest tag or no tag",
+      "severity": "high",
+      "description": "latest (or no tag, which means latest) resolves at pull time: nodes can run different code, and none of it is what was reviewed.",
+      "remediation": "Use a fixed version tag, or better a digest.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://kubernetes.io/docs/concepts/containers/images/#updating-images",
+        "https://kubernetes.io/docs/concepts/containers/images/#image-names"
+      ],
+      "match": {
+        "types": ["k8s:core/Pod", "k8s:core/ReplicationController", "k8s:core/PodTemplate", "k8s:apps/Deployment", "k8s:apps/StatefulSet", "k8s:apps/DaemonSet", "k8s:apps/ReplicaSet", "k8s:batch/Job", "k8s:batch/CronJob"],
+        "view": "pod",
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "containers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "matches", "value": ":latest$|^[^@]*/[^/:@]+$|^[^/:@]+$"}]}, {"any_of": [{"path": "containers", "op": "exists", "value": false, "side": "before"}, {"path": "containers", "side": "before", "quantifier": "none", "element": [{"path": "image", "op": "matches", "value": ":latest$|^[^@]*/[^/:@]+$|^[^/:@]+$"}]}]}]},
+            {"all_of": [{"path": "initContainers", "side": "after", "quantifier": "any", "element": [{"path": "image", "op": "matches", "value": ":latest$|^[^@]*/[^/:@]+$|^[^/:@]+$"}]}, {"any_of": [{"path": "initContainers", "op": "exists", "value": false, "side": "before"}, {"path": "initContainers", "side": "before", "quantifier": "none", "element": [{"path": "image", "op": "matches", "value": ":latest$|^[^@]*/[^/:@]+$|^[^/:@]+$"}]}]}]}
+          ]}
+        ]
+      }
+    }
+  ],
+  "reviewed": []
+}

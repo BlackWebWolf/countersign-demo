@@ -1,0 +1,124 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SMSVOICE.1",
+      "title": "SMS phone numbers and sender IDs must keep deletion protection",
+      "severity": "critical",
+      "description": "A released origination number or sender ID may be impossible to re-register, breaking customer messaging.",
+      "remediation": "Keep deletion_protection_enabled true; release numbers only in a dedicated, reviewed change.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/pinpointsmsvoicev2_phone_number"
+      ],
+      "match": {
+        "types": [
+          "aws_pinpointsmsvoicev2_phone_number",
+          "aws_pinpointsmsvoicev2_sender_id",
+          "aws_pinpointsmsvoicev2_pool"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_protection_enabled",
+                    "op": "eq",
+                    "value": false
+                  },
+                  {
+                    "path": "deletion_protection_enabled",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "path": "deletion_protection_enabled",
+                  "op": "exists",
+                  "side": "after"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-SMSVOICE.2",
+      "title": "SMS and voice policy must not allow any principal unconditionally",
+      "severity": "critical",
+      "description": "A statement that allows Principal \"*\" without a condition opens the SMS and voice resource to every AWS account and anonymous callers.",
+      "remediation": "Name specific account or role principals, or add a condition such as aws:PrincipalOrgID or aws:SourceAccount.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/pinpointsmsvoicev2_resource_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_pinpointsmsvoicev2_resource_policy"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {
+                "path": "Effect",
+                "op": "eq",
+                "value": "Allow"
+              },
+              {
+                "any_of": [
+                  {
+                    "path": "Principal",
+                    "op": "eq",
+                    "value": "*"
+                  },
+                  {
+                    "path": "Principal.AWS",
+                    "op": "eq",
+                    "value": "*"
+                  }
+                ]
+              },
+              {
+                "path": "Condition",
+                "op": "empty"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_pinpointsmsvoicev2_account_default_protect_configuration",
+        "aws_pinpointsmsvoicev2_configuration_set",
+        "aws_pinpointsmsvoicev2_event_destination",
+        "aws_pinpointsmsvoicev2_keyword",
+        "aws_pinpointsmsvoicev2_opt_out_list",
+        "aws_pinpointsmsvoicev2_protect_configuration",
+        "aws_pinpointsmsvoicev2_protect_configuration_association"
+      ],
+      "reason": "Configuration sets, event destinations, keywords, opt-out lists and protect configurations shape messaging behaviour; deletes are already high via built-ins."
+    }
+  ]
+}

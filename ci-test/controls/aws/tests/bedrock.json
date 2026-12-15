@@ -1,0 +1,272 @@
+[
+  {
+    "name": "AWS-BEDROCK.1 fires: logging configuration deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_model_invocation_logging_configuration.a",
+          "type": "aws_bedrock_model_invocation_logging_configuration",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "logging_config": [
+                {
+                  "text_data_delivery_enabled": true
+                }
+              ]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BEDROCK.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.1 fires: text delivery off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_model_invocation_logging_configuration.a",
+          "type": "aws_bedrock_model_invocation_logging_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "logging_config": [
+                {
+                  "text_data_delivery_enabled": true
+                }
+              ]
+            },
+            "after": {
+              "logging_config": [
+                {
+                  "text_data_delivery_enabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BEDROCK.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.1 quiet: destination bucket changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_model_invocation_logging_configuration.a",
+          "type": "aws_bedrock_model_invocation_logging_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "logging_config": [
+                {
+                  "text_data_delivery_enabled": true,
+                  "s3_config": [
+                    {
+                      "bucket_name": "a"
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "logging_config": [
+                {
+                  "text_data_delivery_enabled": true,
+                  "s3_config": [
+                    {
+                      "bucket_name": "b"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BEDROCK.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.2 fires: policy opened to Principal *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_guardrail_resource_policy.a",
+          "type": "aws_bedrock_guardrail_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-BEDROCK.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.2 fires: policy created with AWS *",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_guardrail_resource_policy.a",
+          "type": "aws_bedrock_guardrail_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"*\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-BEDROCK.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.2 quiet: policy narrowed to one account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_guardrail_resource_policy.a",
+          "type": "aws_bedrock_guardrail_resource_policy",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            },
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"AWS\": \"arn:aws:iam::000000000000:root\"}, \"Action\": \"x:Get*\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BEDROCK.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.2 quiet: Principal * limited by organization condition",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_guardrail_resource_policy.a",
+          "type": "aws_bedrock_guardrail_resource_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"x:Get*\", \"Resource\": \"*\", \"Condition\": {\"StringEquals\": {\"aws:PrincipalOrgID\": \"o-example\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BEDROCK.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.3 fires: enforcement removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_enforced_guardrail_configuration.a",
+          "type": "aws_bedrock_enforced_guardrail_configuration",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "guardrail_arn": "arn:aws:bedrock:eu-west-1:000000000000:guardrail/x"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-BEDROCK.3"
+      ]
+    }
+  },
+  {
+    "name": "AWS-BEDROCK.3 quiet: version bumped",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_bedrock_enforced_guardrail_configuration.a",
+          "type": "aws_bedrock_enforced_guardrail_configuration",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "guardrail_version": "1"
+            },
+            "after": {
+              "guardrail_version": "2"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-BEDROCK.3"
+      ]
+    }
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SSOADMIN.1",
+      "title": "Permission sets must not grant administrator access",
+      "severity": "critical",
+      "description": "Attaching AdministratorAccess or IAMFullAccess, or an inline policy allowing \"*\", \"iam:*\" or \"sts:*\", gives everyone assigned the permission set full control of their accounts.",
+      "remediation": "Use least-privilege permission sets; keep administrator access to a break-glass set with its own assignment review.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssoadmin_managed_policy_attachment"
+      ],
+      "match": {
+        "types": [
+          "aws_ssoadmin_managed_policy_attachment",
+          "aws_ssoadmin_managed_policy_attachments_exclusive",
+          "aws_ssoadmin_permission_set_inline_policy"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "managed_policy_arn",
+                "op": "matches",
+                "value": ":iam::aws:policy/(AdministratorAccess|IAMFullAccess)$"
+              },
+              {
+                "path": "managed_policy_arns.*",
+                "op": "matches",
+                "value": ":iam::aws:policy/(AdministratorAccess|IAMFullAccess)$"
+              },
+              {
+                "path": "inline_policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {"path": "Action", "op": "in", "value": ["*", "iam:*", "sts:*"]}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-SSOADMIN.2",
+      "title": "IAM Identity Center account assignments grant human access",
+      "severity": "high",
+      "description": "An account assignment gives a user or group a permission set in an account.",
+      "remediation": "Assign groups, not individuals, and review which permission set and account the assignment grants.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/singlesignon/latest/userguide/useraccess.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssoadmin_account_assignment"
+      ],
+      "match": {
+        "types": ["aws_ssoadmin_account_assignment", "aws_ssoadmin_application_assignment"],
+        "actions": ["create", "update", "replace"]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_ssoadmin_application",
+        "aws_ssoadmin_application_access_scope",
+        "aws_ssoadmin_application_assignment_configuration",
+        "aws_ssoadmin_customer_managed_policy_attachment",
+        "aws_ssoadmin_customer_managed_policy_attachments_exclusive",
+        "aws_ssoadmin_instance_access_control_attributes",
+        "aws_ssoadmin_permission_set",
+        "aws_ssoadmin_permissions_boundary_attachment",
+        "aws_ssoadmin_region",
+        "aws_ssoadmin_trusted_token_issuer"
+      ],
+      "reason": "permission set metadata, customer managed policy references, permissions boundaries, applications, trusted token issuers and ABAC attributes: privileges come from the policies (AWS-SSOADMIN.1 and the IAM controls) and who holds them from assignments (AWS-SSOADMIN.2)"
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+[
+  {
+    "name": "storage account protections weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_storage_account.t0",
+          "type": "azurerm_storage_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "allow_nested_items_to_be_public": false,
+              "shared_access_key_enabled": false,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": true,
+              "min_tls_version": "TLS1_2",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": false,
+              "allowed_copy_scope": "AAD",
+              "network_rules": [{"default_action": "Deny", "ip_rules": ["203.0.113.0/24"], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": true,
+                  "delete_retention_policy": [{"days": 30, "permanent_delete_enabled": false}],
+                  "container_delete_retention_policy": [{"days": 30}]
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 14}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 30, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            },
+            "after": {
+              "allow_nested_items_to_be_public": true,
+              "shared_access_key_enabled": true,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": false,
+              "min_tls_version": "TLS1_0",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": true,
+              "allowed_copy_scope": null,
+              "network_rules": [{"default_action": "Allow", "ip_rules": [], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": false,
+                  "delete_retention_policy": [{"days": 1, "permanent_delete_enabled": true}],
+                  "container_delete_retention_policy": []
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 1}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 1, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_storage_container.t0",
+          "type": "azurerm_storage_container",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "pub", "container_access_type": "blob"}}
+        },
+        {
+          "address": "azurerm_storage_account_local_user.t0",
+          "type": "azurerm_storage_account_local_user",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "sftp", "ssh_password_enabled": true}}
+        },
+        {
+          "address": "azurerm_storage_share.t0",
+          "type": "azurerm_storage_share",
+          "change": {"actions": ["delete"], "before": {"name": "files", "quota": 50}, "after": null}
+        },
+        {
+          "address": "azurerm_storage_management_policy.t0",
+          "type": "azurerm_storage_management_policy",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "rule": [
+                {
+                  "name": "r",
+                  "enabled": true,
+                  "actions": [{"base_blob": [{"delete_after_days_since_modification_greater_than": 365}]}]
+                }
+              ]
+            },
+            "after": {
+              "rule": [
+                {
+                  "name": "r",
+                  "enabled": true,
+                  "actions": [{"base_blob": [{"delete_after_days_since_modification_greater_than": 7}]}]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_storage_account_customer_managed_key.t0",
+          "type": "azurerm_storage_account_customer_managed_key",
+          "change": {
+            "actions": ["delete"],
+            "before": {"key_vault_key_id": "https://kv.example.invalid/keys/k"},
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "rules": [
+        "AZURE-STORAGE.1",
+        "AZURE-STORAGE.2",
+        "AZURE-STORAGE.3",
+        "AZURE-STORAGE.4",
+        "AZURE-STORAGE.5",
+        "AZURE-STORAGE.6",
+        "AZURE-STORAGE.7",
+        "AZURE-STORAGE.8",
+        "AZURE-STORAGE.9"
+      ]
+    }
+  },
+  {
+    "name": "storage account soft delete block removed and network rules resource opened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_storage_account.t0",
+          "type": "azurerm_storage_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "allow_nested_items_to_be_public": false,
+              "shared_access_key_enabled": false,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": true,
+              "min_tls_version": "TLS1_2",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": false,
+              "allowed_copy_scope": "AAD",
+              "network_rules": [{"default_action": "Deny", "ip_rules": ["203.0.113.0/24"], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": true,
+                  "delete_retention_policy": [{"days": 30, "permanent_delete_enabled": false}],
+                  "container_delete_retention_policy": [{"days": 30}]
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 14}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 30, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            },
+            "after": {
+              "allow_nested_items_to_be_public": false,
+              "shared_access_key_enabled": false,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": true,
+              "min_tls_version": "TLS1_2",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": false,
+              "allowed_copy_scope": "AAD",
+              "network_rules": [{"default_action": "Deny", "ip_rules": ["203.0.113.0/24"], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": true,
+                  "delete_retention_policy": [],
+                  "container_delete_retention_policy": [{"days": 30}]
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 14}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 30, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_storage_account_network_rules.t1",
+          "type": "azurerm_storage_account_network_rules",
+          "change": {"actions": ["update"], "before": {"default_action": "Deny"}, "after": {"default_action": "Allow"}}
+        }
+      ]
+    },
+    "expect": {
+      "rules": ["AZURE-STORAGE.2", "AZURE-STORAGE.5"],
+      "not_rules": ["AZURE-STORAGE.1", "AZURE-STORAGE.3", "AZURE-STORAGE.4"]
+    }
+  },
+  {
+    "name": "storage account hardened or created private",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_storage_account.t0",
+          "type": "azurerm_storage_account",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "allow_nested_items_to_be_public": true,
+              "shared_access_key_enabled": true,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": false,
+              "min_tls_version": "TLS1_0",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": true,
+              "allowed_copy_scope": null,
+              "network_rules": [{"default_action": "Allow", "ip_rules": [], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": false,
+                  "delete_retention_policy": [{"days": 1, "permanent_delete_enabled": true}],
+                  "container_delete_retention_policy": []
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 1}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 1, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            },
+            "after": {
+              "allow_nested_items_to_be_public": false,
+              "shared_access_key_enabled": false,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": true,
+              "min_tls_version": "TLS1_3",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": false,
+              "allowed_copy_scope": "AAD",
+              "network_rules": [{"default_action": "Deny", "ip_rules": ["203.0.113.0/24"], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": true,
+                  "delete_retention_policy": [{"days": 60, "permanent_delete_enabled": false}],
+                  "container_delete_retention_policy": [{"days": 60}]
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 14}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 30, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_storage_account.t1",
+          "type": "azurerm_storage_account",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "allow_nested_items_to_be_public": false,
+              "shared_access_key_enabled": false,
+              "local_user_enabled": false,
+              "sftp_enabled": false,
+              "https_traffic_only_enabled": true,
+              "min_tls_version": "TLS1_2",
+              "public_network_access_enabled": false,
+              "cross_tenant_replication_enabled": false,
+              "allowed_copy_scope": "AAD",
+              "network_rules": [{"default_action": "Deny", "ip_rules": ["203.0.113.0/24"], "bypass": ["AzureServices"]}],
+              "blob_properties": [
+                {
+                  "versioning_enabled": true,
+                  "delete_retention_policy": [{"days": 30, "permanent_delete_enabled": false}],
+                  "container_delete_retention_policy": [{"days": 30}]
+                }
+              ],
+              "share_properties": [{"retention_policy": [{"days": 14}]}],
+              "immutability_policy": [
+                {"period_since_creation_in_days": 30, "state": "Unlocked", "allow_protected_append_writes": false}
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_storage_container.t0",
+          "type": "azurerm_storage_container",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "priv", "container_access_type": "private"}
+          }
+        },
+        {
+          "address": "azurerm_storage_container.t1",
+          "type": "azurerm_storage_container",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "pub", "container_access_type": "blob", "metadata": {}},
+            "after": {"name": "pub", "container_access_type": "blob", "metadata": {"a": "b"}}
+          }
+        },
+        {
+          "address": "azurerm_storage_share.t0",
+          "type": "azurerm_storage_share",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "files", "quota": 50},
+            "after": {"name": "files", "quota": 100}
+          }
+        },
+        {
+          "address": "azurerm_storage_account_customer_managed_key.t0",
+          "type": "azurerm_storage_account_customer_managed_key",
+          "change": {
+            "actions": ["update"],
+            "before": {"key_vault_key_id": "https://kv.example.invalid/keys/k/1"},
+            "after": {"key_vault_key_id": "https://kv.example.invalid/keys/k/2"}
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AZURE-STORAGE.1",
+        "AZURE-STORAGE.2",
+        "AZURE-STORAGE.3",
+        "AZURE-STORAGE.4",
+        "AZURE-STORAGE.5",
+        "AZURE-STORAGE.6",
+        "AZURE-STORAGE.7",
+        "AZURE-STORAGE.8",
+        "AZURE-STORAGE.9"
+      ]
+    }
+  }
+]

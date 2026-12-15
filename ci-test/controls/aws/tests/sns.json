@@ -1,0 +1,116 @@
+[
+  {
+    "name": "topic policy public",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic_policy.this",
+          "type": "aws_sns_topic_policy",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "arn": "t",
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"sns:Publish\", \"Resource\": \"*\"}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SNS.1"]}
+  },
+  {
+    "name": "topic policy limited by SourceArn",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic_policy.this",
+          "type": "aws_sns_topic_policy",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "arn": "t",
+              "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": \"*\", \"Action\": \"sns:Publish\", \"Resource\": \"*\", \"Condition\": {\"ArnLike\": {\"aws:SourceArn\": \"arn:aws:s3:::b\"}}}]}"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SNS.1"]}
+  },
+  {
+    "name": "topic encryption removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic.this",
+          "type": "aws_sns_topic",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "t", "kms_master_key_id": "alias/aws/sns"},
+            "after": {"name": "t", "kms_master_key_id": ""}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SNS.2"]}
+  },
+  {
+    "name": "topic encryption added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic.this",
+          "type": "aws_sns_topic",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "t", "kms_master_key_id": ""},
+            "after": {"name": "t", "kms_master_key_id": "alias/aws/sns"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SNS.2"]}
+  },
+  {
+    "name": "https subscription",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic_subscription.this",
+          "type": "aws_sns_topic_subscription",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"topic_arn": "t", "protocol": "https", "endpoint": "https://hooks.example.invalid/x"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SNS.3"]}
+  },
+  {
+    "name": "SQS subscription",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_sns_topic_subscription.this",
+          "type": "aws_sns_topic_subscription",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"topic_arn": "t", "protocol": "sqs", "endpoint": "arn:aws:sqs:us-east-1:000000000000:q"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SNS.3"]}
+  }
+]

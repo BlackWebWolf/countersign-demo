@@ -1,0 +1,11 @@
+.terraform/
+terraform.tfstate*
+/tfplan
+/plan.json
+/report.md
+/attestation.json
+/decision.json
+/render/
+/deploy-render/
+/base/
+/tf-out/

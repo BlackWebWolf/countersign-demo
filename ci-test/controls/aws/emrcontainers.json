@@ -1,0 +1,12 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_emrcontainers_job_template",
+        "aws_emrcontainers_virtual_cluster",
+        "aws_emrserverless_application"
+      ],
+      "reason": "EMR on EKS virtual clusters/job templates and EMR Serverless applications define job runtimes; data access is through the job execution role (IAM), and deletes are already high via built-ins."
+    }
+  ]
+}

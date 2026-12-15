@@ -1,0 +1,55 @@
+[
+  {
+    "name": "AWS-SERVICECATALOG.1 fires: portfolio shared",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_servicecatalog_portfolio_share.a",
+          "type": "aws_servicecatalog_portfolio_share",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "principal_id": "000000000000",
+              "type": "ACCOUNT"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-SERVICECATALOG.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-SERVICECATALOG.1 quiet: share removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_servicecatalog_portfolio_share.a",
+          "type": "aws_servicecatalog_portfolio_share",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "principal_id": "000000000000",
+              "type": "ACCOUNT"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-SERVICECATALOG.1"
+      ]
+    }
+  }
+]

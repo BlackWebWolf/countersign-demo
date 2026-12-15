@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_costoptimizationhub_enrollment_status",
+        "aws_costoptimizationhub_preferences"
+      ],
+      "reason": "Cost Optimization Hub enrollment and preferences only change advisory reports."
+    }
+  ]
+}

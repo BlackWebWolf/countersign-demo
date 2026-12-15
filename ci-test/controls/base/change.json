@@ -1,0 +1,22 @@
+{
+  "controls": [
+    {
+      "id": "BASE-CHANGE.1",
+      "title": "Deletes caused by removed configuration must be reviewed",
+      "severity": "high",
+      "description": "A resource deleted because its block or module disappeared is often an unintended side effect of a stale branch or a refactor without moved blocks.",
+      "remediation": "Confirm the delete is intended; use moved blocks for refactors and removed blocks to forget without destroying.",
+      "category": "change-safety",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": ["https://developer.hashicorp.com/terraform/language/resources/syntax#removing-resources"],
+      "match": {
+        "actions": ["delete"],
+        "action_reasons": ["delete_because_no_resource_config", "delete_because_no_module"]
+      }
+    }
+  ],
+  "reviewed": [
+
+  ]
+}

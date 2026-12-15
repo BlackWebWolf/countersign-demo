@@ -1,0 +1,57 @@
+{
+  "controls": [
+    {
+      "id": "AWS-FIREHOSE.1",
+      "title": "Firehose destinations must not be rerouted unreviewed",
+      "severity": "high",
+      "description": "Changing a delivery stream destination (type, bucket, endpoint URL, cluster or HEC endpoint) sends the data somewhere else from the next record.",
+      "remediation": "Confirm the new destination is owned and approved; keep the S3 backup of failed records.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kinesis_firehose_delivery_stream"
+      ],
+      "match": {
+        "types": ["aws_kinesis_firehose_delivery_stream"],
+        "actions": ["update"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "destination", "op": "changed"},
+              {"path": "http_endpoint_configuration.*.url", "op": "changed"},
+              {"path": "extended_s3_configuration.*.bucket_arn", "op": "changed"},
+              {"path": "splunk_configuration.*.hec_endpoint", "op": "changed"},
+              {"path": "redshift_configuration.*.cluster_jdbcurl", "op": "changed"},
+              {"path": "opensearch_configuration.*.domain_arn", "op": "changed"},
+              {"path": "snowflake_configuration.*.account_url", "op": "changed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-FIREHOSE.2",
+      "title": "Firehose server-side encryption must not be turned off",
+      "severity": "high",
+      "description": "Turning off server-side encryption leaves records buffered in the delivery stream unencrypted.",
+      "remediation": "Keep server_side_encryption enabled.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/firehose/latest/dev/encryption.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kinesis_firehose_delivery_stream"
+      ],
+      "match": {
+        "types": ["aws_kinesis_firehose_delivery_stream"],
+        "attributes": [
+          {"path": "server_side_encryption.*.enabled", "op": "eq", "value": true, "side": "before"},
+          {"path": "server_side_encryption.*.enabled", "op": "eq", "value": false}
+        ]
+      }
+    }
+  ],
+  "reviewed": []
+}

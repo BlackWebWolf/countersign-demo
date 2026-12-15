@@ -1,0 +1,104 @@
+[
+  {
+    "name": "AWS-REDSHIFTDATA.1 fires: drop table",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_redshiftdata_statement.a",
+          "type": "aws_redshiftdata_statement",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "sql": "DROP TABLE sales"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-REDSHIFTDATA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-REDSHIFTDATA.1 quiet: grant statement",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_redshiftdata_statement.a",
+          "type": "aws_redshiftdata_statement",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "sql": "GRANT SELECT ON sales TO GROUP analysts"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-REDSHIFTDATA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-REDSHIFTDATA.2 fires: grant statement",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_redshiftdata_statement.a",
+          "type": "aws_redshiftdata_statement",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "sql": "GRANT SELECT ON sales TO GROUP analysts"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-REDSHIFTDATA.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-REDSHIFTDATA.2 quiet: statement removed from state",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_redshiftdata_statement.a",
+          "type": "aws_redshiftdata_statement",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "sql": "SELECT 1"
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-REDSHIFTDATA.2"
+      ]
+    }
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "controls": [
+    {
+      "id": "GCP-PRIVATECA.1",
+      "title": "Private CA deletion safeguards must not be removed",
+      "severity": "high",
+      "description": "deletion_protection and the 30-day grace period are what let a deleted certificate authority, and its signing key, be restored.",
+      "remediation": "Keep deletion_protection on and skip_grace_period off; disable a CA before retiring it.",
+      "category": "secrets",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/certificate-authority-service/docs/deleting-ca"
+      ],
+      "match": {
+        "types": [
+          "google_privateca_certificate_authority"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_protection",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "deletion_protection",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "skip_grace_period",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "skip_grace_period",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_privateca_ca_pool",
+        "google_privateca_certificate",
+        "google_privateca_certificate_template",
+        "google_privateca_certificate_authority"
+      ],
+      "reason": "CA pools, templates and issued certificates: issuance policy changes are medium updates and pool access is IAM (GCP-IAM.1); CA key safeguards are GCP-PRIVATECA.1"
+    },
+    {
+      "types": [
+        "google_public_ca_external_account_key"
+      ],
+      "reason": "ACME external account binding key for Google public CA: one-time credential, no ongoing access grant"
+    }
+  ]
+}

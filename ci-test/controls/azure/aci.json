@@ -1,0 +1,61 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-ACI.1",
+      "title": "Container instances must not be public or privileged",
+      "severity": "high",
+      "description": "A public IP exposes the container group's ports to the internet; a privileged container can escape to the host.",
+      "remediation": "Deploy container groups into a virtual network with a private IP and without privileged containers.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/container-instances/container-instances-vnet",
+        "https://learn.microsoft.com/en-us/azure/container-instances/container-instances-overview"
+      ],
+      "match": {
+        "types": ["azurerm_container_group"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "ip_address_type", "op": "eq", "value": "Public"},
+                  {"not": {"path": "ip_address_type", "op": "eq", "value": "Public", "side": "before"}}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "container.*.security.*.privilege_enabled", "op": "eq", "value": true},
+                  {
+                    "not": {
+                      "path": "container.*.security.*.privilege_enabled",
+                      "op": "eq",
+                      "value": true,
+                      "side": "before"
+                    }
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "init_container.*.security.*.privilege_enabled", "op": "eq", "value": true},
+                  {
+                    "not": {
+                      "path": "init_container.*.security.*.privilege_enabled",
+                      "op": "eq",
+                      "value": true,
+                      "side": "before"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": []
+}

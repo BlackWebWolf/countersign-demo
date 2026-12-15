@@ -1,0 +1,43 @@
+{
+  "controls": [
+    {
+      "id": "GCP-NETAPP.1",
+      "title": "NetApp volumes, snapshots and backups must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a volume, snapshot, backup or backup vault destroys the data or the copies needed to restore it.",
+      "remediation": "Retire NetApp storage in a dedicated, reviewed change after confirming a backup outside the volume.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/netapp/volumes/docs/protect-data/about-backups"
+      ],
+      "match": {
+        "types": [
+          "google_netapp_volume",
+          "google_netapp_volume_snapshot",
+          "google_netapp_backup",
+          "google_netapp_backup_vault"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_netapp_storage_pool",
+        "google_netapp_active_directory",
+        "google_netapp_kmsconfig",
+        "google_netapp_host_group",
+        "google_netapp_volume_quota_rule",
+        "google_netapp_volume_replication",
+        "google_netapp_backup_policy"
+      ],
+      "reason": "Pools, directory/KMS settings, export host groups, quotas, replication and backup schedules: no data of their own; deletes are high via built-ins and pools cannot be deleted while volumes exist"
+    }
+  ]
+}

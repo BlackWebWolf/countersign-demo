@@ -1,0 +1,130 @@
+[
+  {
+    "name": "recorder stopped",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_configuration_recorder_status.this",
+          "type": "aws_config_configuration_recorder_status",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "r", "is_enabled": true},
+            "after": {"name": "r", "is_enabled": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CONFIG.1"]}
+  },
+  {
+    "name": "delivery channel deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_delivery_channel.this",
+          "type": "aws_config_delivery_channel",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"name": "d", "s3_bucket_name": "b"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CONFIG.1"]}
+  },
+  {
+    "name": "recorder started",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_configuration_recorder_status.this",
+          "type": "aws_config_configuration_recorder_status",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "r", "is_enabled": false},
+            "after": {"name": "r", "is_enabled": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CONFIG.1"]}
+  },
+  {
+    "name": "global types dropped",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_configuration_recorder.this",
+          "type": "aws_config_configuration_recorder",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "recording_group": [{"all_supported": true, "include_global_resource_types": true}]
+            },
+            "after": {
+              "name": "r",
+              "recording_group": [{"all_supported": true, "include_global_resource_types": false}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CONFIG.2"]}
+  },
+  {
+    "name": "recording frequency changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_configuration_recorder.this",
+          "type": "aws_config_configuration_recorder",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "r",
+              "recording_group": [{"all_supported": true}],
+              "recording_mode": [{"recording_frequency": "CONTINUOUS"}]
+            },
+            "after": {
+              "name": "r",
+              "recording_group": [{"all_supported": true}],
+              "recording_mode": [{"recording_frequency": "DAILY"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CONFIG.2"]}
+  },
+  {
+    "name": "config rule deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_config_rule.this",
+          "type": "aws_config_config_rule",
+          "name": "this",
+          "change": {"actions": ["delete"], "before": {"name": "s3-public"}, "after": null}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CONFIG.3"]}
+  },
+  {
+    "name": "config rule created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_config_config_rule.this",
+          "type": "aws_config_config_rule",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "s3-public"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CONFIG.3"]}
+  }
+]

@@ -1,0 +1,4 @@
+[
+  {"name": "unrestricted key", "plan": {"resource_changes": [{"address": "google_apikeys_key.a", "type": "google_apikeys_key", "change": {"actions": ["create"], "before": null, "after": {"name": "k", "restrictions": []}}}]}, "expect": {"severity": "high", "rules": ["GCP-APIKEYS.1"]}},
+  {"name": "restricted key", "plan": {"resource_changes": [{"address": "google_apikeys_key.a", "type": "google_apikeys_key", "change": {"actions": ["create"], "before": null, "after": {"name": "k", "restrictions": [{"api_targets": [{"service": "maps.googleapis.com"}], "browser_key_restrictions": [{"allowed_referrers": ["https://example.invalid/*"]}]}]}}}]}, "expect": {"not_rules": ["GCP-APIKEYS.1"]}}
+]

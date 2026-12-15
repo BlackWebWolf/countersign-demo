@@ -1,0 +1,185 @@
+# CI TEST of infra-countersign's shipped examples/github/terraform.yml (branch k8s-input), run on the synthetic
+# stack in ci-test/. Deviations are marked "TEST:" and listed in ci-test/README.md.
+#
+#   pull request -> plan + report-only gate, as a PR comment (no secrets, read-only token)
+#   push to main -> plan, attest (signed), gate on the merged PR's reviews, verify the tfplan, apply
+#
+# Setup (ci-test/README.md): environment "infra-countersign" with secret INFRA_COUNTERSIGN_SIGNING_KEY, environment
+# "production" (no secrets needed here), both limited to main; repository variable INFRA_COUNTERSIGN_VERIFY_KEY.
+name: infra-countersign
+
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: terraform-${{ github.event_name == 'push' && 'main' || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  # TEST: no release exists yet; the binary is committed at ci-test/bin/ (built from k8s-input, see README).
+  INFRA_COUNTERSIGN_VERSION: k8s-input
+  TERRAFORM_VERSION: 1.14.6
+  # TEST: packs/base.json instead of packs/aws.json (the stack has no AWS resources).
+  POLICY: -policy infra-countersign-policy.json -rules team-rules/ -pack packs/base.json
+  # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
+  PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
+  # TEST: workaround for running from a subdirectory: -policy-ref reads a -rules directory with `git ls-tree`
+  # without --full-tree (internal/gitctx Materialise), which lists nothing below ci-test/. -git-dir at the top
+  # level avoids it. Not needed when the stack is at the repository root, as in the shipped example.
+  GITDIR: -git-dir ${{ github.workspace }}
+  # TEST: local_file writes here; the seeded state and the plan must see the same absolute path.
+  TF_VAR_out_dir: ${{ github.workspace }}/ci-test/tf-out
+
+# TEST: the stack lives in ci-test/ of this repository, not at its root.
+defaults:
+  run:
+    working-directory: ci-test
+
+jobs:
+  # Pull request: what the gate would say, as a PR comment. Report-only, never blocks, holds no secret.
+  report:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.event.pull_request.base.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # -git-range and -policy-ref read history
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      # TEST: instead of setup-go + `go install github.com/blackwebwolf/infra-countersign@${INFRA_COUNTERSIGN_VERSION}`.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - run: infra-countersign version
+      - name: Plan
+        run: |
+          # TEST: no remote state; rebuild the base ref's "deployed" state so the plan shows the diff against base.
+          sh scripts/seed-state.sh "$BASE"
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out=tfplan
+          terraform show -json tfplan > plan.json
+      - name: Report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # reads the PR and its reviews
+        run: |
+          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BASE" \
+            -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
+            -approvals-from github -report-only -format markdown > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report
+          path: ci-test/report.md
+
+  # The only job with write access, and it only writes the comment.
+  comment:
+    if: github.event_name != 'push'
+    needs: report
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report.md ||
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+
+  # main: sign what was merged and gate it on the merged PR's reviews.
+  gate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: infra-countersign   # holds the signing key; main only
+    env:
+      BEFORE: ${{ github.event.before }}   # main before this push: the change is BEFORE..HEAD
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      # TEST: instead of setup-go + go install.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - run: infra-countersign version
+      - name: Plan
+        run: |
+          # TEST: seed the state of main before this push (see the report job).
+          sh scripts/seed-state.sh "$BEFORE"
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > plan.json
+      - name: Attest
+        env:
+          INFRA_COUNTERSIGN_SIGNING_KEY: ${{ secrets.INFRA_COUNTERSIGN_SIGNING_KEY }}
+        run: |
+          infra-countersign attest -plan plan.json -tfplan tfplan $POLICY $GITDIR -policy-ref "$BEFORE" \
+            -git-range "${BEFORE}..HEAD" -out attestation.json
+      - name: Gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # finds the merged PR by its merge commit and reads its reviews
+          INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+        run: |
+          set -o pipefail
+          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BEFORE" \
+            -attestation attestation.json -require-attestation \
+            -git-range "${BEFORE}..HEAD" \
+            -approvals-from github -decision-out decision.json \
+            -format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: infra-countersign
+          # TEST: terraform.tfstate and tf-out/ so the apply job applies against the same (ephemeral) seeded state.
+          path: |
+            ci-test/attestation.json
+            ci-test/decision.json
+            ci-test/tfplan
+            ci-test/terraform.tfstate
+            ci-test/tf-out/
+
+  apply:
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: production   # the cloud credentials; main only (TEST: none needed)
+    concurrency: terraform-apply
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      # TEST: instead of setup-go + go install.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: infra-countersign
+          path: ci-test   # TEST: the artifact was uploaded from ci-test/
+      - name: Verify and apply
+        env:
+          INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+        run: |
+          # The tfplan about to be applied must be the attested one.
+          infra-countersign verify -attestation attestation.json -verify-key "$INFRA_COUNTERSIGN_VERIFY_KEY" -tfplan tfplan
+          terraform init -input=false
+          # TEST: applies to the ephemeral seeded state from the gate job (random/null/local only); nothing persists.
+          terraform apply -input=false tfplan

@@ -1,0 +1,4 @@
+[
+  {"name": "push endpoint changed", "plan": {"resource_changes": [{"address": "google_pubsub_subscription.a", "type": "google_pubsub_subscription", "change": {"actions": ["update"], "before": {"push_config": [{"push_endpoint": "https://a.example.invalid/push"}]}, "after": {"push_config": [{"push_endpoint": "https://b.example.invalid/push"}]}}}]}, "expect": {"severity": "high", "rules": ["GCP-PUBSUB.1"]}},
+  {"name": "ack deadline changed", "plan": {"resource_changes": [{"address": "google_pubsub_subscription.a", "type": "google_pubsub_subscription", "change": {"actions": ["update"], "before": {"ack_deadline_seconds": 10, "push_config": [{"push_endpoint": "https://a.example.invalid/push"}]}, "after": {"ack_deadline_seconds": 20, "push_config": [{"push_endpoint": "https://a.example.invalid/push"}]}}}]}, "expect": {"not_rules": ["GCP-PUBSUB.1"]}}
+]

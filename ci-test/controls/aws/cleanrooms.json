@@ -1,0 +1,73 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CLEANROOMS.1",
+      "title": "Clean Rooms query logging must not be disabled",
+      "severity": "high",
+      "description": "Query logs are the record of which collaborator ran which analysis over shared data.",
+      "remediation": "Keep query_log_status ENABLED on collaborations and memberships.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cleanrooms_membership"
+      ],
+      "match": {
+        "types": [
+          "aws_cleanrooms_membership",
+          "aws_cleanrooms_collaboration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "query_log_status",
+            "op": "eq",
+            "value": "DISABLED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLEANROOMS.2",
+      "title": "Clean Rooms collaborations must not allow cleartext columns",
+      "severity": "medium",
+      "description": "allow_clear_text lets cryptographic computing collaborations share unencrypted columns with other members.",
+      "remediation": "Keep allow_clear_text false unless every member has agreed to share those columns in the clear.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cleanrooms_collaboration"
+      ],
+      "match": {
+        "types": [
+          "aws_cleanrooms_collaboration"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "data_encryption_metadata.*.allow_clear_text",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_cleanrooms_configured_table"
+      ],
+      "reason": "Configured tables describe which columns a collaboration may analyse; analysis rules are the data-sharing contract agreed in the collaboration, and deletes are already high via built-ins."
+    }
+  ]
+}

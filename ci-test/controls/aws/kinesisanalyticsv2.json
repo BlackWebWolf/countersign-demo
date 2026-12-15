@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_kinesisanalyticsv2_application",
+        "aws_kinesisanalyticsv2_application_snapshot"
+      ],
+      "reason": "Managed Flink applications and snapshots: application state can be rebuilt from the source stream; deletes and replaces are already high via built-ins."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "name": "FTP added",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_transfer_server.this",
+          "type": "aws_transfer_server",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"protocols": ["SFTP"], "endpoint_type": "VPC"},
+            "after": {"protocols": ["SFTP", "FTP"], "endpoint_type": "VPC"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-TRANSFER.1"]}
+  },
+  {
+    "name": "public endpoint",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_transfer_server.this",
+          "type": "aws_transfer_server",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"protocols": ["SFTP"], "endpoint_type": "PUBLIC"}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-TRANSFER.1"]}
+  },
+  {
+    "name": "VPC SFTP server",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_transfer_server.this",
+          "type": "aws_transfer_server",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"protocols": ["SFTP"], "endpoint_type": "VPC"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-TRANSFER.1"]}
+  }
+]

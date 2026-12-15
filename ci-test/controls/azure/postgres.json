@@ -1,0 +1,206 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-POSTGRES.1",
+      "title": "PostgreSQL firewall rules must not allow the whole internet",
+      "severity": "critical",
+      "description": "A firewall rule from 0.0.0.0 to 255.255.255.255 exposes the PostgreSQL endpoint to every internet address.",
+      "remediation": "Allow specific client ranges, or use VNet integration or private endpoints with public access disabled.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-firewall-rules"],
+      "match": {
+        "types": ["azurerm_postgresql_flexible_server_firewall_rule", "azurerm_horizondb_firewall_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "start_ip_address", "op": "eq", "value": "0.0.0.0"},
+          {"path": "end_ip_address", "op": "eq", "value": "255.255.255.255"}
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POSTGRES.2",
+      "title": "PostgreSQL public network access must not be opened",
+      "severity": "high",
+      "description": "Enabling public network access or adding the 'allow all Azure services' rule (0.0.0.0-0.0.0.0) lets any Azure tenant's resources reach the server.",
+      "remediation": "Keep public network access disabled and use private networking; allow specific IP ranges only when public access is required.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-networking-public",
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-firewall-rules"
+      ],
+      "match": {
+        "types": [
+          "azurerm_postgresql_flexible_server",
+          "azurerm_horizondb_cluster",
+          "azurerm_postgresql_flexible_server_firewall_rule",
+          "azurerm_horizondb_firewall_rule"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_access_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_access_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "public_network_access", "op": "eq", "value": "Disabled", "side": "before"},
+                  {"path": "public_network_access", "op": "eq", "value": "Enabled"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "start_ip_address", "op": "eq", "value": "0.0.0.0"},
+                  {"path": "end_ip_address", "op": "eq", "value": "0.0.0.0"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POSTGRES.3",
+      "title": "PostgreSQL security server parameters must not be turned off",
+      "severity": "high",
+      "description": "Turning off require_secure_transport, connection and checkpoint logging, connection throttling or lowering ssl_min_protocol_version weakens transport security and the audit trail.",
+      "remediation": "Keep these parameters on and ssl_min_protocol_version at TLSv1.2 or higher.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-server-parameters",
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-networking-ssl-tls"
+      ],
+      "match": {
+        "types": ["azurerm_postgresql_flexible_server_configuration"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "name",
+                    "op": "in",
+                    "value": [
+                      "require_secure_transport",
+                      "log_checkpoints",
+                      "log_connections",
+                      "log_disconnections",
+                      "connection_throttle.enable",
+                      "pgaudit.log"
+                    ]
+                  },
+                  {"path": "value", "op": "matches", "value": "(?i)^(off|none)$"}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "name", "op": "eq", "value": "ssl_min_protocol_version"},
+                  {"path": "value", "op": "in", "value": ["TLSv1", "TLSv1.1"]}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POSTGRES.4",
+      "title": "PostgreSQL backup retention, geo-backup and HA must not be reduced",
+      "severity": "high",
+      "description": "Shorter backup retention, disabled geo-redundant backup or removed high availability reduces what can be restored and how fast the server recovers from a zone failure.",
+      "remediation": "Keep retention, geo-redundant backup and high availability at their current level or higher.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-backup-restore",
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-high-availability"
+      ],
+      "match": {
+        "types": ["azurerm_postgresql_flexible_server", "azurerm_horizondb_cluster"],
+        "attributes": [
+          {
+            "any_of": [
+              {"path": "backup_retention_days", "op": "decreased"},
+              {"path": "backup_retention_in_days", "op": "decreased"},
+              {
+                "all_of": [
+                  {"path": "geo_redundant_backup_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "geo_redundant_backup_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "high_availability", "op": "empty", "value": false, "side": "before"},
+                  {"path": "high_availability", "op": "empty"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POSTGRES.5",
+      "title": "PostgreSQL password authentication must not be re-enabled",
+      "severity": "high",
+      "description": "Re-enabling password authentication allows local database logins that bypass Entra ID MFA, conditional access and deprovisioning.",
+      "remediation": "Keep authentication Entra-only and manage database access through Entra groups.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication"
+      ],
+      "match": {
+        "types": ["azurerm_postgresql_flexible_server"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "authentication.*.password_auth_enabled", "op": "eq", "value": false, "side": "before"},
+              {"path": "authentication.*.password_auth_enabled", "op": "eq", "value": true}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-POSTGRES.6",
+      "title": "PostgreSQL databases and HorizonDB clusters must not be deleted",
+      "severity": "critical",
+      "description": "Deleting a database or cluster destroys its data; only backups that outlive the resource can bring it back.",
+      "remediation": "Delete data stores deliberately after a verified backup and protect them with delete locks.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": ["https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-backup-restore"],
+      "match": {
+        "types": ["azurerm_postgresql_flexible_server_database", "azurerm_horizondb_cluster"],
+        "actions": ["delete", "replace"]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_postgresql_flexible_server_active_directory_administrator"],
+      "reason": "Entra administrator mapping; removal is high via built-ins and re-enabling password logins is AZURE-POSTGRES.5."
+    },
+    {
+      "types": ["azurerm_postgresql_flexible_server_backup"],
+      "reason": "On-demand backup creation adds a recovery point; it never removes existing backups."
+    },
+    {
+      "types": ["azurerm_postgresql_flexible_server_virtual_endpoint"],
+      "reason": "Read/write virtual endpoint aliases over existing replicas; repointing is an update rated medium via built-ins and deletes are high."
+    }
+  ]
+}

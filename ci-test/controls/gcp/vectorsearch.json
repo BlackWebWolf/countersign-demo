@@ -1,0 +1,13 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_vector_search_collection",
+        "google_vector_search_data_object",
+        "google_vector_search_index"
+      ],
+      "reason": "Vector Search collections and indexes: derived embeddings rebuilt from source data; access is IAM (GCP-IAM.1)"
+    }
+  ]
+}

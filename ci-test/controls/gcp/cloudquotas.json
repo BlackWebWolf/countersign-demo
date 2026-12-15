@@ -1,0 +1,12 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_cloud_quotas_quota_adjuster_settings",
+        "google_cloud_quotas_quota_preference"
+      ],
+      "reason": "Quota preferences: capacity limits only; lowering one fails new creates rather than touching data"
+    }
+  ]
+}

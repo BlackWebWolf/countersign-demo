@@ -1,0 +1,74 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-SENTINEL.1",
+      "title": "Sentinel analytics rules must not be disabled",
+      "severity": "high",
+      "description": "A disabled analytics rule stops raising incidents for the threat it detects, without any visible deletion.",
+      "remediation": "Delete obsolete rules explicitly; tune noisy ones with automation rules that stay reviewable.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://learn.microsoft.com/en-us/azure/sentinel/detect-threats-built-in"],
+      "match": {
+        "types": ["azurerm_sentinel_alert_rule_*"],
+        "attributes": [
+          {
+            "all_of": [
+              {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+              {"path": "enabled", "op": "eq", "value": false}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZURE-SENTINEL.2",
+      "title": "Sentinel automation rules must not auto-close incidents",
+      "severity": "high",
+      "description": "An enabled automation rule that sets incident status to Closed suppresses every matching incident before an analyst sees it.",
+      "remediation": "Scope auto-closing rules narrowly with an expiration, or lower severity instead of closing.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/sentinel/automate-incident-handling-with-automation-rules"
+      ],
+      "match": {
+        "types": ["azurerm_sentinel_automation_rule"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "enabled", "op": "eq", "value": true},
+          {"path": "action_incident.*.status", "op": "eq", "value": "Closed"}
+        ]
+      }
+    },
+    {
+      "id": "AZURE-SENTINEL.3",
+      "title": "Sentinel must not be offboarded from a workspace",
+      "severity": "critical",
+      "description": "Deleting the Sentinel onboarding removes Microsoft Sentinel from the workspace, stopping all analytics, incidents and automation.",
+      "remediation": "Keep the workspace onboarded; migrate to a new workspace before offboarding the old one.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": ["https://learn.microsoft.com/en-us/azure/sentinel/offboard"],
+      "match": {"types": ["azurerm_sentinel_log_analytics_workspace_onboarding"], "actions": ["delete"]}
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_sentinel_data_connector_*"],
+      "reason": "Data connectors add log sources; removing one is a delete rated high via built-ins (no disable flag exists)."
+    },
+    {
+      "types": [
+        "azurerm_sentinel_metadata",
+        "azurerm_sentinel_watchlist",
+        "azurerm_sentinel_watchlist_item",
+        "azurerm_sentinel_threat_intelligence_indicator"
+      ],
+      "reason": "Content metadata, watchlists and threat indicators enrich detections; watchlist edits that act as allow-lists are reviewed with the analytics rule that reads them."
+    }
+  ]
+}

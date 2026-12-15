@@ -1,0 +1,10 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_billing_view"
+      ],
+      "reason": "Billing views filter cost data for other principals; access to them is granted through IAM, and deletes are already high via built-ins."
+    }
+  ]
+}

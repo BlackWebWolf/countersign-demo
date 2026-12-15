@@ -1,0 +1,12 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_bedrockdataautomation_blueprint",
+        "aws_bedrockdataautomation_library",
+        "aws_bedrockdataautomation_project"
+      ],
+      "reason": "Data automation blueprints, libraries and projects describe document-extraction pipelines; no stored workload data or access grants, and deletes are already high via built-ins."
+    }
+  ]
+}

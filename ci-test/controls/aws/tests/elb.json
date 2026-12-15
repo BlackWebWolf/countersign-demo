@@ -1,0 +1,188 @@
+[
+  {
+    "name": "internal LB made internet-facing",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["delete", "create"],
+            "before": {"name": "lb", "internal": true},
+            "after": {"name": "lb", "internal": false}
+          }
+        }
+      ]
+    },
+    "expect": {"severity": "critical", "rules": ["AWS-ELB.1"]}
+  },
+  {
+    "name": "internet-facing LB created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "lb", "internal": false, "load_balancer_type": "application"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELB.1"]}
+  },
+  {
+    "name": "internal LB created",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {"actions": ["create"], "before": null, "after": {"name": "lb", "internal": true}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELB.1"]}
+  },
+  {
+    "name": "internet-facing LB unchanged scheme",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "lb", "internal": false, "idle_timeout": 60},
+            "after": {"name": "lb", "internal": false, "idle_timeout": 120}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELB.1"]}
+  },
+  {
+    "name": "listener rule change",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb_listener_rule.this",
+          "type": "aws_lb_listener_rule",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"priority": 10}, "after": {"priority": 20}}
+        }
+      ]
+    },
+    "expect": {"severity": "high", "rules": ["AWS-ELB.2"]}
+  },
+  {
+    "name": "target group change",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb_target_group.this",
+          "type": "aws_lb_target_group",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"port": 80}, "after": {"port": 8080}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELB.2"]}
+  },
+  {
+    "name": "deletion protection off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"enable_deletion_protection": true},
+            "after": {"enable_deletion_protection": false}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELB.3"]}
+  },
+  {
+    "name": "deletion protection on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"enable_deletion_protection": false},
+            "after": {"enable_deletion_protection": true}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELB.3"]}
+  },
+  {
+    "name": "access logs off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"access_logs": [{"enabled": true, "bucket": "logs"}]},
+            "after": {"access_logs": [{"enabled": false, "bucket": "logs"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELB.4"]}
+  },
+  {
+    "name": "access logs block removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"access_logs": [{"enabled": true, "bucket": "logs"}]},
+            "after": {"access_logs": []}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELB.4"]}
+  },
+  {
+    "name": "access logs on",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_lb.this",
+          "type": "aws_lb",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"access_logs": [{"enabled": false, "bucket": "logs"}]},
+            "after": {"access_logs": [{"enabled": true, "bucket": "logs"}]}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELB.4"]}
+  }
+]

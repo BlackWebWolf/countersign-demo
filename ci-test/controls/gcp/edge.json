@@ -1,0 +1,16 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_edgecontainer_cluster",
+        "google_edgecontainer_node_pool",
+        "google_edgecontainer_vpn_connection",
+        "google_edgenetwork_interconnect_attachment",
+        "google_edgenetwork_network",
+        "google_edgenetwork_subnet"
+      ],
+      "reason": "Google Distributed Cloud Edge clusters and networks: hardware and exposure live on-premises; deletes are high via built-ins"
+    }
+  ]
+}

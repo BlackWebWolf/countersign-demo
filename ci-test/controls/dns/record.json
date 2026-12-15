@@ -1,0 +1,79 @@
+{
+  "controls": [
+    {
+      "id": "DNS-RECORD.1",
+      "title": "DNS record changes must be reviewed",
+      "severity": "high",
+      "description": "A record change reroutes production traffic or mail, and a removed or dangling record can be taken over.",
+      "remediation": "Review the old and new targets and TTLs; lower the TTL before a planned cutover.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://developers.cloudflare.com/dns/manage-dns-records/",
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/rrsets-working-with.html"
+      ],
+      "match": {
+        "types": ["aws_route53_record", "aws_route53_records_exclusive", "cloudflare_dns_record", "google_dns_record_set", "azurerm_dns_*_record", "azurerm_private_dns_*_record"]
+      }
+    },
+    {
+      "id": "DNS-RECORD.2",
+      "title": "NS delegations must not be changed unreviewed",
+      "severity": "critical",
+      "description": "An NS record hands a subdomain to other nameservers: whoever controls them controls every name below it.",
+      "remediation": "Verify the target nameservers belong to you before delegating; remove delegations only after the zone is gone.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-routing-traffic-for-subdomains.html"
+      ],
+      "match": {
+        "types": ["aws_route53_record", "cloudflare_dns_record", "google_dns_record_set"],
+        "attributes": [
+          {"path": "type", "op": "eq", "value": "NS", "side": "either"}
+        ]
+      }
+    },
+    {
+      "id": "DNS-RECORD.3",
+      "title": "Cloudflare proxy must not be switched off",
+      "severity": "critical",
+      "description": "Turning proxied off publishes the origin address in DNS and sends traffic straight to it, bypassing the WAF, Access and DDoS protection.",
+      "remediation": "Keep the record proxied; use a separate DNS-only name for services that cannot be proxied, with the origin locked to Cloudflare.",
+      "category": "edge",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://developers.cloudflare.com/dns/proxy-status/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/dns_record"
+      ],
+      "match": {
+        "types": ["cloudflare_dns_record"],
+        "actions": ["update", "replace"],
+        "attributes": [
+          {"path": "proxied", "op": "eq", "value": true, "side": "before"},
+          {"path": "proxied", "op": "eq", "value": false}
+        ]
+      }
+    },
+    {
+      "id": "DNS-RECORD.4",
+      "title": "Azure DNS NS delegations must not be changed unreviewed",
+      "severity": "critical",
+      "description": "An azurerm_dns_ns_record delegates a subdomain to other nameservers: whoever controls them controls every name below it.",
+      "remediation": "Verify the target nameservers belong to you before delegating; remove delegations only after the child zone is gone.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": ["https://learn.microsoft.com/en-us/azure/dns/delegate-subdomain"],
+      "match": {
+        "types": ["azurerm_dns_ns_record"]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["aws_route53_health_check", "aws_route53_cidr_collection", "aws_route53_cidr_location", "aws_route53_traffic_policy", "aws_route53_traffic_policy_instance"], "reason": "Route 53 health checks, CIDR collections and traffic policies: routing inputs whose changes and deletes are rated high by built-ins; records using them are DNS-RECORD.1"}
+  ]
+}

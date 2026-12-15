@@ -1,0 +1,125 @@
+[
+  {
+    "name": "AWS-ATHENA.1 fires: result encryption removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_athena_workgroup.a",
+          "type": "aws_athena_workgroup",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": true,
+                  "result_configuration": [
+                    {
+                      "encryption_configuration": [
+                        {
+                          "encryption_option": "SSE_KMS"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "after": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": true,
+                  "result_configuration": [
+                    {
+                      "encryption_configuration": []
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-ATHENA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-ATHENA.1 fires: enforcement off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_athena_workgroup.a",
+          "type": "aws_athena_workgroup",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": true
+                }
+              ]
+            },
+            "after": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-ATHENA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-ATHENA.1 quiet: cutoff changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_athena_workgroup.a",
+          "type": "aws_athena_workgroup",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": true,
+                  "bytes_scanned_cutoff_per_query": 10
+                }
+              ]
+            },
+            "after": {
+              "configuration": [
+                {
+                  "enforce_workgroup_configuration": true,
+                  "bytes_scanned_cutoff_per_query": 20
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-ATHENA.1"
+      ]
+    }
+  }
+]

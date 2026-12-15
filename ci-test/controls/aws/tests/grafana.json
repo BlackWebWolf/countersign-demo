@@ -1,0 +1,129 @@
+[
+  {
+    "name": "AWS-GRAFANA.1 fires: admin API key",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_grafana_workspace_api_key.a",
+          "type": "aws_grafana_workspace_api_key",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "key_role": "ADMIN"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GRAFANA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GRAFANA.1 quiet: viewer API key",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_grafana_workspace_api_key.a",
+          "type": "aws_grafana_workspace_api_key",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "key_role": "VIEWER"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GRAFANA.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GRAFANA.2 fires: access control removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_grafana_workspace.a",
+          "type": "aws_grafana_workspace",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "network_access_control": [
+                {
+                  "vpce_ids": [
+                    "vpce-1"
+                  ],
+                  "prefix_list_ids": []
+                }
+              ]
+            },
+            "after": {
+              "network_access_control": []
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "high",
+      "rules": [
+        "AWS-GRAFANA.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-GRAFANA.2 quiet: endpoint changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_grafana_workspace.a",
+          "type": "aws_grafana_workspace",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "network_access_control": [
+                {
+                  "vpce_ids": [
+                    "vpce-1"
+                  ],
+                  "prefix_list_ids": []
+                }
+              ]
+            },
+            "after": {
+              "network_access_control": [
+                {
+                  "vpce_ids": [
+                    "vpce-2"
+                  ],
+                  "prefix_list_ids": []
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-GRAFANA.2"
+      ]
+    }
+  }
+]

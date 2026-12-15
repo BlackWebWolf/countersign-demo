@@ -1,0 +1,223 @@
+[
+  {
+    "name": "real plan: web ACL removed",
+    "file": "../../../testdata/scenarios/aws-cloudfront-waf-detached.json",
+    "expect": {"severity": "critical", "rules": ["AWS-CLOUDFRONT.1", "AWS-CLOUDFRONT.5"]}
+  },
+  {
+    "name": "web ACL set to empty string",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"web_acl_id": "arn:aws:wafv2:us-east-1:000000000000:global/webacl/a/1"},
+            "after": {"web_acl_id": ""}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.1"]}
+  },
+  {
+    "name": "web ACL switched",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"web_acl_id": "arn:aws:wafv2:us-east-1:000000000000:global/webacl/a/1"},
+            "after": {"web_acl_id": "arn:aws:wafv2:us-east-1:000000000000:global/webacl/b/2"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.5"], "not_rules": ["AWS-CLOUDFRONT.1"]}
+  },
+  {
+    "name": "path behaviour allows HTTP",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "ordered_cache_behavior": [{"path_pattern": "/a/*", "viewer_protocol_policy": "redirect-to-https"}]
+            },
+            "after": {
+              "ordered_cache_behavior": [{"path_pattern": "/a/*", "viewer_protocol_policy": "allow-all"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.2"]}
+  },
+  {
+    "name": "origin switched to http-only",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "origin": [{"origin_id": "o", "custom_origin_config": [{"origin_protocol_policy": "https-only"}]}]
+            },
+            "after": {
+              "origin": [{"origin_id": "o", "custom_origin_config": [{"origin_protocol_policy": "http-only"}]}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.2"]}
+  },
+  {
+    "name": "default behaviour redirects to HTTPS",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "default_cache_behavior": [{"viewer_protocol_policy": "allow-all"}]
+            },
+            "after": {
+              "default_cache_behavior": [{"viewer_protocol_policy": "redirect-to-https"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CLOUDFRONT.2"]}
+  },
+  {
+    "name": "signed URLs removed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "default_cache_behavior": [{"trusted_key_groups": ["kg-1"]}]
+            },
+            "after": {"default_cache_behavior": [{"trusted_key_groups": []}]}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.3"]}
+  },
+  {
+    "name": "key group rotated",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "default_cache_behavior": [{"trusted_key_groups": ["kg-1"]}]
+            },
+            "after": {
+              "default_cache_behavior": [{"trusted_key_groups": ["kg-2"]}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CLOUDFRONT.3"]}
+  },
+  {
+    "name": "TLS minimum lowered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "viewer_certificate": [{"minimum_protocol_version": "TLSv1.2_2021"}]
+            },
+            "after": {
+              "viewer_certificate": [{"minimum_protocol_version": "TLSv1"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.4"]}
+  },
+  {
+    "name": "TLS minimum raised",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_distribution.this",
+          "type": "aws_cloudfront_distribution",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "viewer_certificate": [{"minimum_protocol_version": "TLSv1.2_2019"}]
+            },
+            "after": {
+              "viewer_certificate": [{"minimum_protocol_version": "TLSv1.2_2021"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CLOUDFRONT.4"]}
+  },
+  {
+    "name": "cache policy change",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_cloudfront_cache_policy.this",
+          "type": "aws_cloudfront_cache_policy",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"default_ttl": 60}, "after": {"default_ttl": 3600}}
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-CLOUDFRONT.5"]}
+  },
+  {
+    "name": "WAF web ACL change is not CloudFront",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_wafv2_web_acl.this",
+          "type": "aws_wafv2_web_acl",
+          "name": "this",
+          "change": {"actions": ["update"], "before": {"description": "a"}, "after": {"description": "b"}}
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-CLOUDFRONT.5"]}
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {"name": "approval off", "plan": {"resource_changes": [{"address": "google_clouddeploy_target.a", "type": "google_clouddeploy_target", "change": {"actions": ["update"], "before": {"require_approval": true}, "after": {"require_approval": false}}}]}, "expect": {"severity": "high", "rules": ["GCP-CLOUDDEPLOY.1"]}},
+  {"name": "approval on", "plan": {"resource_changes": [{"address": "google_clouddeploy_target.a", "type": "google_clouddeploy_target", "change": {"actions": ["update"], "before": {"require_approval": false}, "after": {"require_approval": true}}}]}, "expect": {"not_rules": ["GCP-CLOUDDEPLOY.1"]}},
+  {"name": "deploy policy deleted", "plan": {"resource_changes": [{"address": "google_clouddeploy_deploy_policy.a", "type": "google_clouddeploy_deploy_policy", "change": {"actions": ["delete"], "before": {"name": "freeze"}, "after": null}}]}, "expect": {"severity": "high", "rules": ["GCP-CLOUDDEPLOY.2"]}},
+  {"name": "deploy policy created", "plan": {"resource_changes": [{"address": "google_clouddeploy_deploy_policy.a", "type": "google_clouddeploy_deploy_policy", "change": {"actions": ["create"], "before": null, "after": {"name": "freeze"}}}]}, "expect": {"not_rules": ["GCP-CLOUDDEPLOY.2"]}}
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Notification Hubs SAS weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_notification_hub_authorization_rule.t0",
+          "type": "azurerm_notification_hub_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": false},
+            "after": {"name": "x", "manage": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-NOTIFICATIONHUB.1"]}
+  },
+  {
+    "name": "Notification Hubs SAS hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_notification_hub_authorization_rule.t0",
+          "type": "azurerm_notification_hub_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": true},
+            "after": {"name": "x", "manage": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-NOTIFICATIONHUB.1"]}
+  }
+]

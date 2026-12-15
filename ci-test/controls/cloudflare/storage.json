@@ -1,0 +1,71 @@
+{
+  "controls": [
+    {
+      "id": "CF-STORAGE.1",
+      "title": "Cloudflare data stores must not be deleted",
+      "severity": "critical",
+      "description": "Deleting an R2 bucket, D1 database, KV namespace or secrets store destroys the data in it; there is no undelete.",
+      "remediation": "Export and verify the data, then delete in a separate reviewed change.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/r2_bucket",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/d1_database",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/workers_kv_namespace"
+      ],
+      "match": {
+        "types": ["cloudflare_r2_bucket", "cloudflare_d1_database", "cloudflare_workers_kv_namespace", "cloudflare_secrets_store", "cloudflare_r2_data_catalog", "cloudflare_stream_live_input", "cloudflare_queue"],
+        "actions": ["delete", "replace"]
+      }
+    },
+    {
+      "id": "CF-R2.1",
+      "title": "R2 buckets must not be made public",
+      "severity": "critical",
+      "description": "Enabling the r2.dev managed domain or attaching a custom domain serves the bucket's objects to anyone.",
+      "remediation": "Serve public assets through a dedicated bucket and review what it contains.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://developers.cloudflare.com/r2/buckets/public-buckets/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/r2_managed_domain"
+      ],
+      "match": {
+        "types": ["cloudflare_r2_managed_domain", "cloudflare_r2_custom_domain"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "enabled", "op": "added", "set": true, "value": true}
+        ]
+      }
+    },
+    {
+      "id": "CF-R2.2",
+      "title": "R2 bucket locks and lifecycle rules must not be weakened",
+      "severity": "high",
+      "description": "Removing or disabling a bucket lock rule allows objects under retention to be deleted; lifecycle changes can expire data.",
+      "remediation": "Keep retention locks; change lifecycle rules in reviewed steps.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://developers.cloudflare.com/r2/buckets/bucket-locks/",
+        "https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/r2_bucket_lock"
+      ],
+      "match": {
+        "types": ["cloudflare_r2_bucket_lock", "cloudflare_r2_bucket_lifecycle"],
+        "actions": ["update", "delete", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"path": "rules", "op": "removed", "set": true},
+            {"path": "rules.*.enabled", "op": "removed", "set": true, "value": true}
+          ]}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["cloudflare_r2_bucket_cors", "cloudflare_r2_bucket_event_notification", "cloudflare_r2_bucket_sippy", "cloudflare_workers_kv", "cloudflare_secrets_store_secret", "cloudflare_hyperdrive_config", "cloudflare_queue_consumer", "cloudflare_pipeline", "cloudflare_pipeline_sink", "cloudflare_pipeline_stream", "cloudflare_workflow", "cloudflare_image", "cloudflare_image_variant", "cloudflare_stream", "cloudflare_stream_audio_track", "cloudflare_stream_caption_language", "cloudflare_stream_download", "cloudflare_stream_key", "cloudflare_stream_watermark", "cloudflare_stream_webhook", "cloudflare_ai_gateway", "cloudflare_ai_gateway_dynamic_routing", "cloudflare_ai_search_instance", "cloudflare_ai_search_namespace", "cloudflare_ai_search_token", "cloudflare_ai_security", "cloudflare_ai_security_custom_topics", "cloudflare_calls_sfu_app", "cloudflare_calls_turn_app", "cloudflare_moq_relay", "cloudflare_flagship_app", "cloudflare_flagship_flag"], "reason": "developer-platform objects (single KV entries and secrets, CORS/notifications, Hyperdrive, queues consumers, pipelines, workflows, media, AI gateway/search, realtime apps, feature flags): application data or plumbing; deletes and secret changes are rated high by built-ins"}
+  ]
+}

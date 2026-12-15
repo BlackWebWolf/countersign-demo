@@ -1,0 +1,794 @@
+{
+  "controls": [
+    {
+      "id": "VCS-GITHUB.1",
+      "title": "Branch protection and rulesets must not be deleted",
+      "severity": "critical",
+      "description": "Deleting branch protection or a ruleset removes required reviews and checks from the branches the gate depends on.",
+      "remediation": "Relax individual settings in a reviewed change instead of deleting the protection; move it to another resource with a moved block.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "actions": ["delete"]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.2",
+      "title": "Required pull request approvals must not be lowered or removed",
+      "severity": "critical",
+      "description": "Fewer required approvals, or no review requirement at all, lets a change merge with less or no independent review.",
+      "remediation": "Keep the approval count; add reviewers or CODEOWNERS instead of lowering it.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "required_pull_request_reviews.*.required_approving_review_count", "op": "decreased"},
+            {"path": "required_pull_request_reviews.*", "op": "removed"},
+            {"path": "rules.*.pull_request.*.required_approving_review_count", "op": "decreased"},
+            {"path": "rules.*.pull_request.*", "op": "removed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.3",
+      "title": "Pull request review safeguards must not be switched off",
+      "severity": "critical",
+      "description": "Without code owner review, stale-approval dismissal or last-push approval, an approved pull request can merge changes nobody reviewed.",
+      "remediation": "Keep require_code_owner_reviews, dismiss_stale_reviews and require_last_push_approval on.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "required_pull_request_reviews.*.require_code_owner_reviews", "op": "eq", "value": true, "side": "before"},
+              {"path": "required_pull_request_reviews.*.require_code_owner_reviews", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "required_pull_request_reviews.*.dismiss_stale_reviews", "op": "eq", "value": true, "side": "before"},
+              {"path": "required_pull_request_reviews.*.dismiss_stale_reviews", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "required_pull_request_reviews.*.require_last_push_approval", "op": "eq", "value": true, "side": "before"},
+              {"path": "required_pull_request_reviews.*.require_last_push_approval", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.pull_request.*.require_code_owner_review", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.pull_request.*.require_code_owner_review", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.pull_request.*.dismiss_stale_reviews_on_push", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.pull_request.*.dismiss_stale_reviews_on_push", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.pull_request.*.require_last_push_approval", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.pull_request.*.require_last_push_approval", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.4",
+      "title": "Branch protection bypass must not be widened",
+      "severity": "critical",
+      "description": "Exempting admins or adding bypass actors lets those identities merge or push without the required reviews and checks.",
+      "remediation": "Keep enforce_admins on and bypass lists empty; use a reviewed break-glass process instead.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "enforce_admins", "op": "eq", "value": true, "side": "before"},
+              {"path": "enforce_admins", "op": "eq", "value": false}
+            ]},
+            {"path": "required_pull_request_reviews.*.pull_request_bypassers", "op": "added", "set": true},
+            {"path": "force_push_bypassers", "op": "added", "set": true},
+            {"path": "bypass_actors", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.5",
+      "title": "Protected branches must not allow force pushes or deletion",
+      "severity": "critical",
+      "description": "Force pushes and branch deletion rewrite or erase reviewed history on a protected branch.",
+      "remediation": "Keep allows_force_pushes and allows_deletions off and the ruleset non_fast_forward and deletion rules on.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "allows_force_pushes", "op": "eq", "value": false, "side": "before"},
+              {"path": "allows_force_pushes", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "allows_deletions", "op": "eq", "value": false, "side": "before"},
+              {"path": "allows_deletions", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.non_fast_forward", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.non_fast_forward", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.deletion", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.deletion", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.6",
+      "title": "Required status checks must not be removed",
+      "severity": "critical",
+      "description": "A removed required check lets a pull request merge without the pipeline (tests, scans, plan gate) passing.",
+      "remediation": "Keep required checks; rename a check by adding the new context before removing the old one.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"path": "required_status_checks.*.contexts", "op": "removed", "set": true},
+            {"path": "required_status_checks.*", "op": "removed"},
+            {"path": "rules.*.required_status_checks.*.required_check.*.context", "op": "removed", "set": true},
+            {"path": "rules.*.required_status_checks.*", "op": "removed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.7",
+      "title": "Rulesets and branch protection must stay enforced on their branches",
+      "severity": "critical",
+      "description": "A ruleset set to disabled or evaluate, a narrowed ref scope, or a changed protection pattern leaves branches unprotected.",
+      "remediation": "Keep enforcement active and the branch scope unchanged; add new branches to the scope rather than swapping the pattern.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_ruleset",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "actions": ["update"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "enforcement", "op": "eq", "value": "active", "side": "before"},
+              {"path": "enforcement", "op": "ne", "value": "active"}
+            ]},
+            {"path": "conditions.*.ref_name.*.include", "op": "removed", "set": true},
+            {"path": "conditions.*.ref_name.*.exclude", "op": "added", "set": true},
+            {"path": "pattern", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.8",
+      "title": "Signed commits, linear history and conversation resolution must stay on",
+      "severity": "high",
+      "description": "These settings keep commit provenance and review discussion intact on protected branches.",
+      "remediation": "Keep require_signed_commits, required_linear_history and require_conversation_resolution enabled.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_protection",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset"
+      ],
+      "match": {
+        "types": ["github_branch_protection", "github_branch_protection_v3", "github_repository_ruleset", "github_organization_ruleset"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "require_signed_commits", "op": "eq", "value": true, "side": "before"},
+              {"path": "require_signed_commits", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "required_linear_history", "op": "eq", "value": true, "side": "before"},
+              {"path": "required_linear_history", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "require_conversation_resolution", "op": "eq", "value": true, "side": "before"},
+              {"path": "require_conversation_resolution", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "lock_branch", "op": "eq", "value": true, "side": "before"},
+              {"path": "lock_branch", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.required_signatures", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.required_signatures", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.required_linear_history", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.required_linear_history", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "rules.*.pull_request.*.required_review_thread_resolution", "op": "eq", "value": true, "side": "before"},
+              {"path": "rules.*.pull_request.*.required_review_thread_resolution", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.9",
+      "title": "CODEOWNERS and workflow files must not be managed outside review",
+      "severity": "critical",
+      "description": "CODEOWNERS and .github/workflows decide who reviews and what CI runs; changing them from Terraform bypasses the repository's own review.",
+      "remediation": "Change these files through a pull request in the repository itself.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_file",
+        "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+      ],
+      "match": {
+        "types": ["github_repository_file"],
+        "attributes": [
+          {"path": "file", "op": "matches", "value": "(^|/)CODEOWNERS$|^\\.github/workflows/", "side": "either"}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.10",
+      "title": "Deployment environment reviewers must not be removed or bypassed",
+      "severity": "critical",
+      "description": "Required reviewers on an environment are the approval step for deployments; removing them or allowing self-review or admin bypass skips it.",
+      "remediation": "Keep the reviewers, prevent_self_review on and can_admins_bypass off.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment",
+        "https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment"
+      ],
+      "match": {
+        "types": ["github_repository_environment"],
+        "attributes": [
+          {"any_of": [
+            {"path": "reviewers.*.users", "op": "removed", "set": true},
+            {"path": "reviewers.*.teams", "op": "removed", "set": true},
+            {"path": "reviewers.*", "op": "removed"},
+            {"all_of": [
+              {"path": "prevent_self_review", "op": "eq", "value": true, "side": "before"},
+              {"path": "prevent_self_review", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "can_admins_bypass", "op": "eq", "value": false, "side": "before"},
+              {"path": "can_admins_bypass", "op": "eq", "value": true}
+            ]},
+            {"path": "wait_timer", "op": "decreased"},
+            {"path": "deployment_branch_policy.*", "op": "removed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.11",
+      "title": "Deployment environments and their branch policies must not be deleted",
+      "severity": "critical",
+      "description": "Deleting an environment or its branch policy lets any branch deploy without the environment's protection rules.",
+      "remediation": "Keep the environment; change its rules in a reviewed update.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment_deployment_policy"
+      ],
+      "match": {
+        "types": ["github_repository_environment", "github_repository_environment_deployment_policy", "github_repository_deployment_branch_policy"],
+        "actions": ["delete"]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.12",
+      "title": "Repository admin must not be granted",
+      "severity": "critical",
+      "description": "Repository admins can change branch protection and settings that the review process depends on.",
+      "remediation": "Grant maintain or write; keep admin to a small reviewed group.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborators"
+      ],
+      "match": {
+        "types": ["github_repository_collaborator", "github_team_repository", "github_repository_collaborators"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "permission", "op": "eq", "value": "admin"}, {"path": "permission", "op": "changed"}]},
+            {"path": "user.*.permission", "op": "added", "set": true, "value": "admin"},
+            {"path": "team.*.permission", "op": "added", "set": true, "value": "admin"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.13",
+      "title": "Organization owner must not be granted",
+      "severity": "critical",
+      "description": "Organization owners control every repository, ruleset and member of the organization.",
+      "remediation": "Keep the owner set minimal and change it through a reviewed break-glass process.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/membership",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/enterprise_organization"
+      ],
+      "match": {
+        "types": ["github_membership", "github_enterprise_organization"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "role", "op": "eq", "value": "admin"}, {"path": "role", "op": "changed"}]},
+            {"path": "admin_logins", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.14",
+      "title": "Repositories must not be made public",
+      "severity": "critical",
+      "description": "Making a repository public exposes its code, history and any secrets committed to it.",
+      "remediation": "Keep the repository private or internal; publish a separate, reviewed public repository.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository"
+      ],
+      "match": {
+        "types": ["github_repository"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [{"path": "visibility", "op": "eq", "value": "public"}, {"path": "visibility", "op": "changed"}]},
+            {"all_of": [
+              {"path": "private", "op": "eq", "value": true, "side": "before"},
+              {"path": "private", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.15",
+      "title": "GitHub Actions must not be allowed to approve pull requests",
+      "severity": "critical",
+      "description": "When workflows can approve pull requests, anyone who can push a workflow can satisfy required reviews.",
+      "remediation": "Keep can_approve_pull_request_reviews false.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/workflow_repository_permissions",
+        "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository"
+      ],
+      "match": {
+        "types": ["github_actions_organization_workflow_permissions", "github_workflow_repository_permissions", "github_enterprise_actions_workflow_permissions"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"all_of": [
+            {"path": "can_approve_pull_request_reviews", "op": "eq", "value": true},
+            {"path": "can_approve_pull_request_reviews", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.16",
+      "title": "Default GITHUB_TOKEN permissions must not be widened to write",
+      "severity": "high",
+      "description": "A write-default token lets every workflow, including ones triggered by untrusted input, push code and change the repository.",
+      "remediation": "Keep the default read and grant write per job with a permissions block.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/workflow_repository_permissions"
+      ],
+      "match": {
+        "types": ["github_actions_organization_workflow_permissions", "github_workflow_repository_permissions", "github_enterprise_actions_workflow_permissions"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"all_of": [
+            {"path": "default_workflow_permissions", "op": "eq", "value": "write"},
+            {"path": "default_workflow_permissions", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.17",
+      "title": "GitHub Actions usage policy must not be widened",
+      "severity": "high",
+      "description": "Allowing all actions, all repositories or unpinned actions lets workflows run third-party code that was never vetted.",
+      "remediation": "Keep allowed_actions selected or local_only, explicit repository lists and SHA pinning required.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_organization_permissions",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions"
+      ],
+      "match": {
+        "types": ["github_actions_organization_permissions", "github_actions_repository_permissions", "github_enterprise_actions_permissions"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "allowed_actions", "op": "eq", "value": "all"},
+              {"path": "allowed_actions", "op": "changed"}
+            ]},
+            {"all_of": [
+              {"path": "enabled_repositories", "op": "eq", "value": "all"},
+              {"path": "enabled_repositories", "op": "changed"}
+            ]},
+            {"all_of": [
+              {"path": "enabled_organizations", "op": "eq", "value": "all"},
+              {"path": "enabled_organizations", "op": "changed"}
+            ]},
+            {"all_of": [
+              {"path": "sha_pinning_required", "op": "eq", "value": true, "side": "before"},
+              {"path": "sha_pinning_required", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "allowed_actions_config.*.verified_allowed", "op": "eq", "value": false, "side": "before"},
+              {"path": "allowed_actions_config.*.verified_allowed", "op": "eq", "value": true}
+            ]},
+            {"path": "allowed_actions_config.*.patterns_allowed", "op": "added", "set": true}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.18",
+      "title": "Secret scanning, push protection and vulnerability alerts must stay on",
+      "severity": "high",
+      "description": "These features detect leaked credentials and vulnerable dependencies; switching them off removes the detection.",
+      "remediation": "Keep them enabled; dismiss individual false positives instead.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository",
+        "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning"
+      ],
+      "match": {
+        "types": ["github_repository", "github_repository_vulnerability_alerts", "github_repository_dependabot_security_updates", "github_organization_settings", "github_enterprise_security_analysis_settings"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "security_and_analysis.*.secret_scanning.*.status", "op": "eq", "value": "enabled", "side": "before"},
+              {"path": "security_and_analysis.*.secret_scanning.*.status", "op": "eq", "value": "disabled"}
+            ]},
+            {"all_of": [
+              {"path": "security_and_analysis.*.secret_scanning_push_protection.*.status", "op": "eq", "value": "enabled", "side": "before"},
+              {"path": "security_and_analysis.*.secret_scanning_push_protection.*.status", "op": "eq", "value": "disabled"}
+            ]},
+            {"all_of": [
+              {"path": "security_and_analysis.*.advanced_security.*.status", "op": "eq", "value": "enabled", "side": "before"},
+              {"path": "security_and_analysis.*.advanced_security.*.status", "op": "eq", "value": "disabled"}
+            ]},
+            {"all_of": [
+              {"path": "security_and_analysis.*.code_security.*.status", "op": "eq", "value": "enabled", "side": "before"},
+              {"path": "security_and_analysis.*.code_security.*.status", "op": "eq", "value": "disabled"}
+            ]},
+            {"all_of": [
+              {"path": "vulnerability_alerts", "op": "eq", "value": true, "side": "before"},
+              {"path": "vulnerability_alerts", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "enabled", "op": "eq", "value": true, "side": "before"},
+              {"path": "enabled", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "secret_scanning_enabled_for_new_repositories", "op": "eq", "value": true, "side": "before"},
+              {"path": "secret_scanning_enabled_for_new_repositories", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "secret_scanning_push_protection_enabled_for_new_repositories", "op": "eq", "value": true, "side": "before"},
+              {"path": "secret_scanning_push_protection_enabled_for_new_repositories", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "advanced_security_enabled_for_new_repositories", "op": "eq", "value": true, "side": "before"},
+              {"path": "advanced_security_enabled_for_new_repositories", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "dependabot_alerts_enabled_for_new_repositories", "op": "eq", "value": true, "side": "before"},
+              {"path": "dependabot_alerts_enabled_for_new_repositories", "op": "eq", "value": false}
+            ]},
+            {"all_of": [
+              {"path": "dependabot_security_updates_enabled_for_new_repositories", "op": "eq", "value": true, "side": "before"},
+              {"path": "dependabot_security_updates_enabled_for_new_repositories", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.19",
+      "title": "Deploy keys must not get write access",
+      "severity": "high",
+      "description": "A writable deploy key pushes code without a user identity or review.",
+      "remediation": "Use read-only deploy keys; push through a GitHub App or a reviewed bot account.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_deploy_key"
+      ],
+      "match": {
+        "types": ["github_repository_deploy_key"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "read_only", "op": "eq", "value": false}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.20",
+      "title": "Organization member defaults must not be widened",
+      "severity": "high",
+      "description": "Write or admin as the default repository permission, or public repository creation, widens access for every member.",
+      "remediation": "Keep default_repository_permission read or none and public repository creation off.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_settings"
+      ],
+      "match": {
+        "types": ["github_organization_settings"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "default_repository_permission", "op": "in", "value": ["write", "admin"]},
+              {"path": "default_repository_permission", "op": "changed"}
+            ]},
+            {"all_of": [
+              {"path": "members_can_create_public_repositories", "op": "eq", "value": false, "side": "before"},
+              {"path": "members_can_create_public_repositories", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "members_can_fork_private_repositories", "op": "eq", "value": false, "side": "before"},
+              {"path": "members_can_fork_private_repositories", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "members_can_create_public_pages", "op": "eq", "value": false, "side": "before"},
+              {"path": "members_can_create_public_pages", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "web_commit_signoff_required", "op": "eq", "value": true, "side": "before"},
+              {"path": "web_commit_signoff_required", "op": "eq", "value": false}
+            ]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.21",
+      "title": "Webhooks must not be deactivated",
+      "severity": "high",
+      "description": "Inactive webhooks silently stop CI triggers, audit forwarding or deployment notifications.",
+      "remediation": "Keep active true; delete a webhook in a reviewed change when it is truly unused.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_webhook",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_webhook"
+      ],
+      "match": {
+        "types": ["github_repository_webhook", "github_organization_webhook"],
+        "attributes": [
+          {"all_of": [
+            {"path": "active", "op": "eq", "value": true, "side": "before"},
+            {"path": "active", "op": "eq", "value": false}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.22",
+      "title": "Enterprise IP allow list entries must be reviewed",
+      "severity": "high",
+      "description": "An allow list entry admits a network range to the enterprise and its organizations.",
+      "remediation": "Add only owned ranges, named after their owner, with a reviewed change.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/enterprise_ip_allow_list_entry"
+      ],
+      "match": {
+        "types": ["github_enterprise_ip_allow_list_entry"],
+        "actions": ["create", "update", "replace"]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.23",
+      "title": "Actions OIDC subject claim templates must be reviewed",
+      "severity": "high",
+      "description": "Cloud trust policies match on the OIDC sub claim; changing its format can widen which workflows assume a role.",
+      "remediation": "Change the claim template together with the trust policies that read it, in one reviewed change.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_organization_oidc_subject_claim_customization_template",
+        "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect"
+      ],
+      "match": {
+        "types": ["github_actions_organization_oidc_subject_claim_customization_template", "github_actions_repository_oidc_subject_claim_customization_template"]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.24",
+      "title": "Organization secrets must not be shared more widely",
+      "severity": "high",
+      "description": "Widening a secret to all or private repositories, or adding repositories, exposes it to more workflows.",
+      "remediation": "Keep visibility selected and add repositories one by one in reviewed changes.",
+      "category": "secrets",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_organization_secret",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_organization_secret_repositories"
+      ],
+      "match": {
+        "types": ["github_actions_organization_secret", "github_codespaces_organization_secret", "github_dependabot_organization_secret", "github_actions_organization_secret_repositories", "github_actions_organization_secret_repository", "github_codespaces_organization_secret_repositories", "github_dependabot_organization_secret_repositories", "github_dependabot_organization_secret_repository"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "visibility", "op": "in", "value": ["all", "private"]},
+              {"path": "visibility", "op": "changed"}
+            ]},
+            {"path": "selected_repository_ids", "op": "added", "set": true},
+            {"path": "repository_id", "op": "changed"}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.25",
+      "title": "Self-hosted runner groups must not serve public repositories or all workflows",
+      "severity": "high",
+      "description": "Public-repository fork pull requests can run arbitrary code on self-hosted runners; unrestricted groups let any workflow use them.",
+      "remediation": "Keep allows_public_repositories off and restricted_to_workflows on for privileged runner groups.",
+      "category": "compute",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_runner_group"
+      ],
+      "match": {
+        "types": ["github_actions_runner_group", "github_enterprise_actions_runner_group"],
+        "attributes": [
+          {"any_of": [
+            {"all_of": [
+              {"path": "allows_public_repositories", "op": "eq", "value": false, "side": "before"},
+              {"path": "allows_public_repositories", "op": "eq", "value": true}
+            ]},
+            {"all_of": [
+              {"path": "restricted_to_workflows", "op": "eq", "value": true, "side": "before"},
+              {"path": "restricted_to_workflows", "op": "eq", "value": false}
+            ]},
+            {"all_of": [{"path": "visibility", "op": "eq", "value": "all"}, {"path": "visibility", "op": "changed"}]}
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.26",
+      "title": "Custom roles must not gain permissions",
+      "severity": "high",
+      "description": "A permission added to a custom role reaches every user and team holding it.",
+      "remediation": "Add permissions in reviewed changes and prefer a new narrowly assigned role.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_custom_role",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_repository_role",
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/organization_role"
+      ],
+      "match": {
+        "types": ["github_organization_custom_role", "github_organization_repository_role", "github_organization_role"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"any_of": [{"path": "permissions", "op": "added", "set": true}, {"path": "base_role", "op": "changed"}]}
+        ]
+      }
+    },
+    {
+      "id": "VCS-GITHUB.27",
+      "title": "Default branch changes must be reviewed",
+      "severity": "high",
+      "description": "Moving the default branch can point pull requests and deployments at a branch without protection.",
+      "remediation": "Protect the new branch first, then move the default.",
+      "category": "change-safety",
+      "pillar": "security",
+      "area": "application-security",
+      "references": [
+        "https://registry.terraform.io/providers/integrations/github/latest/docs/resources/branch_default"
+      ],
+      "match": {
+        "types": ["github_branch_default"],
+        "actions": ["update", "replace"]
+      }
+    }
+  ],
+  "reviewed": [
+    {"types": ["github_actions_environment_secret", "github_actions_secret", "github_codespaces_secret", "github_codespaces_user_secret", "github_dependabot_secret"], "reason": "single-repository or environment secret values: redacted in the plan, no access scope of their own; deletes are high via built-ins"},
+    {"types": ["github_actions_environment_variable", "github_actions_variable", "github_actions_organization_variable", "github_actions_organization_variable_repositories", "github_actions_organization_variable_repository"], "reason": "Actions configuration variables: non-secret values readable by workflows anyway; no access control"},
+    {"types": ["github_actions_hosted_runner"], "reason": "GitHub-hosted runner capacity and image: ephemeral VMs, access is governed by the runner group (VCS-GITHUB.25)"},
+    {"types": ["github_actions_repository_access_level"], "reason": "which repositories may reuse this private repository's actions: sharing of workflow code inside the organization, not repository access"},
+    {"types": ["github_app_installation_repositories", "github_app_installation_repository"], "reason": "adds repositories to an already-installed app within the permissions its owner approved at install; deletes are high via built-ins"},
+    {"types": ["github_branch"], "reason": "creates a branch; protection lives in branch protection and rulesets (VCS-GITHUB.1-8)"},
+    {"types": ["github_emu_group_mapping", "github_team_sync_group_mapping", "github_team", "github_team_members", "github_team_membership", "github_team_settings", "github_organization_role_team", "github_organization_role_team_assignment", "github_organization_role_user", "github_organization_security_manager"], "reason": "team membership and role assignment: access comes from the repository grants and roles they reference (VCS-GITHUB.12, .26); deletes are high via built-ins"},
+    {"types": ["github_issue", "github_issue_label", "github_issue_labels", "github_organization_project", "github_project_card", "github_project_column", "github_repository_milestone", "github_repository_project", "github_repository_pull_request", "github_repository_autolink_reference", "github_repository_topics", "github_release"], "reason": "issues, projects, labels, milestones, pull requests and releases: work-tracking content, no access control or branch protection"},
+    {"types": ["github_organization_block", "github_user_gpg_key", "github_user_ssh_key", "github_user_invitation_accepter"], "reason": "the provider user's own keys, invitations and block list: personal account settings, not organization access policy"},
+    {"types": ["github_organization_custom_properties", "github_repository_custom_property"], "reason": "custom property schema and values: metadata; rulesets that target properties are controlled (VCS-GITHUB.7)"},
+    {"types": ["github_repository_pages"], "reason": "GitHub Pages site settings: publishes content already in the repository; repository visibility is VCS-GITHUB.14"}
+  ]
+}

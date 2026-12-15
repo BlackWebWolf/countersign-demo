@@ -1,0 +1,37 @@
+{
+  "controls": [
+    {
+      "id": "AWS-WORKMAIL.1",
+      "title": "WorkMail organizations and mailboxes must not be destroyed",
+      "severity": "critical",
+      "description": "Deleting or replacing this resource destroys the data it holds, and Terraform cannot bring it back.",
+      "remediation": "Take a backup or export first, and remove the resource in a dedicated, reviewed change.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workmail_organization"
+      ],
+      "match": {
+        "types": [
+          "aws_workmail_organization",
+          "aws_workmail_user"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_workmail_default_domain",
+        "aws_workmail_domain",
+        "aws_workmail_group"
+      ],
+      "reason": "WorkMail domains, groups and the default domain are mail routing for the organization; DNS verification happens in the domain zone, and deletes are already high via built-ins."
+    }
+  ]
+}

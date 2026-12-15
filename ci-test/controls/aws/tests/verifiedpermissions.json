@@ -1,0 +1,175 @@
+[
+  {
+    "name": "AWS-VERIFIEDPERMISSIONS.1 fires: protection off",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_verifiedpermissions_policy_store.a",
+          "type": "aws_verifiedpermissions_policy_store",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "deletion_protection": "ENABLED",
+              "validation_settings": [
+                {
+                  "mode": "STRICT"
+                }
+              ]
+            },
+            "after": {
+              "deletion_protection": "DISABLED",
+              "validation_settings": [
+                {
+                  "mode": "STRICT"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-VERIFIEDPERMISSIONS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-VERIFIEDPERMISSIONS.1 fires: store deleted",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_verifiedpermissions_policy_store.a",
+          "type": "aws_verifiedpermissions_policy_store",
+          "change": {
+            "actions": [
+              "delete"
+            ],
+            "before": {
+              "deletion_protection": "DISABLED",
+              "validation_settings": [
+                {
+                  "mode": "STRICT"
+                }
+              ]
+            },
+            "after": null
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-VERIFIEDPERMISSIONS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-VERIFIEDPERMISSIONS.1 quiet: hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_verifiedpermissions_policy_store.a",
+          "type": "aws_verifiedpermissions_policy_store",
+          "change": {
+            "actions": [
+              "update"
+            ],
+            "before": {
+              "deletion_protection": "DISABLED",
+              "validation_settings": [
+                {
+                  "mode": "OFF"
+                }
+              ]
+            },
+            "after": {
+              "deletion_protection": "ENABLED",
+              "validation_settings": [
+                {
+                  "mode": "STRICT"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-VERIFIEDPERMISSIONS.1"
+      ]
+    }
+  },
+  {
+    "name": "AWS-VERIFIEDPERMISSIONS.2 fires: blanket permit",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_verifiedpermissions_policy.a",
+          "type": "aws_verifiedpermissions_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "definition": [
+                {
+                  "static": [
+                    {
+                      "statement": "permit (principal, action, resource);"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "severity": "critical",
+      "rules": [
+        "AWS-VERIFIEDPERMISSIONS.2"
+      ]
+    }
+  },
+  {
+    "name": "AWS-VERIFIEDPERMISSIONS.2 quiet: conditional permit",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_verifiedpermissions_policy.a",
+          "type": "aws_verifiedpermissions_policy",
+          "change": {
+            "actions": [
+              "create"
+            ],
+            "before": null,
+            "after": {
+              "definition": [
+                {
+                  "static": [
+                    {
+                      "statement": "permit (principal, action, resource) when { principal.role == \"admin\" };"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AWS-VERIFIEDPERMISSIONS.2"
+      ]
+    }
+  }
+]

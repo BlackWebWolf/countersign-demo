@@ -1,0 +1,256 @@
+{
+  "controls": [
+    {
+      "id": "AWS-CLOUDWATCH.1",
+      "title": "CloudWatch log retention must not be shortened",
+      "severity": "high",
+      "description": "Shorter retention deletes older log events, and setting retention on a group that kept logs forever starts expiring them.",
+      "remediation": "Keep or lengthen retention; archive to S3 before shortening.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html#SettingLogRetention",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group"
+      ],
+      "match": {
+        "types": ["aws_cloudwatch_log_group"],
+        "attributes": [{"path": "retention_in_days", "op": "decreased", "zero_means": "unlimited"}]
+      }
+    },
+    {
+      "id": "AWS-CLOUDWATCH.2",
+      "title": "CloudWatch log group deletion protection must not be turned off",
+      "severity": "critical",
+      "description": "Deletion protection stops a log group and all its events from being deleted; turning it off is the step before losing that history.",
+      "remediation": "Keep deletion_protection_enabled true on audit and application log groups.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group"
+      ],
+      "match": {
+        "types": ["aws_cloudwatch_log_group"],
+        "attributes": [
+          {"path": "deletion_protection_enabled", "op": "eq", "value": true, "side": "before"},
+          {"path": "deletion_protection_enabled", "op": "eq", "value": false}
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDWATCH.3",
+      "title": "Alarms and alerting rules must not be disabled or muted",
+      "severity": "high",
+      "description": "Disabling alarm actions, removing notification targets, disabling an EventBridge rule or adding an alarm mute rule silences alerting.",
+      "remediation": "Fix noisy alarms by tuning thresholds; use a time-bound mute with an owner for maintenance.",
+      "category": "logging-monitoring",
+      "pillar": "operational-excellence",
+      "area": "operate",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html",
+        "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rules.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm"
+      ],
+      "match": {
+        "types": [
+          "aws_cloudwatch_metric_alarm",
+          "aws_cloudwatch_composite_alarm",
+          "aws_cloudwatch_event_rule",
+          "aws_cloudwatch_alarm_mute_rule"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "actions_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "actions_enabled", "op": "eq", "value": false}
+                ]
+              },
+              {"path": "alarm_actions", "op": "removed", "set": true},
+              {
+                "all_of": [
+                  {"path": "state", "op": "eq", "value": "ENABLED", "side": "before"},
+                  {"path": "state", "op": "in", "value": ["DISABLED"]}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "mute_targets", "op": "exists"},
+                  {"path": "mute_targets", "op": "exists", "value": false, "side": "before"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDWATCH.4",
+      "title": "EventBridge and log resource policies must not allow any principal",
+      "severity": "critical",
+      "description": "A bus, log resource or log destination policy that allows Principal \"*\" without a condition lets any account put events or deliver logs into the account.",
+      "remediation": "Name the accounts or organization (aws:PrincipalOrgID) allowed to send.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus-perms.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_bus_policy"
+      ],
+      "match": {
+        "types": [
+          "aws_cloudwatch_event_bus_policy",
+          "aws_cloudwatch_event_permission",
+          "aws_cloudwatch_log_resource_policy",
+          "aws_cloudwatch_log_destination_policy",
+          "aws_cloudwatch_log_delivery_destination_policy"
+        ],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              },
+              {
+                "path": "policy_document",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              },
+              {
+                "path": "access_policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              },
+              {
+                "path": "delivery_destination_policy",
+                "decode": "json",
+                "sub": "Statement",
+                "element": [
+                  {"path": "Effect", "op": "eq", "value": "Allow"},
+                  {
+                    "any_of": [
+                      {"path": "Principal", "op": "eq", "value": "*"},
+                      {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                      {"path": "NotPrincipal", "op": "exists"}
+                    ]
+                  },
+                  {"path": "Condition", "op": "empty"}
+                ]
+              },
+              {
+                "all_of": [{"path": "principal", "op": "eq", "value": "*"}, {"path": "condition", "op": "empty"}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-CLOUDWATCH.5",
+      "title": "Log subscription filters send logs to another destination",
+      "severity": "high",
+      "description": "A subscription filter streams every matching log event to Kinesis, Firehose, Lambda or another account; a new or changed destination can exfiltrate logs.",
+      "remediation": "Confirm the destination is owned and approved; restrict cross-account destinations with a destination policy.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_subscription_filter"
+      ],
+      "match": {
+        "types": ["aws_cloudwatch_log_subscription_filter"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [{"path": "destination_arn", "op": "changed"}]
+      }
+    },
+    {
+      "id": "AWS-CLOUDWATCH.6",
+      "title": "Log data protection policies must not be removed",
+      "severity": "high",
+      "description": "A data protection policy masks sensitive data such as credentials and personal data in log events; removing it exposes them to everyone who can read the logs.",
+      "remediation": "Keep the policy; adjust identifiers in place.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_data_protection_policy"
+      ],
+      "match": {
+        "types": ["aws_cloudwatch_log_data_protection_policy", "aws_cloudwatch_log_account_policy"],
+        "actions": ["delete"]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_cloudwatch_contributor_insight_rule",
+        "aws_cloudwatch_contributor_managed_insight_rule",
+        "aws_cloudwatch_dashboard",
+        "aws_cloudwatch_event_api_destination",
+        "aws_cloudwatch_event_archive",
+        "aws_cloudwatch_event_bus",
+        "aws_cloudwatch_event_connection",
+        "aws_cloudwatch_event_endpoint",
+        "aws_cloudwatch_event_target",
+        "aws_cloudwatch_log_anomaly_detector",
+        "aws_cloudwatch_log_delivery",
+        "aws_cloudwatch_log_delivery_destination",
+        "aws_cloudwatch_log_delivery_source",
+        "aws_cloudwatch_log_destination",
+        "aws_cloudwatch_log_index_policy",
+        "aws_cloudwatch_log_metric_filter",
+        "aws_cloudwatch_log_s3_table_integration_source",
+        "aws_cloudwatch_log_storage_tier_policy",
+        "aws_cloudwatch_log_stream",
+        "aws_cloudwatch_log_transformer",
+        "aws_cloudwatch_metric_stream",
+        "aws_cloudwatch_otel_enrichment",
+        "aws_cloudwatch_query_definition",
+        "aws_cloudwatch_resource_metrics_configuration"
+      ],
+      "reason": "dashboards, metric streams, insights, query definitions, anomaly detectors, transformers, log delivery wiring, event buses, targets, archives and API destinations: they present or route signals; silencing alerts, log loss and log exfiltration are checked by AWS-CLOUDWATCH.1-.6"
+    }
+  ]
+}

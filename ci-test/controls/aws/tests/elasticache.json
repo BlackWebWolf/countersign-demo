@@ -1,0 +1,114 @@
+[
+  {
+    "name": "snapshots disabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_replication_group.this",
+          "type": "aws_elasticache_replication_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"snapshot_retention_limit": 5},
+            "after": {"snapshot_retention_limit": 0}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELASTICACHE.1", "AWS-ELASTICACHE.2"]}
+  },
+  {
+    "name": "snapshots enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_replication_group.this",
+          "type": "aws_elasticache_replication_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"snapshot_retention_limit": 0},
+            "after": {"snapshot_retention_limit": 5}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELASTICACHE.1", "AWS-ELASTICACHE.2"]}
+  },
+  {
+    "name": "retention shortened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_serverless_cache.this",
+          "type": "aws_elasticache_serverless_cache",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"snapshot_retention_limit": 7},
+            "after": {"snapshot_retention_limit": 1}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELASTICACHE.2"], "not_rules": ["AWS-ELASTICACHE.1"]}
+  },
+  {
+    "name": "transit encryption to preferred",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_replication_group.this",
+          "type": "aws_elasticache_replication_group",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"transit_encryption_enabled": true, "transit_encryption_mode": "required"},
+            "after": {"transit_encryption_enabled": true, "transit_encryption_mode": "preferred"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELASTICACHE.3"]}
+  },
+  {
+    "name": "user without password",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_user.this",
+          "type": "aws_elasticache_user",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"user_id": "u", "no_password_required": true, "access_string": "on ~* +@all"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-ELASTICACHE.3"]}
+  },
+  {
+    "name": "user with password",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_elasticache_user.this",
+          "type": "aws_elasticache_user",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {
+              "user_id": "u",
+              "no_password_required": false,
+              "authentication_mode": [{"type": "password"}]
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-ELASTICACHE.3"]}
+  }
+]

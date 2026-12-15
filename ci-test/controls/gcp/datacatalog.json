@@ -1,0 +1,16 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_data_catalog_entry",
+        "google_data_catalog_entry_group",
+        "google_data_catalog_policy_tag",
+        "google_data_catalog_tag",
+        "google_data_catalog_tag_template",
+        "google_data_catalog_taxonomy"
+      ],
+      "reason": "Data Catalog metadata and policy tags: who can read tagged columns is IAM on the policy tag (GCP-IAM.1); taxonomy deletes are high via built-ins"
+    }
+  ]
+}

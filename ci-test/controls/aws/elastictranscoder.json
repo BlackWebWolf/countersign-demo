@@ -1,0 +1,11 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_elastictranscoder_pipeline",
+        "aws_elastictranscoder_preset"
+      ],
+      "reason": "Elastic Transcoder pipelines and presets are discontinued-service media settings; output bucket access is governed by S3 controls."
+    }
+  ]
+}

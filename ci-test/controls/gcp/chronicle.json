@@ -1,0 +1,125 @@
+{
+  "controls": [
+    {
+      "id": "GCP-CHRONICLE.1",
+      "title": "SecOps detection rules must not be disabled",
+      "severity": "high",
+      "description": "Disabling or archiving a rule deployment, or turning its alerting off, stops that detection firing.",
+      "remediation": "Tune the rule instead of disabling it; record the reason when a rule is retired.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://cloud.google.com/chronicle/docs/detection/manage-all-rules"
+      ],
+      "match": {
+        "types": [
+          "google_chronicle_rule_deployment"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "alerting",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "alerting",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "archived",
+                    "op": "eq",
+                    "value": false,
+                    "side": "before"
+                  },
+                  {
+                    "path": "archived",
+                    "op": "eq",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "enabled",
+                    "op": "exists",
+                    "value": false,
+                    "side": "after"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_chronicle_big_query_export",
+        "google_chronicle_case_close_definition",
+        "google_chronicle_case_stage_definition",
+        "google_chronicle_case_tag_definition",
+        "google_chronicle_custom_list",
+        "google_chronicle_dashboard_chart",
+        "google_chronicle_data_access_label",
+        "google_chronicle_data_access_scope",
+        "google_chronicle_data_export",
+        "google_chronicle_data_table",
+        "google_chronicle_data_table_row",
+        "google_chronicle_environment",
+        "google_chronicle_environment_group",
+        "google_chronicle_feed",
+        "google_chronicle_findings_refinement",
+        "google_chronicle_findings_refinement_deployment",
+        "google_chronicle_native_dashboard",
+        "google_chronicle_parser",
+        "google_chronicle_parser_extension",
+        "google_chronicle_reference_list",
+        "google_chronicle_retrohunt",
+        "google_chronicle_rule",
+        "google_chronicle_soar_network",
+        "google_chronicle_watchlist"
+      ],
+      "reason": "Google SecOps content (rules text, parsers, feeds, lists, dashboards, case metadata): whether a detection runs is GCP-CHRONICLE.1; feed and parser changes are medium/high via built-ins"
+    }
+  ]
+}

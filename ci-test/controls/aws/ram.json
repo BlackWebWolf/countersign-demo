@@ -1,0 +1,51 @@
+{
+  "controls": [
+    {
+      "id": "AWS-RAM.1",
+      "title": "RAM shares must not allow principals outside the organization",
+      "severity": "critical",
+      "description": "allow_external_principals true lets a share include accounts outside AWS Organizations, exposing subnets, transit gateways, or other shared resources to them.",
+      "remediation": "Keep allow_external_principals false and share within the organization.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_resource_share"
+      ],
+      "match": {
+        "types": [
+          "aws_ram_resource_share"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "allow_external_principals",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "path": "allow_external_principals",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_ram_permission",
+        "aws_ram_principal_association",
+        "aws_ram_resource_association",
+        "aws_ram_resource_share_accepter",
+        "aws_ram_resource_share_associations_exclusive",
+        "aws_ram_sharing_with_organization"
+      ],
+      "reason": "RAM permissions, associations, accepters and organization sharing are already high via the built-in sensitive list (aws_ram_*); the organization boundary itself is AWS-RAM.1."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "controls": [
+    {
+      "id": "AWS-DATASYNC.1",
+      "title": "DataSync tasks must not start deleting destination files or change destination",
+      "severity": "high",
+      "description": "preserve_deleted_files REMOVE deletes destination files missing from the source, and a new destination location can copy data out of its intended boundary.",
+      "remediation": "Keep PRESERVE for backups and archives; review destination changes with the data owner.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/datasync_task"
+      ],
+      "match": {
+        "types": [
+          "aws_datasync_task"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "options.*.preserve_deleted_files",
+                    "op": "eq",
+                    "value": "REMOVE"
+                  },
+                  {
+                    "path": "options.*.preserve_deleted_files",
+                    "op": "changed"
+                  }
+                ]
+              },
+              {
+                "path": "destination_location_arn",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_datasync_agent",
+        "aws_datasync_location_azure_blob",
+        "aws_datasync_location_efs",
+        "aws_datasync_location_fsx_lustre_file_system",
+        "aws_datasync_location_fsx_ontap_file_system",
+        "aws_datasync_location_fsx_openzfs_file_system",
+        "aws_datasync_location_fsx_windows_file_system",
+        "aws_datasync_location_hdfs",
+        "aws_datasync_location_nfs",
+        "aws_datasync_location_object_storage",
+        "aws_datasync_location_s3",
+        "aws_datasync_location_smb"
+      ],
+      "reason": "DataSync agents and locations describe endpoints and their credentials (write-only); a location only moves data when a task uses it (AWS-DATASYNC.1). Deletes are already high via built-ins."
+    }
+  ]
+}

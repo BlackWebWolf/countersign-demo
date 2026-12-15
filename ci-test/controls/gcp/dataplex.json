@@ -1,0 +1,26 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_dataplex_aspect_type",
+        "google_dataplex_asset",
+        "google_dataplex_data_product",
+        "google_dataplex_data_product_data_asset",
+        "google_dataplex_datascan",
+        "google_dataplex_entry",
+        "google_dataplex_entry_group",
+        "google_dataplex_entry_link",
+        "google_dataplex_entry_type",
+        "google_dataplex_glossary",
+        "google_dataplex_glossary_category",
+        "google_dataplex_glossary_term",
+        "google_dataplex_lake",
+        "google_dataplex_metadata_feed",
+        "google_dataplex_task",
+        "google_dataplex_zone"
+      ],
+      "reason": "Dataplex lakes, scans, glossary and catalog metadata: governance metadata over storage controlled by GCP-STORAGE.* and GCP-BIGQUERY.*"
+    }
+  ]
+}

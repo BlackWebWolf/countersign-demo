@@ -1,0 +1,70 @@
+[
+  {
+    "name": "Event Hubs weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventhub_namespace.t0",
+          "type": "azurerm_eventhub_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": false},
+            "after": {"name": "x", "public_network_access_enabled": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-EVENTHUB.1"]}
+  },
+  {
+    "name": "Event Hubs hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventhub_namespace.t0",
+          "type": "azurerm_eventhub_namespace",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "public_network_access_enabled": true},
+            "after": {"name": "x", "public_network_access_enabled": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-EVENTHUB.1"]}
+  },
+  {
+    "name": "Event Hubs SAS weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventhub_authorization_rule.t0",
+          "type": "azurerm_eventhub_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": false},
+            "after": {"name": "x", "manage": true}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AZURE-EVENTHUB.2"]}
+  },
+  {
+    "name": "Event Hubs SAS hardened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_eventhub_authorization_rule.t0",
+          "type": "azurerm_eventhub_authorization_rule",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "x", "manage": true},
+            "after": {"name": "x", "manage": false}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AZURE-EVENTHUB.2"]}
+  }
+]

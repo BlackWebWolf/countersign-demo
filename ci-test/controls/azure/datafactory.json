@@ -1,0 +1,45 @@
+{
+  "controls": [
+    {
+      "id": "AZURE-DATAFACTORY.1",
+      "title": "Data Factory public access and managed VNet must not be weakened",
+      "severity": "high",
+      "description": "Enabling public network access or leaving the managed virtual network lets pipelines and integration runtimes reach and be reached from any network.",
+      "remediation": "Keep public network access disabled behind private endpoints and use Entra ID authentication with managed identities.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/data-factory/managed-virtual-network-private-endpoint",
+        "https://learn.microsoft.com/en-us/azure/data-factory/data-movement-security-considerations"
+      ],
+      "match": {
+        "types": ["azurerm_data_factory"],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {"path": "public_network_enabled", "op": "eq", "value": false, "side": "before"},
+                  {"path": "public_network_enabled", "op": "eq", "value": true}
+                ]
+              },
+              {
+                "all_of": [
+                  {"path": "managed_virtual_network_enabled", "op": "eq", "value": true, "side": "before"},
+                  {"path": "managed_virtual_network_enabled", "op": "eq", "value": false}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["azurerm_data_factory_*"],
+      "reason": "Pipelines, datasets, data flows, triggers, linked services, credentials and runtimes are data-integration code reviewed with the pipeline; linked-service secrets are Key Vault references and deletes are high via built-ins."
+    }
+  ]
+}

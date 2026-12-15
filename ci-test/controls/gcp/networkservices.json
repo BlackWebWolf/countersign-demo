@@ -1,0 +1,38 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_network_services_agent_connectivity_template",
+        "google_network_services_agent_gateway",
+        "google_network_services_authz_extension",
+        "google_network_services_edge_cache_keyset",
+        "google_network_services_edge_cache_origin",
+        "google_network_services_edge_cache_service",
+        "google_network_services_endpoint_policy",
+        "google_network_services_gateway",
+        "google_network_services_grpc_route",
+        "google_network_services_http_route",
+        "google_network_services_lb_edge_extension",
+        "google_network_services_lb_route_extension",
+        "google_network_services_lb_traffic_extension",
+        "google_network_services_mesh",
+        "google_network_services_multicast_consumer_association",
+        "google_network_services_multicast_domain",
+        "google_network_services_multicast_domain_activation",
+        "google_network_services_multicast_domain_group",
+        "google_network_services_multicast_group_consumer_activation",
+        "google_network_services_multicast_group_producer_activation",
+        "google_network_services_multicast_group_range",
+        "google_network_services_multicast_group_range_activation",
+        "google_network_services_multicast_producer_association",
+        "google_network_services_service_binding",
+        "google_network_services_service_lb_policies",
+        "google_network_services_tcp_route",
+        "google_network_services_tls_route",
+        "google_network_services_wasm_plugin"
+      ],
+      "reason": "Service mesh, Media CDN and load-balancer extensions: routing configuration; changes are medium updates and deletes high via built-ins; LB-level routing and edge security are GCP-LB.* and GCP-ARMOR.*"
+    }
+  ]
+}

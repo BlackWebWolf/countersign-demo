@@ -1,0 +1,102 @@
+{
+  "controls": [
+    {
+      "id": "AWS-APPMESH.1",
+      "title": "App Mesh route changes reroute production traffic",
+      "severity": "high",
+      "description": "Routes, gateway routes, virtual routers and virtual services decide which backend receives each request; edits move live traffic.",
+      "remediation": "Shift weights gradually in separate changes and watch error rates between steps.",
+      "category": "network",
+      "pillar": "reliability",
+      "area": "change-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/appmesh_route"
+      ],
+      "match": {
+        "types": [
+          "aws_appmesh_route",
+          "aws_appmesh_gateway_route",
+          "aws_appmesh_virtual_router",
+          "aws_appmesh_virtual_service"
+        ],
+        "actions": [
+          "update",
+          "delete",
+          "replace"
+        ]
+      }
+    },
+    {
+      "id": "AWS-APPMESH.2",
+      "title": "App Mesh listener TLS must not be relaxed to PERMISSIVE or DISABLED",
+      "severity": "high",
+      "description": "PERMISSIVE or DISABLED TLS on a virtual node or gateway listener accepts plaintext traffic inside the mesh.",
+      "remediation": "Keep listener tls.mode STRICT; use PERMISSIVE only during a time-boxed migration.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/appmesh_virtual_node"
+      ],
+      "match": {
+        "types": [
+          "aws_appmesh_virtual_node",
+          "aws_appmesh_virtual_gateway"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "spec.*.listener.*.tls.*.mode",
+            "op": "in",
+            "value": [
+              "PERMISSIVE",
+              "DISABLED"
+            ]
+          },
+          {
+            "path": "spec.*.listener.*.tls.*.mode",
+            "op": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-APPMESH.3",
+      "title": "App Mesh egress filter must not be opened to ALLOW_ALL",
+      "severity": "medium",
+      "description": "ALLOW_ALL lets every mesh workload reach any external endpoint, bypassing the explicit egress list.",
+      "remediation": "Keep egress_filter DROP_ALL and declare external services as virtual nodes.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/appmesh_mesh"
+      ],
+      "match": {
+        "types": [
+          "aws_appmesh_mesh"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "spec.*.egress_filter.*.type",
+            "op": "eq",
+            "value": "ALLOW_ALL"
+          },
+          {
+            "path": "spec.*.egress_filter.*.type",
+            "op": "changed"
+          }
+        ]
+      }
+    }
+  ]
+}

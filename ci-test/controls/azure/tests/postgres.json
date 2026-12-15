@@ -1,0 +1,161 @@
+[
+  {
+    "name": "PostgreSQL exposure, parameters and resilience weakened",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_postgresql_flexible_server_firewall_rule.t0",
+          "type": "azurerm_postgresql_flexible_server_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "all", "start_ip_address": "0.0.0.0", "end_ip_address": "255.255.255.255"}
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server.t0",
+          "type": "azurerm_postgresql_flexible_server",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "pg",
+              "public_network_access_enabled": false,
+              "backup_retention_days": 35,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": [{"mode": "ZoneRedundant"}],
+              "authentication": [{"active_directory_auth_enabled": true, "password_auth_enabled": false}]
+            },
+            "after": {
+              "name": "pg",
+              "public_network_access_enabled": true,
+              "backup_retention_days": 7,
+              "geo_redundant_backup_enabled": false,
+              "high_availability": [],
+              "authentication": [{"active_directory_auth_enabled": true, "password_auth_enabled": true}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server_configuration.t0",
+          "type": "azurerm_postgresql_flexible_server_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "log_connections", "value": "on"},
+            "after": {"name": "log_connections", "value": "off"}
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server_database.t0",
+          "type": "azurerm_postgresql_flexible_server_database",
+          "change": {"actions": ["delete"], "before": {"name": "app"}, "after": null}
+        }
+      ]
+    },
+    "expect": {
+      "rules": [
+        "AZURE-POSTGRES.1",
+        "AZURE-POSTGRES.2",
+        "AZURE-POSTGRES.3",
+        "AZURE-POSTGRES.4",
+        "AZURE-POSTGRES.5",
+        "AZURE-POSTGRES.6"
+      ]
+    }
+  },
+  {
+    "name": "HorizonDB opened and TLS floor lowered",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_horizondb_cluster.t0",
+          "type": "azurerm_horizondb_cluster",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "hz", "public_network_access": "Disabled", "backup_retention_in_days": 14},
+            "after": {"name": "hz", "public_network_access": "Enabled", "backup_retention_in_days": 7}
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server_configuration.t0",
+          "type": "azurerm_postgresql_flexible_server_configuration",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "ssl_min_protocol_version", "value": "TLSv1.1"}
+          }
+        }
+      ]
+    },
+    "expect": {
+      "rules": ["AZURE-POSTGRES.2", "AZURE-POSTGRES.3", "AZURE-POSTGRES.4"],
+      "not_rules": ["AZURE-POSTGRES.1", "AZURE-POSTGRES.6"]
+    }
+  },
+  {
+    "name": "PostgreSQL hardened and tuned",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "azurerm_postgresql_flexible_server_firewall_rule.t0",
+          "type": "azurerm_postgresql_flexible_server_firewall_rule",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "office", "start_ip_address": "203.0.113.0", "end_ip_address": "203.0.113.255"}
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server.t0",
+          "type": "azurerm_postgresql_flexible_server",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "name": "pg",
+              "public_network_access_enabled": true,
+              "backup_retention_days": 7,
+              "geo_redundant_backup_enabled": false,
+              "high_availability": [],
+              "authentication": [{"active_directory_auth_enabled": true, "password_auth_enabled": true}]
+            },
+            "after": {
+              "name": "pg",
+              "public_network_access_enabled": false,
+              "backup_retention_days": 35,
+              "geo_redundant_backup_enabled": true,
+              "high_availability": [{"mode": "ZoneRedundant"}],
+              "authentication": [{"active_directory_auth_enabled": true, "password_auth_enabled": false}]
+            }
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server_configuration.t0",
+          "type": "azurerm_postgresql_flexible_server_configuration",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "work_mem", "value": "4096"},
+            "after": {"name": "work_mem", "value": "off"}
+          }
+        },
+        {
+          "address": "azurerm_postgresql_flexible_server_database.t0",
+          "type": "azurerm_postgresql_flexible_server_database",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "app", "charset": "UTF8"},
+            "after": {"name": "app", "charset": "UTF8", "collation": "en_US.utf8"}
+          }
+        }
+      ]
+    },
+    "expect": {
+      "not_rules": [
+        "AZURE-POSTGRES.1",
+        "AZURE-POSTGRES.2",
+        "AZURE-POSTGRES.3",
+        "AZURE-POSTGRES.4",
+        "AZURE-POSTGRES.5",
+        "AZURE-POSTGRES.6"
+      ]
+    }
+  }
+]

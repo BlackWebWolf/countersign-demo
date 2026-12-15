@@ -1,0 +1,18 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_notifications_channel_association",
+        "aws_notifications_event_rule",
+        "aws_notifications_managed_notification_account_contact_association",
+        "aws_notifications_managed_notification_additional_channel_association",
+        "aws_notifications_notification_configuration",
+        "aws_notifications_notification_hub",
+        "aws_notifications_organizational_unit_association",
+        "aws_notifications_organizations_access",
+        "aws_notificationscontacts_email_contact"
+      ],
+      "reason": "AWS User Notifications configurations, hubs, channels and contacts route console/Health notifications; deletes are already high via built-ins and changes are medium in-place updates. Primary alerting is reviewed with CloudWatch and incident tooling controls."
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+{
+  "controls": [
+    {
+      "id": "GCP-SQL.1",
+      "title": "Cloud SQL automated backups and point-in-time recovery must stay on",
+      "severity": "critical",
+      "description": "Without automated backups or PITR an instance cannot be restored after corruption, a bad migration or deletion.",
+      "remediation": "Keep backup_configuration.enabled and point_in_time_recovery_enabled true on every instance holding data.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/backup-recovery/backups",
+        "https://cloud.google.com/sql/docs/postgres/backup-recovery/pitr"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database_instance"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.backup_configuration.*.enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "settings.*.backup_configuration.*.enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.backup_configuration.*.point_in_time_recovery_enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "settings.*.backup_configuration.*.point_in_time_recovery_enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-SQL.2",
+      "title": "Cloud SQL deletion protection must not be turned off",
+      "severity": "critical",
+      "description": "Deletion protection (API-level and Terraform-level) is what stops a destroy or a console click from deleting the instance and its backups.",
+      "remediation": "Keep settings.deletion_protection_enabled and deletion_protection true; turn them off only in the change that retires the instance.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/deletion-protection"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database_instance"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.deletion_protection_enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "settings.*.deletion_protection_enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "deletion_protection",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "deletion_protection",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-SQL.3",
+      "title": "Cloud SQL must not authorize 0.0.0.0/0",
+      "severity": "critical",
+      "description": "An authorized network of 0.0.0.0/0 exposes the database port on its public IP to the whole internet.",
+      "remediation": "Use private IP or the Cloud SQL Auth Proxy; authorize only specific office or NAT ranges.",
+      "category": "network",
+      "pillar": "security",
+      "area": "infrastructure-protection",
+      "mappings": {
+        "cis-gcp": [
+          "6.5"
+        ]
+      },
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/authorize-networks"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database_instance"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "settings.*.ip_configuration.*.authorized_networks.*.value",
+            "op": "in",
+            "value": [
+              "0.0.0.0/0",
+              "::/0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-SQL.4",
+      "title": "Cloud SQL backup retention must not be shortened",
+      "severity": "high",
+      "description": "Fewer retained backups, shorter log retention or dropping backups on delete shrinks how far back the instance can be restored.",
+      "remediation": "Keep retention at or above the recovery objective; keep retain_backups_on_delete and the final backup on.",
+      "category": "resilience",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/backup-recovery/backups#retained-backups"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database_instance"
+        ],
+        "actions": [
+          "update"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "settings.*.backup_configuration.*.backup_retention_settings.*.retained_backups",
+                "op": "decreased"
+              },
+              {
+                "path": "settings.*.backup_configuration.*.transaction_log_retention_days",
+                "op": "decreased"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.retain_backups_on_delete",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "settings.*.retain_backups_on_delete",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "settings.*.final_backup_config.*.enabled",
+                    "op": "eq",
+                    "value": true,
+                    "side": "before"
+                  },
+                  {
+                    "path": "settings.*.final_backup_config.*.enabled",
+                    "op": "eq",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-SQL.5",
+      "title": "Cloud SQL public IP must not accept unencrypted connections",
+      "severity": "high",
+      "description": "With a public IP and ssl_mode ALLOW_UNENCRYPTED_AND_ENCRYPTED, credentials and data can cross the internet in clear text.",
+      "remediation": "Set ssl_mode to ENCRYPTED_ONLY or TRUSTED_CLIENT_CERTIFICATE_REQUIRED, or turn ipv4_enabled off.",
+      "category": "network",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/configure-ssl-instance"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database_instance"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "settings.*.ip_configuration",
+            "element": [
+              {
+                "path": "ipv4_enabled",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "path": "ssl_mode",
+                "op": "eq",
+                "value": "ALLOW_UNENCRYPTED_AND_ENCRYPTED"
+              }
+            ]
+          },
+          {
+            "any_of": [
+              {
+                "path": "settings.*.ip_configuration.*.ssl_mode",
+                "op": "changed"
+              },
+              {
+                "path": "settings.*.ip_configuration.*.ipv4_enabled",
+                "op": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "GCP-SQL.6",
+      "title": "Cloud SQL databases must not be dropped",
+      "severity": "critical",
+      "description": "Destroying a google_sql_database drops the database and all its tables; the instance's backups are the only way back.",
+      "remediation": "Drop databases only in a dedicated, reviewed change after confirming a recent backup.",
+      "category": "data-protection",
+      "pillar": "reliability",
+      "area": "failure-management",
+      "references": [
+        "https://cloud.google.com/sql/docs/mysql/create-manage-databases#delete"
+      ],
+      "match": {
+        "types": [
+          "google_sql_database"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "google_sql_user"
+      ],
+      "reason": "Database users: password and user changes are medium/high via built-ins; network exposure is GCP-SQL.3/5 and data loss is GCP-SQL.6"
+    },
+    {
+      "types": [
+        "google_sql_ssl_cert",
+        "google_sql_source_representation_instance",
+        "google_sql_provision_script"
+      ],
+      "reason": "Client certificates, external replication sources and provisioning scripts: no backup, exposure or deletion-guard setting; deletes are high via built-ins"
+    }
+  ]
+}

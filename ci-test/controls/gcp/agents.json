@@ -1,0 +1,14 @@
+{
+  "controls": [],
+  "reviewed": [
+    {
+      "types": [
+        "google_agent_identity_auth_provider",
+        "google_agent_registry_binding",
+        "google_agent_registry_service",
+        "google_agentic_applications_analyst_agent_persona"
+      ],
+      "reason": "Agent identity providers, registry entries and agent personas: catalogue metadata; what an agent can call is its service account's IAM (GCP-IAM.*)"
+    }
+  ]
+}

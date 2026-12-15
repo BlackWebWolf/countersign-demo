@@ -1,0 +1,16 @@
+{
+  "reviewed": [
+    {
+      "types": [
+        "aws_devopsagent_agent_space",
+        "aws_devopsagent_asset",
+        "aws_devopsagent_asset_file",
+        "aws_devopsguru_event_sources_config",
+        "aws_devopsguru_notification_channel",
+        "aws_devopsguru_resource_collection",
+        "aws_devopsguru_service_integration"
+      ],
+      "reason": "DevOps Agent spaces/assets and DevOps Guru collections, sources and notification channels are advisory analysis; DevOps Guru is not a primary alert path, and deletes are already high via built-ins."
+    }
+  ]
+}

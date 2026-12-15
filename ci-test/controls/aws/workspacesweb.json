@@ -1,0 +1,50 @@
+{
+  "controls": [
+    {
+      "id": "AWS-WORKSPACESWEB.1",
+      "title": "WorkSpaces Web session and access logging must not be detached",
+      "severity": "high",
+      "description": "Session loggers and user access logging settings are the record of what users did in the secure browser.",
+      "remediation": "Keep logging associations on every portal; replace them in place.",
+      "category": "logging-monitoring",
+      "pillar": "security",
+      "area": "detection",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/workspacesweb_session_logger_association"
+      ],
+      "match": {
+        "types": [
+          "aws_workspacesweb_session_logger_association",
+          "aws_workspacesweb_user_access_logging_settings_association"
+        ],
+        "actions": [
+          "delete",
+          "replace"
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_workspacesweb_browser_settings",
+        "aws_workspacesweb_browser_settings_association",
+        "aws_workspacesweb_data_protection_settings",
+        "aws_workspacesweb_data_protection_settings_association",
+        "aws_workspacesweb_identity_provider",
+        "aws_workspacesweb_ip_access_settings",
+        "aws_workspacesweb_ip_access_settings_association",
+        "aws_workspacesweb_network_settings",
+        "aws_workspacesweb_network_settings_association",
+        "aws_workspacesweb_portal",
+        "aws_workspacesweb_session_logger",
+        "aws_workspacesweb_trust_store",
+        "aws_workspacesweb_trust_store_association",
+        "aws_workspacesweb_user_access_logging_settings",
+        "aws_workspacesweb_user_settings",
+        "aws_workspacesweb_user_settings_association"
+      ],
+      "reason": "WorkSpaces Web portals, browser/user/network/IP/data-protection settings, identity providers and trust stores configure the managed browser; download/upload toggles are product data-loss choices, and deletes are already high via built-ins."
+    }
+  ]
+}

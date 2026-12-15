@@ -1,0 +1,92 @@
+{
+  "controls": [
+    {
+      "id": "AWS-SNS.1",
+      "title": "SNS topic policies must not allow public access",
+      "severity": "critical",
+      "description": "A topic policy statement that allows Principal \"*\" without a condition lets any account publish to or subscribe to the topic.",
+      "remediation": "Name the principals, or limit the wildcard with aws:SourceOwner, aws:SourceArn or aws:PrincipalOrgID.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "mappings": {"aws-fsbp": ["SNS.4"]},
+      "references": [
+        "https://docs.aws.amazon.com/sns/latest/dg/sns-access-policy-use-cases.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sns_topic_policy"
+      ],
+      "match": {
+        "types": ["aws_sns_topic_policy", "aws_sns_topic"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {
+            "path": "policy",
+            "decode": "json",
+            "sub": "Statement",
+            "element": [
+              {"path": "Effect", "op": "eq", "value": "Allow"},
+              {
+                "any_of": [
+                  {"path": "Principal", "op": "eq", "value": "*"},
+                  {"path": "Principal.AWS", "op": "eq", "value": "*"},
+                  {"path": "NotPrincipal", "op": "exists"}
+                ]
+              },
+              {"path": "Condition", "op": "empty"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-SNS.2",
+      "title": "SNS topic encryption must not be removed",
+      "severity": "high",
+      "description": "Removing kms_master_key_id stops server-side encryption of messages at rest.",
+      "remediation": "Keep a KMS key on topics; switch keys in one step.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "mappings": {"aws-fsbp": ["SNS.1"]},
+      "references": [
+        "https://docs.aws.amazon.com/sns/latest/dg/sns-server-side-encryption.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sns_topic"
+      ],
+      "match": {
+        "types": ["aws_sns_topic"],
+        "actions": ["update"],
+        "attributes": [
+          {"path": "kms_master_key_id", "op": "empty", "value": false, "side": "before"},
+          {"path": "kms_master_key_id", "op": "empty"}
+        ]
+      }
+    },
+    {
+      "id": "AWS-SNS.3",
+      "title": "SNS subscriptions must not send messages to external endpoints unreviewed",
+      "severity": "high",
+      "description": "An HTTP(S), email or SMS subscription delivers every message on the topic outside AWS.",
+      "remediation": "Confirm the endpoint owner and use a filter policy to limit what is delivered.",
+      "category": "data-protection",
+      "pillar": "security",
+      "area": "data-protection",
+      "references": [
+        "https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html",
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/sns_topic_subscription"
+      ],
+      "match": {
+        "types": ["aws_sns_topic_subscription"],
+        "actions": ["create", "update", "replace"],
+        "attributes": [
+          {"path": "protocol", "op": "in", "value": ["http", "https", "email", "email-json", "sms"]},
+          {"path": "endpoint", "op": "changed"}
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": ["aws_sns_platform_application", "aws_sns_sms_preferences", "aws_sns_topic_data_protection_policy"],
+      "reason": "platform applications, SMS preferences and data protection policies: delivery settings; topic access and external delivery are checked by AWS-SNS.1-.3"
+    }
+  ]
+}

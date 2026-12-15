@@ -1,0 +1,160 @@
+{
+  "controls": [
+    {
+      "id": "AWS-LAKEFORMATION.1",
+      "title": "Lake Formation data lake administrators must not be added unreviewed",
+      "severity": "critical",
+      "description": "A data lake administrator can grant any permission on every catalog resource, including to themselves.",
+      "remediation": "Add administrators only with the data platform owners, in a dedicated change.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lakeformation_data_lake_settings"
+      ],
+      "match": {
+        "types": [
+          "aws_lakeformation_data_lake_settings"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "path": "admins",
+            "op": "added",
+            "set": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-LAKEFORMATION.2",
+      "title": "Lake Formation broad or delegable grants must be reviewed",
+      "severity": "high",
+      "description": "ALL, ALTER, DROP or DATA_LOCATION_ACCESS grants, grant options, or grants to IAM_ALLOWED_PRINCIPALS widen access to the data lake beyond a read grant.",
+      "remediation": "Grant SELECT/DESCRIBE on specific tables or LF-tags to named roles; avoid grant options and IAM_ALLOWED_PRINCIPALS.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lakeformation_permissions"
+      ],
+      "match": {
+        "types": [
+          "aws_lakeformation_permissions"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "permissions",
+                "op": "contains",
+                "value": "ALL"
+              },
+              {
+                "path": "permissions",
+                "op": "contains",
+                "value": "ALTER"
+              },
+              {
+                "path": "permissions",
+                "op": "contains",
+                "value": "DROP"
+              },
+              {
+                "path": "permissions",
+                "op": "contains",
+                "value": "DATA_LOCATION_ACCESS"
+              },
+              {
+                "path": "permissions_with_grant_option",
+                "op": "empty",
+                "value": false
+              },
+              {
+                "path": "principal",
+                "op": "eq",
+                "value": "IAM_ALLOWED_PRINCIPALS"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AWS-LAKEFORMATION.3",
+      "title": "Lake Formation default permissions must not fall back to IAM-only access",
+      "severity": "high",
+      "description": "Default permissions for IAM_ALLOWED_PRINCIPALS on new databases and tables bypass Lake Formation grants entirely.",
+      "remediation": "Keep create_database_default_permissions and create_table_default_permissions empty.",
+      "category": "identity",
+      "pillar": "security",
+      "area": "identity-and-access-management",
+      "references": [
+        "https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lakeformation_data_lake_settings"
+      ],
+      "match": {
+        "types": [
+          "aws_lakeformation_data_lake_settings"
+        ],
+        "actions": [
+          "create",
+          "update",
+          "replace"
+        ],
+        "attributes": [
+          {
+            "any_of": [
+              {
+                "path": "create_database_default_permissions.*.principal",
+                "op": "eq",
+                "value": "IAM_ALLOWED_PRINCIPALS"
+              },
+              {
+                "path": "create_table_default_permissions.*.principal",
+                "op": "eq",
+                "value": "IAM_ALLOWED_PRINCIPALS"
+              },
+              {
+                "all_of": [
+                  {
+                    "path": "allow_external_data_filtering",
+                    "op": "eq",
+                    "value": true
+                  },
+                  {
+                    "path": "allow_external_data_filtering",
+                    "op": "changed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": [
+    {
+      "types": [
+        "aws_lakeformation_data_cells_filter",
+        "aws_lakeformation_identity_center_configuration",
+        "aws_lakeformation_lf_tag",
+        "aws_lakeformation_lf_tag_expression",
+        "aws_lakeformation_opt_in",
+        "aws_lakeformation_resource",
+        "aws_lakeformation_resource_lf_tag",
+        "aws_lakeformation_resource_lf_tags"
+      ],
+      "reason": "LF-tags, tag expressions, tag assignments, data cell filters, registered resources, opt-ins and Identity Center configuration organise what grants apply to; access itself is granted by aws_lakeformation_permissions (AWS-LAKEFORMATION.2), and deletes are already high via built-ins."
+    }
+  ]
+}

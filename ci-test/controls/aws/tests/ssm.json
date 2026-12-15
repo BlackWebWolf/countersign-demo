@@ -1,0 +1,134 @@
+[
+  {
+    "name": "document shared with All",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_document.this",
+          "type": "aws_ssm_document",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "d", "permissions": {"type": "Share", "account_ids": "000000000000"}},
+            "after": {"name": "d", "permissions": {"type": "Share", "account_ids": "All"}}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SSM.1"]}
+  },
+  {
+    "name": "public sharing enabled",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_service_setting.this",
+          "type": "aws_ssm_service_setting",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {
+              "setting_id": "arn:aws:ssm:us-east-1:000000000000:servicesetting/ssm/documents/console/public-sharing-permission",
+              "setting_value": "Disable"
+            },
+            "after": {
+              "setting_id": "arn:aws:ssm:us-east-1:000000000000:servicesetting/ssm/documents/console/public-sharing-permission",
+              "setting_value": "Enable"
+            }
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SSM.1"]}
+  },
+  {
+    "name": "document shared with an account",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_document.this",
+          "type": "aws_ssm_document",
+          "name": "this",
+          "change": {
+            "actions": ["create"],
+            "before": null,
+            "after": {"name": "d", "permissions": {"type": "Share", "account_ids": "000000000000,111111111111"}}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SSM.1"]}
+  },
+  {
+    "name": "SecureString to String",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_parameter.this",
+          "type": "aws_ssm_parameter",
+          "name": "this",
+          "change": {
+            "actions": ["delete", "create"],
+            "before": {"name": "p", "type": "SecureString"},
+            "after": {"name": "p", "type": "String"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SSM.2"]}
+  },
+  {
+    "name": "String to SecureString",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_parameter.this",
+          "type": "aws_ssm_parameter",
+          "name": "this",
+          "change": {
+            "actions": ["delete", "create"],
+            "before": {"name": "p", "type": "String"},
+            "after": {"name": "p", "type": "SecureString"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SSM.2"]}
+  },
+  {
+    "name": "session preferences changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_document.this",
+          "type": "aws_ssm_document",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "SSM-SessionManagerRunShell", "content": "{}"},
+            "after": {"name": "SSM-SessionManagerRunShell", "content": "{\"inputs\":{}}"}
+          }
+        }
+      ]
+    },
+    "expect": {"rules": ["AWS-SSM.3"]}
+  },
+  {
+    "name": "other document changed",
+    "plan": {
+      "resource_changes": [
+        {
+          "address": "aws_ssm_document.this",
+          "type": "aws_ssm_document",
+          "name": "this",
+          "change": {
+            "actions": ["update"],
+            "before": {"name": "patch", "content": "{}"},
+            "after": {"name": "patch", "content": "{\"a\":1}"}
+          }
+        }
+      ]
+    },
+    "expect": {"not_rules": ["AWS-SSM.3"]}
+  }
+]
