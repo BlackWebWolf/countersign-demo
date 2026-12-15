@@ -8,7 +8,7 @@
   "approvals": {
     "low":      {"human": 0, "agent": 0},
     "medium":   {"human": 0, "agent": 1},
-    "high":     {"human": 1, "agent": 2},
+    "high":     {"human": 1, "agent": 1},
     "critical": {"human": 2, "agent": -1}
   },
   "contexts": [

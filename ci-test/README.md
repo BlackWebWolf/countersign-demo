@@ -84,27 +84,21 @@ locally (`-change-author`, `-approved-by`) in place of the API, since outside CI
 | Branch | Commit | Terraform workflow | Helm workflow |
 |---|---|---|---|
 | `human-tag-change` | adds `team = "infra"` to `local.tags` (an output only); human, no agent trailer | PR: `LOW (1 change, 1 output)`, REPORT ONLY (would allow). main: ALLOWED, human-authored, 0 of 0 approvals; apply runs | PR not triggered (path filter; a `pull_request_review` has no path filter and runs it: LOW, ALLOWED); main not triggered |
-| `agent-risky-change` | removes `null_resource.bootstrap`; trailer `Co-Authored-By: Claude <noreply@anthropic.com>` | PR: `HIGH (1 change, 1 delete)`, `[BASE-CHANGE.1]` removed from configuration, agent-authored, REPORT ONLY (would have blocked): needs 2 human approvals. main: BLOCKED (exit 1) with 0 or 1 approvals; ALLOWED with 2 approvals from accounts other than the author and the merger; then verify and apply | as for human-tag-change |
+| `agent-risky-change` | removes `null_resource.bootstrap`; trailer `Co-Authored-By: Claude <noreply@anthropic.com>` | PR: `HIGH (1 change, 1 delete)`, `[BASE-CHANGE.1]` removed from configuration, agent-authored, REPORT ONLY (would have blocked): needs 1 human approval. main: BLOCKED (exit 1) with 0 approvals or only the author's; ALLOWED with 1 approval from an account other than the author and the merger; then verify and apply | as for human-tag-change |
 | `helm-privileged` | `securityContext.privileged: true`, `runAsNonRoot: false` in `deploy/values-production.yaml`; human | no changes: LOW, ALLOWED | PR: `CRITICAL (2 changes, 1 create, 1 update)`, `[K8S-WORKLOAD.5, K8S-WORKLOAD.9] Containers must not run privileged`, REPORT ONLY (would have blocked): **policy denies critical-severity changes authored by unknown** (see below). main: human-authored, BLOCKED with 0 or 1 approvals, ALLOWED with 2; then re-render, verify, dry run |
 
-Approval counts come from `infra-countersign-policy.json` (`examples/policy.json`): high needs 1 human approval for
-a human change and **2** for an agent change; critical needs 2 for a human change and is denied for an agent change.
+Approval counts come from `infra-countersign-policy.json`, which is `examples/policy.json` with one TEST change: high
+needs 1 human approval for a human or an agent change (the example asks 2 for an agent change; the test repos have
+one approver account); critical needs 2 for a human change and is denied for an agent change.
 The create in the Helm change is the chart's pre-upgrade hook Job, created on every upgrade.
 
 The `pull_request_review` trigger re-runs `report` on each review, so the PR comment shows the approvals as they
 arrive. The gate on main is the one that decides.
 
-Observed locally, worth checking in CI:
-
-- The PR report rates a human-only change as **unknown** authorship (gated as agent): gate without an attestation
-  takes agent signals from `-git-range` but does not mark human commits human, and says "discover it with
-  -git-range" although `-git-range` is given. For `helm-privileged` the PR report therefore says the policy denies
-  the change, while the main gate (attestation from `-git-range`) rates it human and allows it with 2 approvals.
-- A change that touches only outputs is reported as "only new resources, none sensitive".
-- From a subdirectory, `-policy-ref` reads a `-rules` directory as empty (see deviation 4).
-
-Optional extra PRs: one that edits a workflow or `infra-countersign-policy.json` (critical, "change modifies its own
-gate"), one that touches `ci-test/bin/` (critical through `-protect-path`).
+Fixed in infra-countersign before these runs (found while preparing them): the gate reads its rules from a
+subdirectory with `-policy-ref`; a merge request whose commits carry no agent signal is gated as human-authored; the
+gate also reads the merge request's own commits, so a squash merge cannot hide an agent trailer; an output-only
+change says "only output changes".
 
 ## Deviations from the shipped examples
 
