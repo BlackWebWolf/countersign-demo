@@ -91,8 +91,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report.md ||
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          # One comment per workflow, found by its marker: --edit-last would let a second workflow overwrite it.
+          marker="<!-- infra-countersign: $GITHUB_WORKFLOW -->"
+          { echo "$marker"; cat report.md; } > comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
 
   gate:
     if: github.event_name == 'push'
