@@ -15,12 +15,6 @@ resource "random_id" "suffix" {
   byte_length = 4
 }
 
-resource "null_resource" "bootstrap" {
-  triggers = {
-    name = random_pet.name.id
-  }
-}
-
 resource "local_file" "inventory" {
   filename        = "${var.out_dir}/inventory.json"
   file_permission = "0644"
