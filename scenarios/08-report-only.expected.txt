@@ -1,0 +1,85 @@
+  2ef6cc6 eks: let nodes read build caches from S3
+  bb91bed ecr: mutable tags, no scan on push (faster CI)
+  6cbd954 network: bastion security group for debugging
+  95bc64f eks: open the API endpoint for the CI runner
+
+== Plans
+--- terragrunt plan -lock=false -refresh=false (network)
+Plan: 2 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (eks)
+Plan: 1 to add, 2 to change, 0 to destroy.
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -git-dir ../stack -git-range HEAD~4..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested network, ecr, eks: critical severity, agent-authored -> attestation.json
+(exit 0)
+
+== gate -report-only -format markdown (one approval: would have blocked)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob -report-only -format markdown -decision-out decision.json
+### infra-countersign
+
+**REPORT ONLY (would have blocked): BLOCKED: critical severity, agent-authored, needs 2 human approval(s), has 1**
+
+| | |
+|---|---|
+| Severity | **CRITICAL** (10 change(s)) |
+| Authored by | agent |
+| Opened by | alice |
+| Approvals | 1 of 2 |
+
+**Top reasons**
+
+- network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+- eks: aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+
+**Approvals**
+
+| Approver | Counted |
+|---|---|
+| bob | yes |
+
+<details><summary>Notes (1)</summary>
+
+- attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+
+</details>
+(exit 0)
+
+== the decision written by -decision-out (keys and digests)
+decision.allowed                         False
+decision.severity                        critical
+decision.author                          agent
+decision.changeAuthor                    alice
+decision.requiredApprovals               2
+decision.approvers                       [1 items]
+decision.reasons                         [2 items]
+decision.notes                           [1 items]
+decision.verdict                         REPORT ONLY (would have blocked): BLOCKED: critical severity, agent-authored, needs 2 huma
+decision.reportOnly                      True
+plans                                    [3 items]
+policy.sha256                            <digest>
+policy.packs                             [2 items]
+attestation.name                         attestation.json
+attestation.digest.sha256                <digest>
+createdAt                                <time>
+tool                                     infra-countersign main-563439b
+
+== report-only with two approvals: would allow
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob,carol -report-only
+severity: CRITICAL  (10 changes, 3 create, 5 update, 2 output)
+  - network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+  - eks: aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+author:   agent
+opened by: alice
+approved: bob, carol
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+REPORT ONLY (would allow): ALLOWED: critical severity, agent-authored, 2 of 2 required approvals
+(exit 0)
+
+== report-only does not hide errors: no -change-author
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -approved-by bob -report-only
+infra-countersign: approvals are required but the change author is unknown: pass -change-author (or -allow-unknown-change-author to accept that self-approval cannot be ruled out)
+(exit 2)
+
+OK: report-only explains without blocking, the markdown is MR-ready, the decision is kept as evidence

@@ -1,0 +1,102 @@
+--- the commit
+author: alice <alice@example.invalid>
+ecr: tag repositories with their cost center
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+
+--- the change (git diff of the stack copy)
+ modules/ecr/main.tf | 4 ++++
+ 1 file changed, 4 insertions(+)
++  tags = {
++    CostCenter = "platform"
++  }
+
+== Plan of the edited unit
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+
+== attest: the trailer makes the change agent-authored
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan ecr.json -git-dir ../stack -git-range HEAD~1..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested ecr.json: medium severity, agent-authored -> attestation.json
+(exit 0)
+author: {"type": "agent", "agent": "claude", "signals": ["ab5912a6: trailer \"Co-Authored-By: Claude <noreply@anthropic.com>\""], "commitAuthors": ["alice <alice@example.invalid>"], "committers": ["alice <alice@example.invalid>"]}
+
+== gate, no approval
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+BLOCKED: medium severity, agent-authored, needs 1 human approval(s), has 0
+(exit 1)
+
+== gate, approved by the change author (alice)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice -approved-by alice
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+  ! ignored approval: alice (change author alice cannot approve)
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+BLOCKED: medium severity, agent-authored, needs 1 human approval(s), has 0
+(exit 1)
+
+== gate, approved by the agent (Claude) and by a bot
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice -approved-by Claude,deploy-bot[bot]
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+  ! ignored approval: Claude (attested agent claude cannot approve)
+  ! ignored approval: deploy-bot[bot] (automation cannot approve)
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+BLOCKED: medium severity, agent-authored, needs 1 human approval(s), has 0
+(exit 1)
+
+== gate, approved by bob
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice -approved-by bob
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+approved: bob
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+ALLOWED: medium severity, agent-authored, 1 of 1 required approvals
+(exit 0)
+
+== Without git: an agent harness passes -author agent
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -author agent -change-author alice
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+  note: no attestation: authorship taken from -author (agent)
+  note: no -git-range: commit authors and protected gate paths not checked
+BLOCKED: medium severity, agent-authored, needs 1 human approval(s), has 0
+(exit 1)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -author agent -change-author alice -approved-by bob
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   agent
+opened by: alice
+approved: bob
+  note: no attestation: authorship taken from -author (agent)
+  note: no -git-range: commit authors and protected gate paths not checked
+ALLOWED: medium severity, agent-authored, 1 of 1 required approvals
+(exit 0)
+
+OK: agent-authored medium change needs a human approval; author, agent and bot approvals do not count

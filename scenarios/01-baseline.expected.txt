@@ -1,0 +1,101 @@
+
+== Real plans, unchanged stack, real S3 state (read only, -lock=false)
+--- terragrunt plan -lock=false (network)
+Plan: 16 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false (ecr)
+Plan: 6 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false (eks)
+Plan: 18 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false (yardlock)
+Plan: 35 to add, 0 to change, 0 to destroy.
+
+== Prior state and drift, from the plan JSON
+network   managed resources in prior state: 0, drift entries: 0, actions: {'create': 16}
+ecr       managed resources in prior state: 0, drift entries: 0, actions: {'create': 6}
+eks       managed resources in prior state: 0, drift entries: 0, actions: {'read': 1, 'create': 18}
+yardlock  managed resources in prior state: 0, drift entries: 0, actions: {'read': 6, 'create': 35}
+
+== classify, one unit at a time (classify takes a single -plan)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan network.json
+severity: HIGH  (22 changes, 16 create, 6 output)
+  - aws_default_security_group.main: [AWS-EC2.1] Security groups must not open non-web ports to the internet (could not verify: value unknown until apply; capped at high)
+  - aws_route.private_nat: [AWS-EC2.8] Default routes must not change unreviewed
+  - aws_route.public_internet: [AWS-EC2.8] Default routes must not change unreviewed
+  - aws_route_table.private: [AWS-EC2.8] Default routes must not change unreviewed (value unknown until apply: assumed to match)
+  - aws_route_table.public: [AWS-EC2.8] Default routes must not change unreviewed (value unknown until apply: assumed to match)
+  - aws_vpc_endpoint.s3: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json
+severity: HIGH  (7 changes, 6 create, 1 output)
+  - aws_ecr_lifecycle_policy.repo["yardlock/devidp"]: [AWS-ECR.5] ECR lifecycle policies expire images
+  - aws_ecr_lifecycle_policy.repo["yardlock/gateway"]: [AWS-ECR.5] ECR lifecycle policies expire images
+  - aws_ecr_lifecycle_policy.repo["yardlock/scanner"]: [AWS-ECR.5] ECR lifecycle policies expire images
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan eks.json
+severity: CRITICAL  (24 changes, 18 create, 6 output)
+  - aws_eks_access_policy_association.admin["arn:aws:iam::000000000000:user/<user>"]: [AWS-EKS.2] EKS access must not grant cluster administrator
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan yardlock.json
+severity: HIGH  (46 changes, 35 create, 11 output)
+  - aws_iam_role.app["audit-anchor"]: create of an access/network-sensitive resource
+  - aws_iam_role.app["gateway"]: create of an access/network-sensitive resource
+  - aws_iam_role.app["worker"]: create of an access/network-sensitive resource
+  - aws_iam_role_policy.app["audit-anchor"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_iam_role_policy.app["gateway"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_iam_role_policy.app["worker"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_kms_alias.main: create of an access/network-sensitive resource
+  - aws_kms_key.main: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket.anchors: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket.blobs: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket_policy.this["anchors"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket_policy.this["blobs"]: [BASE-EXPOSURE.3] Resource policies must not allow any principal (value unknown until apply: assumed to match)
+  - aws_s3_bucket_public_access_block.this["anchors"]: create of an access/network-sensitive resource
+  - aws_s3_bucket_public_access_block.this["blobs"]: create of an access/network-sensitive resource
+  - aws_security_group.db: [AWS-EC2.1] Security groups must not open non-web ports to the internet (could not verify: value unknown until apply; capped at high)
+  - aws_vpc_security_group_ingress_rule.db_from_cluster: create of an access/network-sensitive resource
+(exit 0)
+
+== every control that matched, per unit (text output names only the first control of a finding)
+network   AWS-EC2.1 (high) x1, AWS-EC2.2 (high) x1, AWS-EC2.8 (high) x4, BASE-EXPOSURE.3 (high) x1
+ecr       AWS-ECR.5 (high) x3
+eks       AWS-EKS.2 (critical) x1, AWS-EKS.2 (high) x1, AWS-IAM.1 (high) x1, AWS-IAM.2 (high) x1, AWS-IAM.3 (high) x1
+yardlock  AWS-EC2.1 (high) x1, AWS-IAM.4 (high) x3, AWS-IAM.7 (high) x3, AWS-IAM.8 (high) x3, AWS-IAM.9 (high) x5, AWS-KMS.2 (high) x1, AWS-S3.2 (high) x4, AWS-S3.3 (high) x2, BASE-EXPOSURE.3 (high) x8
+
+== coverage: resource types in these plans that no control mentions
+$ infra-countersign coverage -pack packs/base.json -pack packs/aws.json -plan network.json
+0 of 10 resource type(s) not mentioned by any rule or built-in list (6 more marked reviewed)
+(exit 0)
+$ infra-countersign coverage -pack packs/base.json -pack packs/aws.json -plan ecr.json
+0 of 2 resource type(s) not mentioned by any rule or built-in list
+(exit 0)
+$ infra-countersign coverage -pack packs/base.json -pack packs/aws.json -plan eks.json
+0 of 8 resource type(s) not mentioned by any rule or built-in list (1 more marked reviewed)
+(exit 0)
+$ infra-countersign coverage -pack packs/base.json -pack packs/aws.json -plan yardlock.json
+0 of 19 resource type(s) not mentioned by any rule or built-in list (3 more marked reviewed)
+(exit 0)
+
+== gate, all four plans as one change, human author, no approval
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -plan yardlock=yardlock.json -author human -change-author alice
+severity: CRITICAL  (99 changes, 75 create, 24 output)
+  - eks: aws_eks_access_policy_association.admin["arn:aws:iam::000000000000:user/<user>"]: [AWS-EKS.2] EKS access must not grant cluster administrator
+author:   human
+opened by: alice
+  note: no attestation: authorship taken from -author (human)
+  note: no -git-range: commit authors and protected gate paths not checked
+BLOCKED: critical severity, human-authored, needs 1 human approval(s), has 0
+(exit 1)
+
+== gate, same, with one human approval
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -plan yardlock=yardlock.json -author human -change-author alice -approved-by bob
+severity: CRITICAL  (99 changes, 75 create, 24 output)
+  - eks: aws_eks_access_policy_association.admin["arn:aws:iam::000000000000:user/<user>"]: [AWS-EKS.2] EKS access must not grant cluster administrator
+author:   human
+opened by: alice
+approved: bob
+  note: no attestation: authorship taken from -author (human)
+  note: no -git-range: commit authors and protected gate paths not checked
+ALLOWED: critical severity, human-authored, 1 of 1 required approvals
+(exit 0)
+
+OK: real plans read; bootstrap rated critical, needs one human approval as a human-authored change

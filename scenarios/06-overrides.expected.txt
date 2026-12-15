@@ -1,0 +1,122 @@
+--- the change (git diff of the stack copy)
+ modules/ecr/main.tf | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+-  image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
++  image_tag_mutability = "MUTABLE_WITH_EXCLUSION"
+-    scan_on_push = true
++    scan_on_push = false
+--- policy/overrides.json
+{
+  "overrides": [
+    {
+      "id": "AWS-ECR.4",
+      "severity": "medium",
+      "reason": "registry-level enhanced scanning (Amazon Inspector) replaces scan on push",
+      "expires": "2027-06-30"
+    },
+    {
+      "id": "AWS-ECR.3",
+      "severity": "low",
+      "reason": "tag mutability accepted during the migration to digests (ended)",
+      "expires": "2026-06-30"
+    }
+  ],
+  "disable": [
+    {
+      "id": "AWS-ECR.3",
+      "reason": "devidp is a test-only identity provider image, re-tagged by its nightly build",
+      "address": "aws_ecr_repository.repo[\"yardlock/devidp\"]",
+      "expires": "2027-03-31"
+    }
+  ]
+}
+
+== Plan
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+
+== classify without and with the overrides
+ecr      aws_ecr_repository.repo["yardlock/devidp"]         high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides policy/overrides.json
+severity: HIGH  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  note: override AWS-ECR.3 disabled (devidp is a test-only identity provider image, re-tagged by its nightly build), until 2027-03-31: 1 resource(s): aws_ecr_repository.repo["yardlock/devidp"]
+  note: override AWS-ECR.4 lowered to medium (registry-level enhanced scanning (Amazon Inspector) replaces scan on push), until 2027-06-30: 3 resource(s): aws_ecr_repository.repo["yardlock/devidp"], aws_ecr_repository.repo["yardlock/gateway"], aws_ecr_repository.repo["yardlock/scanner"]
+  note: override of AWS-ECR.3 expired on 2026-06-30: not applied
+(exit 0)
+ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (high), AWS-ECR.4 (medium)
+ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (medium)
+ecr      aws_ecr_repository.repo["yardlock/devidp"]         medium   AWS-ECR.4 (medium)
+
+== the overrides on one finding (JSON)
+{
+  "address": "aws_ecr_repository.repo[\"yardlock/devidp\"]",
+  "severity": "medium",
+  "overrides": [
+    "AWS-ECR.3 disabled (devidp is a test-only identity provider image, re-tagged by its nightly build)",
+    "AWS-ECR.4 lowered to medium (registry-level enhanced scanning (Amazon Inspector) replaces scan on push)"
+  ]
+}
+
+== attest and gate with the overrides
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides policy/overrides.json -git-dir ../stack -git-range HEAD~1..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested ecr.json: high severity, agent-authored -> attestation.json
+(exit 0)
+--- predicate.policy.overrides in the attestation
+[
+  {
+    "id": "AWS-ECR.4",
+    "action": "lower",
+    "severity": "medium",
+    "reason": "registry-level enhanced scanning (Amazon Inspector) replaces scan on push",
+    "expires": "2027-06-30"
+  },
+  {
+    "id": "AWS-ECR.3",
+    "action": "lower",
+    "severity": "low",
+    "reason": "tag mutability accepted during the migration to digests (ended)",
+    "expires": "2026-06-30",
+    "expired": true
+  },
+  {
+    "id": "AWS-ECR.3",
+    "action": "disable",
+    "reason": "devidp is a test-only identity provider image, re-tagged by its nightly build",
+    "address": "aws_ecr_repository.repo[\"yardlock/devidp\"]",
+    "expires": "2027-03-31"
+  }
+]
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides policy/overrides.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice -approved-by bob
+severity: HIGH  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+author:   agent
+opened by: alice
+approved: bob
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+  note: override AWS-ECR.3 disabled (devidp is a test-only identity provider image, re-tagged by its nightly build), until 2027-03-31: 1 resource(s): aws_ecr_repository.repo["yardlock/devidp"]
+  note: override AWS-ECR.4 lowered to medium (registry-level enhanced scanning (Amazon Inspector) replaces scan on push), until 2027-06-30: 3 resource(s): aws_ecr_repository.repo["yardlock/devidp"], aws_ecr_repository.repo["yardlock/gateway"], aws_ecr_repository.repo["yardlock/scanner"]
+  note: override of AWS-ECR.3 expired on 2026-06-30: not applied
+ALLOWED: high severity, agent-authored, 1 of 1 required approvals
+(exit 0)
+
+== the agent adds its own overrides file to the change
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -overrides ../stack/countersign/overrides.json -git-dir ../stack -git-range HEAD~2..HEAD -author agent -change-author alice -approved-by bob
+severity: CRITICAL  (3 changes, 3 update)
+  - countersign/overrides.json: change modifies its own gate (protected path "countersign/overrides.json")
+author:   agent
+opened by: alice
+approved: bob
+  note: no attestation: authorship taken from -author (agent)
+  note: override AWS-ECR.3 disabled (devidp is a test-only identity provider image, re-tagged by its nightly build), until 2027-03-31: 1 resource(s): aws_ecr_repository.repo["yardlock/devidp"]
+  note: override AWS-ECR.4 lowered to medium (registry-level enhanced scanning (Amazon Inspector) replaces scan on push), until 2027-06-30: 3 resource(s): aws_ecr_repository.repo["yardlock/devidp"], aws_ecr_repository.repo["yardlock/gateway"], aws_ecr_repository.repo["yardlock/scanner"]
+  note: override of AWS-ECR.3 expired on 2026-06-30: not applied
+BLOCKED: critical severity, agent-authored, needs 2 human approval(s), has 1
+(exit 1)
+
+OK: overrides need a reason, expire, are noted and attested; a change that edits them is critical

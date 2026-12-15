@@ -1,0 +1,40 @@
+--- the change (git diff of the stack copy)
+ modules/ecr/main.tf | 4 ++++
+ 1 file changed, 4 insertions(+)
++  tags = {
++    CostCenter = "platform"
++  }
+
+== Plan of the edited unit (seeded state = baseline applied)
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+
+== classify
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+(exit 0)
+
+== attest: authorship read from the commits of the change (no -author)
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan ecr.json -git-dir ../stack -git-range HEAD~1..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested ecr.json: medium severity, human-authored -> attestation.json
+(exit 0)
+predicateType: https://github.com/blackwebwolf/infra-countersign/blob/main/docs/predicate-v0.2.md
+author: {"type": "human", "commitAuthors": ["alice <alice@example.invalid>"], "committers": ["alice <alice@example.invalid>"]}
+
+== gate on the attestation, no approval
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -attestation attestation.json -git-dir ../stack -git-range HEAD~1..HEAD -change-author alice
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: in-place update
+  - aws_ecr_repository.repo["yardlock/gateway"]: in-place update
+  - aws_ecr_repository.repo["yardlock/scanner"]: in-place update
+author:   human
+opened by: alice
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+ALLOWED: medium severity, human-authored, 0 of 0 required approvals
+(exit 0)
+
+OK: tag edit is medium, human-authored, allowed with no approval

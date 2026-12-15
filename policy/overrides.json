@@ -1,0 +1,24 @@
+{
+  "overrides": [
+    {
+      "id": "AWS-ECR.4",
+      "severity": "medium",
+      "reason": "registry-level enhanced scanning (Amazon Inspector) replaces scan on push",
+      "expires": "2027-06-30"
+    },
+    {
+      "id": "AWS-ECR.3",
+      "severity": "low",
+      "reason": "tag mutability accepted during the migration to digests (ended)",
+      "expires": "2026-06-30"
+    }
+  ],
+  "disable": [
+    {
+      "id": "AWS-ECR.3",
+      "reason": "devidp is a test-only identity provider image, re-tagged by its nightly build",
+      "address": "aws_ecr_repository.repo[\"yardlock/devidp\"]",
+      "expires": "2027-03-31"
+    }
+  ]
+}

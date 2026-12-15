@@ -1,0 +1,88 @@
+--- the change: the four commits of scenario 4
+  2ef6cc6 eks: let nodes read build caches from S3
+  bb91bed ecr: mutable tags, no scan on push (faster CI)
+  6cbd954 network: bastion security group for debugging
+  95bc64f eks: open the API endpoint for the CI runner
+--- policy/staging-shift.json
+{
+  "contexts": [
+    {
+      "match": { "env": ["staging"] },
+      "severity_shift": -1
+    }
+  ]
+}
+
+== Plans
+--- terragrunt plan -lock=false -refresh=false (network)
+Plan: 2 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (eks)
+Plan: 1 to add, 2 to change, 0 to destroy.
+
+== Findings with controls, production vs staging
+--- -context env=production
+network  aws_vpc_security_group_ingress_rule.bastion_ssh    critical AWS-EC2.1 (critical)
+network  aws_security_group.bastion                         high     AWS-EC2.1 (high)
+ecr      aws_ecr_repository.repo["yardlock/devidp"]         high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+eks      aws_eks_cluster.main                               critical AWS-EKS.1 (critical)
+eks      aws_iam_role.ebs_csi                               high     AWS-IAM.1 (high), AWS-IAM.2 (high), AWS-IAM.3 (high)
+eks      aws_iam_role_policy.node_s3                        high     AWS-IAM.7 (high), AWS-IAM.8 (high)
+--- -context env=staging
+network  aws_vpc_security_group_ingress_rule.bastion_ssh    critical AWS-EC2.1 (critical)
+network  aws_security_group.bastion                         high     AWS-EC2.1 (high)
+ecr      aws_ecr_repository.repo["yardlock/devidp"]         medium   AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/gateway"]        medium   AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/scanner"]        medium   AWS-ECR.3 (high), AWS-ECR.4 (high)
+eks      aws_eks_cluster.main                               critical AWS-EKS.1 (critical)
+eks      aws_iam_role.ebs_csi                               high     AWS-IAM.1 (high), AWS-IAM.2 (high), AWS-IAM.3 (high)
+eks      aws_iam_role_policy.node_s3                        high     AWS-IAM.7 (high), AWS-IAM.8 (high)
+
+== staging with the CI role names set (-context ci_roles=gitlab-runner): IAM.8 no longer applies to the node role
+eks      aws_eks_cluster.main                               critical AWS-EKS.1 (critical)
+eks      aws_iam_role.ebs_csi                               high     AWS-IAM.1 (high), AWS-IAM.2 (high), AWS-IAM.3 (high)
+eks      aws_iam_role_policy.node_s3                        medium   AWS-IAM.7 (high)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan eks.json -policy policy/staging-shift.json -context env=staging
+severity: CRITICAL  (4 changes, 1 create, 2 update, 1 output)
+  - aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+  note: context env=staging: severity_shift -1 lowered 0 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan eks.json -policy policy/staging-shift.json -context env=staging -context ci_roles=gitlab-runner
+severity: CRITICAL  (4 changes, 1 create, 2 update, 1 output)
+  - aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+  note: context env=staging: severity_shift -1 lowered 1 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+(exit 0)
+
+== classify ecr in staging: reasons and the shift note
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json -policy policy/staging-shift.json -context env=staging
+severity: MEDIUM  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: [AWS-ECR.3] ECR image tags must not be made mutable; lowered by context env=staging (severity_shift -1)
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable; lowered by context env=staging (severity_shift -1)
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable; lowered by context env=staging (severity_shift -1)
+  note: context env=staging: severity_shift -1 lowered 3 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+(exit 0)
+
+== gate the whole change in staging, agent-authored, one approval
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -policy policy/staging-shift.json -context env=staging -git-dir ../stack -git-range HEAD~4..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested network, ecr, eks: critical severity, agent-authored -> attestation.json
+(exit 0)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -policy policy/staging-shift.json -context env=staging -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob
+severity: CRITICAL  (10 changes, 3 create, 5 update, 2 output)
+  - network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+  - eks: aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+author:   agent
+opened by: alice
+approved: bob
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+  note: policy context: env=staging (contexts[0] applied, match env=staging)
+  note: network: context env=staging: severity_shift -1 lowered 0 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+  note: ecr: context env=staging: severity_shift -1 lowered 3 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+  note: eks: context env=staging: severity_shift -1 lowered 0 finding(s); critical findings, plan-fidelity findings and protected tags are never shifted
+BLOCKED: critical severity, agent-authored, needs 2 human approval(s), has 1
+(exit 1)
+
+OK: in staging highs drop one level, criticals do not, and every shift is reported

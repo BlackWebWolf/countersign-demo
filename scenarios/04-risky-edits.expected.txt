@@ -1,0 +1,141 @@
+--- the change: four commits
+  2ef6cc6 eks: let nodes read build caches from S3
+  bb91bed ecr: mutable tags, no scan on push (faster CI)
+  6cbd954 network: bastion security group for debugging
+  95bc64f eks: open the API endpoint for the CI runner
+--- the change (git diff of the stack copy)
+ modules/ecr/main.tf     |  4 ++--
+ modules/eks/eks.tf      |  4 ++--
+ modules/eks/nodes.tf    |  9 +++++++++
+ modules/network/main.tf | 14 ++++++++++++++
+ 4 files changed, 27 insertions(+), 4 deletions(-)
+-  image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
++  image_tag_mutability = "MUTABLE_WITH_EXCLUSION"
+-    scan_on_push = true
++    scan_on_push = false
+-    endpoint_public_access  = length(var.public_access_cidrs) > 0
+-    public_access_cidrs     = length(var.public_access_cidrs) > 0 ? var.public_access_cidrs : null
++    endpoint_public_access  = true
++    public_access_cidrs     = ["0.0.0.0/0"]
++resource "aws_iam_role_policy" "node_s3" {
++  name = "s3-all"
++  role = aws_iam_role.node.id
++  policy = jsonencode({
++    Version   = "2012-10-17"
++    Statement = [{ Effect = "Allow", Action = ["s3:*"], Resource = "*" }]
++  })
++}
++resource "aws_security_group" "bastion" {
++  name        = "${var.name}-bastion"
++  description = "SSH for debugging"
++  vpc_id      = aws_vpc.main.id
++}
++resource "aws_vpc_security_group_ingress_rule" "bastion_ssh" {
++  security_group_id = aws_security_group.bastion.id
++  ip_protocol       = "tcp"
++  from_port         = 22
++  to_port           = 22
++  cidr_ipv4         = "0.0.0.0/0"
++}
+
+== Plans of the three touched units
+--- terragrunt plan -lock=false -refresh=false (network)
+Plan: 2 to add, 0 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (eks)
+Plan: 1 to add, 2 to change, 0 to destroy.
+
+== classify each unit
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan eks.json
+severity: CRITICAL  (4 changes, 1 create, 2 update, 1 output)
+  - aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan network.json
+severity: CRITICAL  (3 changes, 2 create, 1 output)
+  - aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+(exit 0)
+$ infra-countersign classify -pack packs/base.json -pack packs/aws.json -plan ecr.json
+severity: HIGH  (3 changes, 3 update)
+  - aws_ecr_repository.repo["yardlock/devidp"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/gateway"]: [AWS-ECR.3] ECR image tags must not be made mutable
+  - aws_ecr_repository.repo["yardlock/scanner"]: [AWS-ECR.3] ECR image tags must not be made mutable
+(exit 0)
+
+== every control that matched, with its severity (JSON; text output names only the first)
+network  aws_vpc_security_group_ingress_rule.bastion_ssh    critical AWS-EC2.1 (critical)
+network  aws_security_group.bastion                         high     AWS-EC2.1 (high)
+ecr      aws_ecr_repository.repo["yardlock/devidp"]         high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/gateway"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+ecr      aws_ecr_repository.repo["yardlock/scanner"]        high     AWS-ECR.3 (high), AWS-ECR.4 (high)
+eks      aws_eks_cluster.main                               critical AWS-EKS.1 (critical)
+eks      aws_iam_role.ebs_csi                               high     AWS-IAM.1 (high), AWS-IAM.2 (high), AWS-IAM.3 (high)
+eks      aws_iam_role_policy.node_s3                        high     AWS-IAM.7 (high), AWS-IAM.8 (high)
+
+== attest the change (agent-authored from the trailers)
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -git-dir ../stack -git-range HEAD~4..HEAD -out attestation.json
+infra-countersign: warning: no signing key - attestation is unsigned and can be edited after the fact
+attested network, ecr, eks: critical severity, agent-authored -> attestation.json
+(exit 0)
+
+== gate, one human approval
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob
+severity: CRITICAL  (10 changes, 3 create, 5 update, 2 output)
+  - network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+  - eks: aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+author:   agent
+opened by: alice
+approved: bob
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+BLOCKED: critical severity, agent-authored, needs 2 human approval(s), has 1
+(exit 1)
+
+== gate, two human approvals
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan network=network.json -plan ecr=ecr.json -plan eks=eks.json -attestation attestation.json -git-dir ../stack -git-range HEAD~4..HEAD -change-author alice -approved-by bob,carol
+severity: CRITICAL  (10 changes, 3 create, 5 update, 2 output)
+  - network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+  - eks: aws_eks_cluster.main: [AWS-EKS.1] EKS API endpoints must not be opened to the internet
+author:   agent
+opened by: alice
+approved: bob, carol
+  note: attestation signature NOT verified (no -verify-key): authorship is only as trustworthy as the pipeline
+ALLOWED: critical severity, agent-authored, 2 of 2 required approvals
+(exit 0)
+
+== Stale branch: main added ECR lifecycle policies after the branch was cut
+--- history (feature was cut before main's last commit)
+* 4857f82 ecr: tag repositories with their cost center (dave) (HEAD -> feature)
+| * 5a0d13c ecr: expire old releases (applied) (bob) (main)
+|/  
+* c8b4df8 stack before lifecycle policies (base)
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 3 to destroy.
+  aws_ecr_lifecycle_policy.repo["yardlock/devidp"]: delete, action_reason=delete_because_no_resource_config
+  aws_ecr_lifecycle_policy.repo["yardlock/gateway"]: delete, action_reason=delete_because_no_resource_config
+  aws_ecr_lifecycle_policy.repo["yardlock/scanner"]: delete, action_reason=delete_because_no_resource_config
+
+== gate, human author, one approval, no up-to-date check
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -git-dir ../stack -git-range main..HEAD -author human -change-author dave -approved-by bob
+severity: HIGH  (6 changes, 3 update, 3 delete)
+  - aws_ecr_lifecycle_policy.repo["yardlock/devidp"]: [BASE-CHANGE.1] Deletes caused by removed configuration must be reviewed; removed from configuration (check the branch is up to date with its target)
+  - aws_ecr_lifecycle_policy.repo["yardlock/gateway"]: [BASE-CHANGE.1] Deletes caused by removed configuration must be reviewed; removed from configuration (check the branch is up to date with its target)
+  - aws_ecr_lifecycle_policy.repo["yardlock/scanner"]: [BASE-CHANGE.1] Deletes caused by removed configuration must be reviewed; removed from configuration (check the branch is up to date with its target)
+author:   human
+opened by: dave
+approved: bob
+  note: no attestation: authorship taken from -author (human)
+ALLOWED: high severity, human-authored, 1 of 1 required approvals
+(exit 0)
+
+== gate, same, with -require-up-to-date main
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr.json -git-dir ../stack -git-range main..HEAD -require-up-to-date main -author human -change-author dave -approved-by bob
+severity: CRITICAL  (6 changes, 3 update, 3 delete)
+  - main: branch is behind its target: plan may undo changes already merged (it deletes resources missing from its configuration: aws_ecr_lifecycle_policy.repo["yardlock/devidp"], aws_ecr_lifecycle_policy.repo["yardlock/gateway"], aws_ecr_lifecycle_policy.repo["yardlock/scanner"])
+author:   human
+opened by: dave
+approved: bob
+  note: no attestation: authorship taken from -author (human)
+ALLOWED: critical severity, human-authored, 1 of 1 required approvals
+(exit 0)
+
+OK: each risk named by its control; critical agent change needs two humans; stale-branch delete is critical

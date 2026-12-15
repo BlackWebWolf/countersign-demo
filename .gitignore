@@ -1,0 +1,7 @@
+.state/
+.bin/
+*.tfplan
+*.tfstate*
+.terraform/
+.terragrunt-cache/
+.claude/

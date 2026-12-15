@@ -1,0 +1,81 @@
+  4e3abf6 network: bastion security group for debugging
+  ab5912a ecr: tag repositories with their cost center
+
+== Plans (JSON and binary)
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+--- terragrunt plan -lock=false -refresh=false (network)
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+== keygen into .state (the private key never leaves it)
+$ infra-countersign keygen -out keys/infra-countersign
+wrote keys/infra-countersign.key (keep secret: signing job only) and keys/infra-countersign.pub (give to the gate job)
+(exit 0)
+$ infra-countersign keygen -out other/infra-countersign
+wrote other/infra-countersign.key (keep secret: signing job only) and other/infra-countersign.pub (give to the gate job)
+(exit 0)
+infra-countersign.key
+infra-countersign.pub
+
+== attest: sign both plans and both binary plans
+$ infra-countersign attest -pack packs/base.json -pack packs/aws.json -plan ecr=ecr.json -plan network=network.json -tfplan ecr=ecr.tfplan -tfplan network=network.tfplan -sign-key keys/infra-countersign.key -git-dir ../stack -git-range HEAD~2..HEAD -out attestation.json
+attested ecr, network: critical severity, agent-authored -> attestation.json
+(exit 0)
+envelope payloadType: application/vnd.in-toto+json | signatures: 1
+statement: https://in-toto.io/Statement/v1
+predicateType: https://github.com/blackwebwolf/infra-countersign/blob/main/docs/predicate-v0.2.md
+  subject: ecr sha256:<digest>
+  subject: network sha256:<digest>
+  subject: ecr.tfplan sha256:<digest>
+  subject: network.tfplan sha256:<digest>
+author: agent | severity: critical | tool: infra-countersign main-563439b
+
+== gate with the verify key
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json -plan network=network.json
+severity: CRITICAL  (6 changes, 2 create, 3 update, 1 output)
+  - network: aws_vpc_security_group_ingress_rule.bastion_ssh: [AWS-EC2.1] Security groups must not open non-web ports to the internet
+author:   agent
+opened by: alice
+approved: bob, carol
+ALLOWED: critical severity, agent-authored, 2 of 2 required approvals
+(exit 0)
+
+== verify each binary plan before apply
+$ infra-countersign verify -attestation attestation.json -verify-key keys/infra-countersign.pub -tfplan ecr.tfplan
+verified: ecr.tfplan matches tfplan subject ecr.tfplan
+(exit 0)
+$ infra-countersign verify -attestation attestation.json -verify-key keys/infra-countersign.pub -tfplan network.tfplan
+verified: network.tfplan matches tfplan subject network.tfplan
+(exit 0)
+
+== refused: plan JSON edited after attest (the SSH rule narrowed to 10.0.0.0/8 to look harmless)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json -plan network=network.json
+infra-countersign: attestation attestation.json was made for a different plan than network.json (digest mismatch)
+(exit 2)
+
+== refused: attestation edited after signing (author flipped to human)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -plan ecr=ecr.json -plan network=network.json -attestation attestation.edited.json -verify-key keys/infra-countersign.pub -change-author alice -approved-by bob
+infra-countersign: attestation attestation.edited.json: attestation signature does not verify against the given key
+(exit 2)
+
+== refused: the wrong public key
+$ infra-countersign verify -attestation attestation.json -verify-key other/infra-countersign.pub -tfplan ecr.tfplan
+infra-countersign: attestation attestation.json: attestation signature does not verify against the given key
+(exit 2)
+
+== refused: a binary plan of a different edit, planned after the attestation
+--- terragrunt plan -lock=false -refresh=false (ecr)
+Plan: 0 to add, 3 to change, 0 to destroy.
+$ infra-countersign verify -attestation attestation.json -verify-key keys/infra-countersign.pub -tfplan ecr-replanned.tfplan
+infra-countersign: ecr-replanned.tfplan is not covered by attestation attestation.json (no tfplan subject with its digest)
+(exit 2)
+
+== refused: not exactly the attested plan set
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json
+infra-countersign: attestation attestation.json also covers plan network, which was not given to the gate
+(exit 2)
+$ infra-countersign gate -pack packs/base.json -pack packs/aws.json -attestation attestation.json -verify-key keys/infra-countersign.pub -git-dir ../stack -git-range HEAD~2..HEAD -change-author alice -approved-by bob,carol -plan ecr=ecr.json -plan network=network.json -plan ecr2=ecr-replanned.json
+infra-countersign: attestation attestation.json was made for a different plan than ecr-replanned.json (digest mismatch)
+(exit 2)
+
+OK: signed attestation binds the plans; gate and verify refuse edits, wrong keys, re-plans and partial sets
