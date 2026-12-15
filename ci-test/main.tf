@@ -4,6 +4,7 @@ locals {
   tags = {
     owner   = "platform"
     purpose = "countersign-ci-test"
+    team    = "infra"
   }
 }
 
