@@ -16,6 +16,10 @@ if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
 	exit 0
 fi
 prefix=$(git rev-parse --show-prefix)
+if ! git -C "$(git rev-parse --show-toplevel)" cat-file -e "$base:$prefix" 2>/dev/null; then
+	echo "seed-state: ${prefix:-the repository root} does not exist at $base: planning against empty state" >&2
+	exit 0
+fi
 seed=$(mktemp -d)
 trap 'rm -rf "$seed"' EXIT INT TERM
 # From the top level: in a subdirectory git archive filters even a tree object by the cwd.
