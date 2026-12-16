@@ -1,7 +1,8 @@
 # CI TEST of infra-countersign's shipped examples/github/k8s-helm.yml (branch k8s-input), run on the synthetic
 # chart in ci-test/deploy/. Deviations are marked "TEST:" and listed in ci-test/README.md.
 #
-#   pull request -> render both sides + report-only gate, as a PR comment (no secrets, read-only token)
+#   pull request -> render both sides + gate as the required check countersign-helm, report as a PR comment
+#                   (no secrets, read-only token); re-runs on every review
 #   push to main -> render both sides, attest (signed), gate on the merged PR's reviews,
 #                   then re-render, verify and a DRY-RUN deploy (no cluster exists)
 name: infra-countersign-helm
@@ -35,7 +36,7 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  # Report only on PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
   # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
   scope:
     if: github.event_name != 'push'
@@ -53,9 +54,14 @@ jobs:
         run: |
           if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test/deploy'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
 
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
   report:
+    name: countersign-helm
     needs: scope
-    if: github.event_name != 'push' && needs.scope.outputs.changed == 'true'
+    if: >-
+      github.event_name != 'push' && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -77,7 +83,7 @@ jobs:
             -kube-version "$KUBE_VERSION" \
             -before-chart base/deploy/chart -before-values base/deploy/values-production.yaml \
             -after-chart deploy/chart -after-values deploy/values-production.yaml
-      - name: Report
+      - name: Gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -85,15 +91,19 @@ jobs:
             -k8s-before "$RELEASE=render/before.json" -k8s-after "$RELEASE=render/after.json" \
             -k8s-namespace "$RELEASE=$NAMESPACE" -k8s-release "$RELEASE=render/release.json" \
             -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
-            -approvals-from github -report-only -format markdown > report.md
+            -approvals-from github -format markdown > report.md || status=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: report
           path: ci-test/report.md
 
   comment:
-    if: github.event_name != 'push'
+    if: >-
+      always() && github.event_name != 'push' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
     needs: report
     runs-on: ubuntu-latest
     permissions:

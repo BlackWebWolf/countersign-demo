@@ -3,7 +3,8 @@
 # `render.sh kustomize` and the plain manifest deploy that example's comments describe (verify the gate job's
 # after.json, then kubectl apply that file). Deviations from the Helm workflow are marked "TEST:".
 #
-#   pull request -> render both sides + report-only gate, as a PR comment (no secrets, read-only token)
+#   pull request -> render both sides + gate as the required check countersign-kustomize, report as a PR comment
+#                   (no secrets, read-only token); re-runs on every review
 #   push to main -> render both sides, attest (signed), gate on the merged PR's reviews,
 #                   then verify the gated after.json and a DRY-RUN kubectl apply (no cluster exists)
 name: infra-countersign-kustomize
@@ -36,7 +37,7 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  # Report only on PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
   # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
   scope:
     if: github.event_name != 'push'
@@ -54,9 +55,14 @@ jobs:
         run: |
           if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test/kustomize'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
 
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
   report:
+    name: countersign-kustomize
     needs: scope
-    if: github.event_name != 'push' && needs.scope.outputs.changed == 'true'
+    if: >-
+      github.event_name != 'push' && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -82,22 +88,26 @@ jobs:
             sh base/scripts/k8s/render.sh kustomize -out render -before-dir "$KUSTOMIZE_DIR" -after-dir "$KUSTOMIZE_DIR"
             echo "[]" > render/before.json
           fi
-      - name: Report
+      - name: Gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           infra-countersign gate $POLICY $PROTECT -policy-ref "$BASE" \
             -k8s-before "$KSET=render/before.json" -k8s-after "$KSET=render/after.json" \
             -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
-            -approvals-from github -report-only -format markdown > report.md
+            -approvals-from github -format markdown > report.md || status=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: report
           path: ci-test/report.md
 
   comment:
-    if: github.event_name != 'push'
+    if: >-
+      always() && github.event_name != 'push' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
     needs: report
     runs-on: ubuntu-latest
     permissions:

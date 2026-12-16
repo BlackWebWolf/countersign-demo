@@ -1,7 +1,8 @@
 # CI TEST of infra-countersign's shipped examples/github/terraform.yml (branch k8s-input), run on the synthetic
 # stack in ci-test/. Deviations are marked "TEST:" and listed in ci-test/README.md.
 #
-#   pull request -> plan + report-only gate, as a PR comment (no secrets, read-only token)
+#   pull request -> plan + gate as the required check countersign-terraform, report as a PR comment (no secrets,
+#                   read-only token); re-runs on every review
 #   push to main -> plan, attest (signed), gate on the merged PR's reviews, verify the tfplan, apply
 #
 # Setup (ci-test/README.md): environment "infra-countersign" with secret INFRA_COUNTERSIGN_SIGNING_KEY, environment
@@ -44,7 +45,7 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  # Report only on PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
   # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
   scope:
     if: github.event_name != 'push'
@@ -62,10 +63,14 @@ jobs:
         run: |
           if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test' ':(top,exclude)ci-test/deploy' ':(top,exclude)ci-test/kustomize'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
 
-  # Pull request: what the gate would say, as a PR comment. Report-only, never blocks, holds no secret.
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
   report:
+    name: countersign-terraform
     needs: scope
-    if: github.event_name != 'push' && needs.scope.outputs.changed == 'true'
+    if: >-
+      github.event_name != 'push' && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -88,22 +93,26 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -lock=false -out=tfplan
           terraform show -json tfplan > plan.json
-      - name: Report
+      - name: Gate
         env:
           GITHUB_TOKEN: ${{ github.token }}   # reads the PR and its reviews
         run: |
           infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BASE" \
             -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
-            -approvals-from github -report-only -format markdown > report.md
+            -approvals-from github -format markdown > report.md || status=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: report
           path: ci-test/report.md
 
-  # The only job with write access, and it only writes the comment.
+  # The only job with write access, and it only writes the comment, blocked or allowed.
   comment:
-    if: github.event_name != 'push'
+    if: >-
+      always() && github.event_name != 'push' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
     needs: report
     runs-on: ubuntu-latest
     permissions:
