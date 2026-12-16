@@ -1,0 +1,9 @@
+# What configures the gate needs a code owner's review; everything else is left to the gate.
+# The main ruleset requires code-owner review and 0 approvals: only PRs touching these paths wait for a person.
+/.github/                                 @BlackWebWolf @michalkajszczak
+/ci-test/infra-countersign-policy.json    @BlackWebWolf @michalkajszczak
+/ci-test/team-rules/                      @BlackWebWolf @michalkajszczak
+/ci-test/packs/                           @BlackWebWolf @michalkajszczak
+/ci-test/controls/                        @BlackWebWolf @michalkajszczak
+/ci-test/bin/                             @BlackWebWolf @michalkajszczak
+/ci-test/scripts/                         @BlackWebWolf @michalkajszczak
