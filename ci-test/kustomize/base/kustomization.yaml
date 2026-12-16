@@ -1,0 +1,22 @@
+# Synthetic Kustomize stack for the infra-countersign CI test (from infra-countersign
+# scripts/k8s/examples/shared/kustomize-base). The Secret values are synthetic.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: shop
+    includeSelectors: true
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: shop-config
+    literals:
+      - PUBLIC_HOST=shop.example.invalid
+      - LOG_LEVEL=info
+secretGenerator:
+  - name: shop-db
+    literals:
+      - DB_USER=shop-app-user
+      - DB_PASSWORD=synthetic-password-1
