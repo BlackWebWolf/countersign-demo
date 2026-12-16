@@ -12,6 +12,9 @@ origin/main ── ci-test-comment-marker (PR #5: marker comments + scope jobs)
                     └── ci-test-kustomize: K1 Kustomize overlay + workflow
                                            K2 Terraform scope excludes ci-test/kustomize
                                            K3 this file + README
+                                           K4 enforcing PR gate (checks countersign-*)
+                                           K5 test binary from infra-countersign dd59456
+                                           K6 README + this file: expected PR checks
 origin/main ── K1' (K1 cherry-picked onto origin/main, same patch)
                     └── every new scenario branch (one commit)
                            tf-stale-approval ── tf-stale-approval-followup
@@ -20,9 +23,10 @@ origin/main ── human-tag-change, agent-risky-change, helm-privileged (older,
 
 The scenario branches sit on `origin/main` + K1' so that they carry the Kustomize stack without PR #5. K1 and K2
 are agent-authored and change `.github/workflows/*`, so the `ci-test-kustomize` PR is itself **critical and
-denied** (report-only on the PR, so it can be merged; on main the gates of that push block). Merge PR #5, then
-`ci-test-kustomize`, then rebase every scenario branch before opening its PR; git drops K1' because its patch is
-already in main:
+denied**: its `countersign-*` checks are red (K4 makes them enforcing), and on main the gates of that push block.
+Merge PR #5, then `ci-test-kustomize`, both **before** the ruleset requires the `countersign-*` checks; then add
+the required checks (README, Bootstrap order), then rebase every scenario branch before opening its PR; git drops
+K1' because its patch is already in main:
 
 ```sh
 git fetch origin
@@ -43,11 +47,13 @@ every scenario then reads `CRITICAL`, agent-authored, denied. Before PR #5 merge
 
 1. Push the branch, open one PR into `main`. The **PR author** is the only one who may press Merge (the merge
    commit's author is in `BEFORE..HEAD` and cannot approve). Use a merge commit or squash, not rebase merging.
-2. Read the PR comments, one per workflow (`infra-countersign`, `infra-countersign-helm`,
-   `infra-countersign-kustomize`). Only the stacks the PR touches get a report (each workflow's `scope` job).
+2. Read the PR checks `countersign-terraform`, `countersign-helm`, `countersign-kustomize` (required) and the PR
+   comments, one per workflow (`infra-countersign`, `infra-countersign-helm`, `infra-countersign-kustomize`). Only
+   the stacks the PR touches get a gate run and a report; the others' checks are skipped, which counts as passing.
 3. Approve with the **second accounts** (write access, not the author, not anyone who committed to the branch).
-   Each review re-runs the reports (`pull_request_review`) and updates the comment.
-4. Merge. The `gate` job on the push to main decides: exit 1 = blocked (nothing applies/deploys), exit 0 = attested,
+   Each review re-runs the workflows (`pull_request_review`), updates the comment and the check.
+4. Merge once every check is green (the merge button stays disabled while one is red). The `gate` job on the push to
+   main still runs as the backstop: exit 1 = blocked (nothing applies/deploys), exit 0 = attested,
    verified, applied (Terraform, ephemeral) or dry-run deployed (Helm/Kustomize).
 
 Approvals come from `infra-countersign-policy.json` (read from the target branch): low h0/a0, medium h0/a1,
@@ -92,18 +98,46 @@ Report scoping (the `scope` jobs' `git diff` run locally, with K2 applied): `tf-
 `ci-test/scripts` is in the Terraform scope); `helm-*` → Helm only; `kustomize-*` → Kustomize only;
 `mixed-helm-terraform` → Terraform and Helm.
 
+## Expected PR checks
+
+Red = the gate job failed (exit 1, blocked), green = passed (exit 0, allowed), skip = the PR does not touch that
+stack (skipped job, counts as passing). "→" = after each approval by B, then C, in order; derived from the "Gate
+with 0 / 1 / 2" column above.
+
+| ID | `countersign-terraform` | `countersign-helm` | `countersign-kustomize` | Mergeable |
+|---|---|---|---|---|
+| TF-1 | green | skip | skip | at once |
+| TF-2 | green | skip | skip | at once |
+| TF-3 | red → green | skip | skip | after B |
+| TF-4, TF-5 | red → green | skip | skip | after B |
+| TF-6, TF-7 | green (the mismatch below: should be red) | skip | skip | at once |
+| TF-8 | red → red → green | skip | skip | after B and C |
+| TF-9 | red → green; after the follow-up push red again → green when B re-approves | skip | skip | after B re-approves |
+| H-1 | skip | red → red → green | skip | after B and C |
+| H-2..H-5 | skip | red → green | skip | after B |
+| K-1, K-2 | skip | skip | red → green | after B |
+| K-3 | skip | skip | green | at once |
+| K-4 | skip | skip | red → red → green | after B and C |
+| K-5 | skip | skip | red → red → red (denied) | never |
+| M-1 | green | red → green | skip | after B |
+| `ci-test-kustomize` (setup) | red (critical, agent, denied) | skip | red (critical, agent, denied) | only while the checks are not required |
+
+If a check stays red after the approval the gate needed, re-run the workflow from the Checks tab and record it
+here: GitHub documents that required checks use the latest check suite per workflow, not explicitly that a
+review-triggered run replaces the `pull_request` run's check.
+
 ## Manual approval steps
 
 | Scenario | Steps (accounts A = PR author, B and C = second accounts) | Expected verdicts |
 |---|---|---|
-| TF-2, K-3, TF-1 | A opens, A merges | PR: would allow; main: allowed, apply/deploy runs |
-| TF-3 | A opens; B approves; A merges | PR before approval: would block, 0 of 1; after B: would allow; main: allowed |
-| TF-4, TF-5, H-2..H-5, K-1, K-2 | A opens; check 0 of 1; B approves (report re-runs); A merges | 0 of 1 → 1 of 1; main allowed. Merging without B: main gate exit 1 |
+| TF-2, K-3, TF-1 | A opens, A merges | PR: check green; main: allowed, apply/deploy runs |
+| TF-3 | A opens; B approves; A merges | PR before approval: check red, 0 of 1; after B: green; main: allowed |
+| TF-4, TF-5, H-2..H-5, K-1, K-2 | A opens; check 0 of 1; B approves (gate re-runs, check turns green); A merges | 0 of 1 → 1 of 1; main allowed. Merging without B: main gate exit 1 |
 | TF-6 / TF-7 | as TF-1 | low, allowed: this is the mismatch below, not a pass |
 | TF-8, H-1, K-4 | A opens (0 of 2); B approves (1 of 2, still blocked); C approves (2 of 2); A merges | main allowed only with B and C |
 | K-5 | A opens; B and C approve | stays denied ("no approval can allow it"); merging leaves main blocked |
-| TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the report; B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked |
-| M-1 | A opens; B approves; A merges | PR: Terraform would allow (0 of 0), Helm would block (0 of 1) until B; main: both gates allowed after B |
+| TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the gate (check red again); B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked |
+| M-1 | A opens; B approves; A merges | PR: `countersign-terraform` green (0 of 0), `countersign-helm` red (0 of 1) until B; main: both gates allowed after B |
 
 ## Mismatches and impossible expectations
 
