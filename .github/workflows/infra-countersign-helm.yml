@@ -8,7 +8,6 @@ name: infra-countersign-helm
 
 on:
   pull_request:
-    paths: [ci-test/deploy/**]   # TEST: deploy/ lives in ci-test/
   pull_request_review:
     types: [submitted, dismissed]
   push:
@@ -36,8 +35,27 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  report:
+  # Report only on PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
+  scope:
     if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: diff
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test/deploy'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: scope
+    if: github.event_name != 'push' && needs.scope.outputs.changed == 'true'
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -91,8 +109,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report.md ||
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          # One comment per workflow, found by its marker: --edit-last would let a second workflow overwrite it.
+          marker="<!-- infra-countersign: $GITHUB_WORKFLOW -->"
+          { echo "$marker"; cat report.md; } > comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
 
   gate:
     if: github.event_name == 'push'
