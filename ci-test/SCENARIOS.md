@@ -1,0 +1,121 @@
+# Scenario matrix (ci-test/)
+
+One branch per scenario, one focused commit each, all changing only `ci-test/`. Agent-authored commits carry the
+trailer `Co-Authored-By: Claude <noreply@anthropic.com>`; human ones carry no agent trailer. Everything is
+synthetic (`example.invalid`, generated passwords). The same scenarios, under the same branch names, exist in the
+GitLab test repository.
+
+## Branch stacking: rebase before opening the PRs
+
+```
+origin/main ── ci-test-comment-marker (PR #5: marker comments + scope jobs)
+                    └── ci-test-kustomize: K1 Kustomize overlay + workflow
+                                           K2 Terraform scope excludes ci-test/kustomize
+                                           K3 this file + README
+origin/main ── K1' (K1 cherry-picked onto origin/main, same patch)
+                    └── every new scenario branch (one commit)
+                           tf-stale-approval ── tf-stale-approval-followup
+origin/main ── human-tag-change, agent-risky-change, helm-privileged (older, unchanged)
+```
+
+The scenario branches sit on `origin/main` + K1' so that they carry the Kustomize stack without PR #5. K1 and K2
+are agent-authored and change `.github/workflows/*`, so the `ci-test-kustomize` PR is itself **critical and
+denied** (report-only on the PR, so it can be merged; on main the gates of that push block). Merge PR #5, then
+`ci-test-kustomize`, then rebase every scenario branch before opening its PR; git drops K1' because its patch is
+already in main:
+
+```sh
+git fetch origin
+for b in tf-human-medium tf-agent-medium tf-human-high-delete tf-human-critical-tag tf-agent-critical-tag \
+         tf-protected-path tf-stale-approval helm-replicas-zero helm-image-latest helm-pdb-removed helm-agent-high \
+         kustomize-networkpolicy-removed kustomize-secret-value kustomize-configmap-generator \
+         kustomize-protected-label kustomize-protected-label-agent mixed-helm-terraform; do
+  git rebase origin/main "$b"
+done
+git rebase --onto tf-stale-approval tf-stale-approval-followup~1 tf-stale-approval-followup
+```
+
+A PR opened **before** that contains K1' (agent-authored, `.github/workflows/infra-countersign-kustomize.yml`), and
+every scenario then reads `CRITICAL`, agent-authored, denied. Before PR #5 merges, the workflows on main have no
+`scope` job, so the Terraform workflow also reports on Helm- and Kustomize-only PRs.
+
+## How to run each scenario
+
+1. Push the branch, open one PR into `main`. The **PR author** is the only one who may press Merge (the merge
+   commit's author is in `BEFORE..HEAD` and cannot approve). Use a merge commit or squash, not rebase merging.
+2. Read the PR comments, one per workflow (`infra-countersign`, `infra-countersign-helm`,
+   `infra-countersign-kustomize`). Only the stacks the PR touches get a report (each workflow's `scope` job).
+3. Approve with the **second accounts** (write access, not the author, not anyone who committed to the branch).
+   Each review re-runs the reports (`pull_request_review`) and updates the comment.
+4. Merge. The `gate` job on the push to main decides: exit 1 = blocked (nothing applies/deploys), exit 0 = attested,
+   verified, applied (Terraform, ephemeral) or dry-run deployed (Helm/Kustomize).
+
+Approvals come from `infra-countersign-policy.json` (read from the target branch): low h0/a0, medium h0/a1,
+high h1/a1, critical h2/agent denied; `medium_at_changes` 10; protected tags `pci=true`,
+`data-classification=restricted`.
+
+## Matrix: expected and observed locally
+
+Observed = the real tool (darwin build of infra-countersign HEAD `f36de88`; re-checked with a darwin build of `f3f9f07`, the
+committed `ci-test/bin` binary: same severities, controls and verdicts, older report wording) on a real `terraform plan` (Terraform 1.14.1, state seeded with
+`ci-test/scripts/seed-state.sh` from the branch's parent) or a real `render.sh` render (helm v4.0.4, kubectl kustomize
+v5.7.1, yq v4.50.1), with the CI's flags: `-policy-ref <parent> -git-range <parent>..HEAD -require-up-to-date
+<parent> $PROTECT $GITDIR`, the pack of the stack. Approvals were typed locally (`-change-author <commit author>
+-approved-by …`) because the GitHub API is only available in CI. "Gate with 0/1/2" = exit of the blocking gate
+with 0, 1 or 2 distinct approvers other than the author; the author approving their own change never counts
+(checked for every scenario).
+
+| ID | Branch | Author | Expected | Observed severity | Controls / reason | Required | Gate with 0 / 1 / 2 approvals | Match |
+|---|---|---|---|---|---|---|---|---|
+| TF-1 | `human-tag-change` (on main) | human | low, allowed, 0 | low | only output changes | 0 | allow / allow / allow | yes |
+| TF-2 | `tf-human-medium` | human | medium, allowed, 0 required | medium | no control: "10 changes in one plan (threshold 10)" (10 creates via `count`) | 0 | allow / allow / allow | yes |
+| TF-3 | `tf-agent-medium` | agent | medium, blocked 0 of 1 | medium | as TF-2 (`random_id.shard`, count 10) | 1 | block / allow / allow | yes |
+| TF-4 | `tf-human-high-delete` | human | high, blocked 0 of 1, allowed with 1 | high | `BASE-CHANGE.1` (`null_resource.bootstrap` removed from configuration) | 1 | block / allow / allow | yes |
+| TF-5 | `agent-risky-change` (on main) | agent | high, 1 approval | high | `BASE-CHANGE.1` | 1 | block / allow / allow | yes |
+| TF-6 | `tf-human-critical-tag` | human | critical, 0/2 → 1/2 → 2/2 | **low** | "only output changes" | 0 | allow / allow / allow | **NO** (impossible, see below) |
+| TF-7 | `tf-agent-critical-tag` | agent | critical, denied | **low** | "only output changes" | 0 | allow / allow / allow | **NO** (impossible, see below) |
+| TF-8 | `tf-protected-path` | human | critical | critical | no control: "change modifies its own gate (protected path "ci-test/scripts")" (`ci-test/scripts/seed-state.sh`) | 2 | block / block / allow | yes |
+| TF-9 | `tf-stale-approval` (+ `tf-stale-approval-followup`) | human | as TF-4; approval before the follow-up push ignored | high (both commits) | `BASE-CHANGE.1` | 1 | block / allow / allow (typed) | yes for the rating; staleness is API-only, see below |
+| H-1 | `helm-privileged` (on main) | human | critical | critical | `K8S-WORKLOAD.5`, `K8S-WORKLOAD.9` | 2 | block / block / allow | yes |
+| H-2 | `helm-replicas-zero` | human | high | high | `K8S-RESILIENCE.1` (Deployment `shop-webapp` replicas 2 → 0) | 1 | block / allow / allow | yes |
+| H-3 | `helm-image-latest` | human | high | high | `K8S-IMAGE.3` (`image.tag: latest`) | 1 | block / allow / allow | yes |
+| H-4 | `helm-pdb-removed` | human | high | high | `K8S-RESILIENCE.2` (`pdb.enabled: false`; the chart already ships `templates/pdb.yaml`, so no setup change was needed) | 1 | block / allow / allow | yes |
+| H-5 | `helm-agent-high` | agent | high, agent | high | `K8S-NETWORK.4` (Service type LoadBalancer) | 1 | block / allow / allow | yes |
+| K-1 | `kustomize-networkpolicy-removed` | human | high | high | `K8S-NETWORK.5` (NetworkPolicy `shop-ingress` deleted) | 1 | block / allow / allow | yes |
+| K-2 | `kustomize-secret-value` | human | high, value redacted | high | no control: "update of an access/network-sensitive resource; kustomize generator name: paired with shop-db-… as one update"; report shows `data.DB_PASSWORD: (sensitive) → (sensitive, changed)` | 1 | block / allow / allow | yes; neither value nor its base64 appears in report.md or the JSON decision |
+| K-3 | `kustomize-configmap-generator` | human | paired update, not delete + create | medium | no control: ConfigMap "in-place update; kustomize generator name: paired with shop-config-… as one update", plus the Deployment's `envFrom` ref update | 0 | allow / allow / allow | yes |
+| K-4 | `kustomize-protected-label` | human | (stand-in for TF-6) critical 0/2 → 2/2 | critical | "update of a resource with protected tag data-classification=restricted" | 2 | block / block / allow | yes |
+| K-5 | `kustomize-protected-label-agent` | agent | (stand-in for TF-7) critical, denied | critical | as K-4 | denied | block / block / block | yes |
+| M-1 | `mixed-helm-terraform` | human | each stack its own report | Terraform: medium; Helm: high | Terraform: change count (10 creates); Helm: `K8S-RESILIENCE.1` | TF 0, Helm 1 | TF allow / allow / allow; Helm block / allow / allow | yes; no Kustomize report (not touched) |
+
+Report scoping (the `scope` jobs' `git diff` run locally, with K2 applied): `tf-*` → Terraform only (TF-8 too:
+`ci-test/scripts` is in the Terraform scope); `helm-*` → Helm only; `kustomize-*` → Kustomize only;
+`mixed-helm-terraform` → Terraform and Helm.
+
+## Manual approval steps
+
+| Scenario | Steps (accounts A = PR author, B and C = second accounts) | Expected verdicts |
+|---|---|---|
+| TF-2, K-3, TF-1 | A opens, A merges | PR: would allow; main: allowed, apply/deploy runs |
+| TF-3 | A opens; B approves; A merges | PR before approval: would block, 0 of 1; after B: would allow; main: allowed |
+| TF-4, TF-5, H-2..H-5, K-1, K-2 | A opens; check 0 of 1; B approves (report re-runs); A merges | 0 of 1 → 1 of 1; main allowed. Merging without B: main gate exit 1 |
+| TF-6 / TF-7 | as TF-1 | low, allowed: this is the mismatch below, not a pass |
+| TF-8, H-1, K-4 | A opens (0 of 2); B approves (1 of 2, still blocked); C approves (2 of 2); A merges | main allowed only with B and C |
+| K-5 | A opens; B and C approve | stays denied ("no approval can allow it"); merging leaves main blocked |
+| TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the report; B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked |
+| M-1 | A opens; B approves; A merges | PR: Terraform would allow (0 of 0), Helm would block (0 of 1) until B; main: both gates allowed after B |
+
+## Mismatches and impossible expectations
+
+1. **TF-6 / TF-7 cannot be critical on this stack.** The gate reads protected tags from a resource's own `tags`,
+   `tags_all` or `labels` attribute (`internal/classify/classify.go`, `tags()`), and for Kubernetes objects from
+   `metadata.labels`. No resource of the `random`, `null` or `local` providers has such an attribute; `local.tags`
+   reaches only the `tags` output, so adding `pci = "true"` / `data-classification = "restricted"` is "only output
+   changes", low. The branches are kept as the honest attempt (they show the gap: a protected tag that is only in
+   locals/outputs is not seen). Testing the protected-tag rule in Terraform needs a provider whose resources carry
+   `tags`/`labels` (a cloud provider: not allowed in this stack). K-4 / K-5 exercise the same policy rule on a
+   Kubernetes label and give the requested 0/2 → 1/2 → 2/2 and "denied" flows.
+2. **No control id** for TF-2/TF-3 (change-count threshold), TF-8 (protected path), K-2 (sensitive-type update) and
+   K-3 (in-place update): the severity comes from built-in rules, not from a pack control. Expected severities match.
+3. **TF-9 staleness is not reproducible locally**: typed `-approved-by` has no timestamp, so locally the follow-up
+   is simply high with 1 approval allowed. The ignored-approval behaviour exists only with `-approvals-from github`.

@@ -21,6 +21,8 @@ the scenario recording in the rest of the repository. Everything is synthetic: t
 | `deploy/chart`, `deploy/values-production.yaml` | `scripts/k8s/examples/shared/charts/webapp-1.4.0` and its production values |
 | `scripts/k8s/render.sh` | infra-countersign `scripts/k8s/render.sh` at `k8s-input`, unchanged |
 | `scripts/seed-state.sh` | test-only: rebuilds the base ref's state (see deviations) |
+| `kustomize/base`, `kustomize/overlays/production` | synthetic Kustomize overlay (from infra-countersign `scripts/k8s/examples/shared/kustomize-base`): Deployment, Service, NetworkPolicy, `configMapGenerator`, `secretGenerator` with synthetic values; namespace `team-a`, set name `storefront`; workflow [`infra-countersign-kustomize.yml`](../.github/workflows/infra-countersign-kustomize.yml) |
+| [`SCENARIOS.md`](SCENARIOS.md) | the scenario branches, expected and locally observed verdicts, approval steps, and how to rebase them |
 
 The binary was built with:
 
@@ -48,6 +50,14 @@ cd src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
   Kubernetes set is rated and reported as above.
 - push to main: render, attest, gate, then re-render in `deploy` and `verify -k8s-after -k8s-release` against the
   attestation; the deploy itself is a dry run (no cluster).
+
+**infra-countersign-kustomize** (`scope`, `report`, `comment`, `gate`, `deploy`; runs when `ci-test/kustomize/**`
+changes; no shipped example, the Helm workflow's shape)
+
+- PR: before is rendered from the base branch with `render.sh kustomize -dir kustomize/overlays/production -base
+  <base>` (render script read from the base), after from the PR; the set is rated and reported as above.
+- push to main: render, attest, gate; `deploy` runs `verify -k8s-after` on the gate job's own `after.json` (a plain
+  manifest set applies exactly the gated file); the `kubectl apply` is a dry run.
 
 ## Settings the owner must have
 
@@ -125,3 +135,8 @@ change says "only output changes".
 9. **Helm deploy is a dry run.** `helm upgrade ... --wait` is replaced by `helm template` of the same chart, values,
    namespace and kube version, and an echo of the command that would run. The re-render and `verify` before it are
    unchanged. The `production` environment holds nothing.
+10. **Kustomize workflow** (no shipped example): the Helm workflow with `render.sh kustomize` (kubectl and yq from
+    the runner image) and no Helm setup; `deploy` downloads the gate job's `render/after.json` with the attestation
+    instead of re-rendering; when the base has no overlay yet (the setup PR), both sides are rendered from the PR
+    and `before.json` is replaced with `[]` (a first install). The Terraform workflow's `scope` job also excludes
+    `ci-test/kustomize`.
