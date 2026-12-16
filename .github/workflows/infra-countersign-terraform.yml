@@ -60,7 +60,7 @@ jobs:
         env:
           BASE: origin/${{ github.event.pull_request.base.ref }}
         run: |
-          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test' ':(top,exclude)ci-test/deploy'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test' ':(top,exclude)ci-test/deploy' ':(top,exclude)ci-test/kustomize'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
 
   # Pull request: what the gate would say, as a PR comment. Report-only, never blocks, holds no secret.
   report:
