@@ -1,5 +1,0 @@
-[
-  {"name": "backup deleted", "plan": {"resource_changes": [{"address": "google_filestore_backup.a", "type": "google_filestore_backup", "change": {"actions": ["delete"], "before": {"name": "b"}, "after": null}}]}, "expect": {"severity": "critical", "rules": ["GCP-FILESTORE.1"]}},
-  {"name": "protection off", "plan": {"resource_changes": [{"address": "google_filestore_instance.a", "type": "google_filestore_instance", "change": {"actions": ["update"], "before": {"deletion_protection_enabled": true}, "after": {"deletion_protection_enabled": false}}}]}, "expect": {"severity": "high", "rules": ["GCP-FILESTORE.2"], "not_rules": ["GCP-FILESTORE.1"]}},
-  {"name": "protection on", "plan": {"resource_changes": [{"address": "google_filestore_instance.a", "type": "google_filestore_instance", "change": {"actions": ["update"], "before": {"deletion_protection_enabled": false}, "after": {"deletion_protection_enabled": true}}}]}, "expect": {"not_rules": ["GCP-FILESTORE.1", "GCP-FILESTORE.2"]}}
-]

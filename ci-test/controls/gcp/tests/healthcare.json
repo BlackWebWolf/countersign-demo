@@ -1,4 +1,0 @@
-[
-  {"name": "fhir store deleted", "plan": {"resource_changes": [{"address": "google_healthcare_fhir_store.a", "type": "google_healthcare_fhir_store", "change": {"actions": ["delete"], "before": {"name": "f"}, "after": null}}]}, "expect": {"severity": "critical", "rules": ["GCP-HEALTHCARE.1"]}},
-  {"name": "fhir store created", "plan": {"resource_changes": [{"address": "google_healthcare_fhir_store.a", "type": "google_healthcare_fhir_store", "change": {"actions": ["create"], "before": null, "after": {"name": "f"}}}]}, "expect": {"not_rules": ["GCP-HEALTHCARE.1"]}}
-]

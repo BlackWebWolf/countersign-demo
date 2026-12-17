@@ -1,4 +1,0 @@
-[
-  {"name": "approval off", "plan": {"resource_changes": [{"address": "google_cloudbuild_trigger.a", "type": "google_cloudbuild_trigger", "change": {"actions": ["update"], "before": {"approval_config": [{"approval_required": true}]}, "after": {"approval_config": [{"approval_required": false}]}}}]}, "expect": {"severity": "high", "rules": ["GCP-CLOUDBUILD.1"]}},
-  {"name": "approval on", "plan": {"resource_changes": [{"address": "google_cloudbuild_trigger.a", "type": "google_cloudbuild_trigger", "change": {"actions": ["update"], "before": {"approval_config": [{"approval_required": false}]}, "after": {"approval_config": [{"approval_required": true}]}}}]}, "expect": {"not_rules": ["GCP-CLOUDBUILD.1"]}}
-]

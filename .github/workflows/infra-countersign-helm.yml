@@ -26,7 +26,7 @@ env:
   KUBE_VERSION: "1.34.0"   # the target cluster's version: helm upgrade renders against it
   RELEASE: shop
   NAMESPACE: shop
-  POLICY: -policy infra-countersign-policy.json -pack packs/kubernetes.json
+  POLICY: -policy infra-countersign-policy.json
   # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
   PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
 

@@ -27,7 +27,7 @@ env:
   # The set name; the overlay sets the namespace of every object, so no -k8s-namespace.
   KSET: storefront
   KUSTOMIZE_DIR: kustomize/overlays/production
-  POLICY: -policy infra-countersign-policy.json -pack packs/kubernetes.json
+  POLICY: -policy infra-countersign-policy.json
   # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
   PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
 

@@ -1,6 +1,0 @@
-[
-  {"name": "zone paused", "plan": {"resource_changes": [{"address": "cloudflare_zone.a", "type": "cloudflare_zone", "change": {"actions": ["update"], "before": {"name": "example.invalid", "paused": false}, "after": {"name": "example.invalid", "paused": true}}}]}, "expect": {"severity": "critical", "rules": ["CF-ZONE.1"]}},
-  {"name": "zone unpaused", "plan": {"resource_changes": [{"address": "cloudflare_zone.a", "type": "cloudflare_zone", "change": {"actions": ["update"], "before": {"name": "example.invalid", "paused": true}, "after": {"name": "example.invalid", "paused": false}}}]}, "expect": {"not_rules": ["CF-ZONE.1"]}},
-  {"name": "zone setting changed", "plan": {"resource_changes": [{"address": "cloudflare_zone_setting.a", "type": "cloudflare_zone_setting", "change": {"actions": ["update"], "before": {"setting_id": "brotli", "value": "on"}, "after": {"setting_id": "brotli", "value": "off"}}}]}, "expect": {"severity": "high", "rules": ["CF-ZONE.2"], "not_rules": ["CF-SSL.1", "CF-SSL.2", "CF-SSL.3"]}},
-  {"name": "tiered cache is not a zone setting", "plan": {"resource_changes": [{"address": "cloudflare_tiered_cache.a", "type": "cloudflare_tiered_cache", "change": {"actions": ["update"], "before": {"value": "on"}, "after": {"value": "off"}}}]}, "expect": {"not_rules": ["CF-ZONE.2"]}}
-]

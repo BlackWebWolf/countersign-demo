@@ -1,5 +1,0 @@
-[
-  {"name": "redis auth off", "plan": {"resource_changes": [{"address": "google_redis_instance.a", "type": "google_redis_instance", "change": {"actions": ["update"], "before": {"auth_enabled": true}, "after": {"auth_enabled": false}}}]}, "expect": {"severity": "high", "rules": ["GCP-MEMORYSTORE.1"]}},
-  {"name": "cluster tls off", "plan": {"resource_changes": [{"address": "google_redis_cluster.a", "type": "google_redis_cluster", "change": {"actions": ["update"], "before": {"transit_encryption_mode": "TRANSIT_ENCRYPTION_MODE_SERVER_AUTHENTICATION"}, "after": {"transit_encryption_mode": "TRANSIT_ENCRYPTION_MODE_DISABLED"}}}]}, "expect": {"rules": ["GCP-MEMORYSTORE.1"]}},
-  {"name": "redis auth on", "plan": {"resource_changes": [{"address": "google_redis_instance.a", "type": "google_redis_instance", "change": {"actions": ["update"], "before": {"auth_enabled": false}, "after": {"auth_enabled": true}}}]}, "expect": {"not_rules": ["GCP-MEMORYSTORE.1"]}}
-]

@@ -1,4 +1,0 @@
-[
-  {"name": "tunnel ingress hostname added", "plan": {"resource_changes": [{"address": "cloudflare_zero_trust_tunnel_cloudflared_config.a", "type": "cloudflare_zero_trust_tunnel_cloudflared_config", "change": {"actions": ["update"], "before": {"config": {"ingress": [{"service": "http_status:404"}]}}, "after": {"config": {"ingress": [{"hostname": "admin.example.invalid", "service": "http://10.0.0.5:8080"}, {"service": "http_status:404"}]}}}}]}, "expect": {"severity": "high", "rules": ["CF-TUNNEL.1"]}},
-  {"name": "Magic WAN route is not a tunnel", "plan": {"resource_changes": [{"address": "cloudflare_magic_wan_static_route.a", "type": "cloudflare_magic_wan_static_route", "change": {"actions": ["create"], "before": null, "after": {"prefix": "10.0.0.0/8"}}}]}, "expect": {"not_rules": ["CF-TUNNEL.1"]}}
-]

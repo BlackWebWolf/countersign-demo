@@ -1,7 +1,0 @@
-{
-  "name": "cloudflare",
-  "version": "0.3.0",
-  "description": "Cloudflare controls: rulesets and WAF, Zero Trust Access and Gateway, devices, lists, zone SSL/TLS, origin pulls, tunnels, edge routing and account access (provider v5)",
-  "include": ["CF-*"],
-  "paths": ["../controls/cloudflare"]
-}

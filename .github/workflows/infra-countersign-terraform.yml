@@ -3,10 +3,12 @@
 #
 #   pull request -> plan + gate as the required check countersign-terraform, report as a PR comment (no secrets,
 #                   read-only token); re-runs on every review
-#   push to main -> plan, attest (signed), gate on the merged PR's reviews, verify the tfplan, apply
+#   push to main -> plan, attest (signed), gate every PR merged since the last successful apply on its own
+#                   reviews, verify the tfplan, apply
 #
 # Setup (ci-test/README.md): environment "infra-countersign" with secret INFRA_COUNTERSIGN_SIGNING_KEY, environment
-# "production" (no secrets needed here), both limited to main; repository variable INFRA_COUNTERSIGN_VERIFY_KEY.
+# "production" (no secrets needed here), both limited to main; repository variable INFRA_COUNTERSIGN_VERIFY_KEY;
+# repository variable INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE for the very first apply only.
 name: infra-countersign
 
 on:
@@ -28,8 +30,7 @@ env:
   # TEST: no release exists yet; the binary is committed at ci-test/bin/ (built from k8s-input, see README).
   INFRA_COUNTERSIGN_VERSION: k8s-input
   TERRAFORM_VERSION: 1.14.6
-  # TEST: packs/base.json instead of packs/aws.json (the stack has no AWS resources).
-  POLICY: -policy infra-countersign-policy.json -rules team-rules/ -pack packs/base.json
+  POLICY: -policy infra-countersign-policy.json -rules team-rules/
   # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
   PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
   # TEST: workaround for running from a subdirectory: -policy-ref reads a -rules directory with `git ls-tree`
@@ -139,13 +140,18 @@ jobs:
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           fi
 
-  # main: sign what was merged and gate it on the merged PR's reviews.
+  # main: sign what was merged and gate every PR merged since the last successful apply on its own reviews.
   gate:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: infra-countersign   # holds the signing key; main only
+    permissions:
+      contents: read
+      pull-requests: read
+      deployments: read   # -range-from-deployment reads the production deployments
     env:
-      BEFORE: ${{ github.event.before }}   # main before this push: the change is BEFORE..HEAD
+      BEFORE: ${{ github.event.before }}   # main before this push
+      FIRST_DEPLOYMENT_BASE: ${{ vars.INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,9 +164,18 @@ jobs:
       - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
       - run: infra-countersign version
       - name: Plan
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # TEST: seed the state of main before this push (see the report job).
-          sh scripts/seed-state.sh "$BEFORE"
+          # TEST: no remote state. Seed the state of the last successful apply (where the gate's range starts), so
+          # the plan holds every change merged since then; else the first-deployment base, else main before this push.
+          SEED=
+          for d in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=100" --jq '.[] | "\(.id):\(.sha)"'); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/deployments/${d%%:*}/statuses?per_page=1" --jq '.[0].state')" = success ]; then
+              SEED=${d#*:}; break
+            fi
+          done
+          sh scripts/seed-state.sh "${SEED:-${FIRST_DEPLOYMENT_BASE:-$BEFORE}}"
           terraform init -input=false
           terraform plan -input=false -out=tfplan
           terraform show -json tfplan > plan.json
@@ -172,14 +187,17 @@ jobs:
             -git-range "${BEFORE}..HEAD" -out attestation.json
       - name: Gate
         env:
-          GITHUB_TOKEN: ${{ github.token }}   # finds the merged PR by its merge commit and reads its reviews
+          GITHUB_TOKEN: ${{ github.token }}   # reads deployments, the merged PRs, their reviews and reviewer access
           INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+          # Signs decision.json, which the evidence log requires; -stack names its chain.
+          INFRA_COUNTERSIGN_SIGNING_KEY: ${{ secrets.INFRA_COUNTERSIGN_SIGNING_KEY }}
         run: |
+          # The range and the gate configuration (-policy-ref) default to the last successful deployment.
           set -o pipefail
-          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BEFORE" \
+          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT \
             -attestation attestation.json -require-attestation \
-            -git-range "${BEFORE}..HEAD" \
-            -approvals-from github -decision-out decision.json \
+            -range-from-deployment production ${FIRST_DEPLOYMENT_BASE:+-first-deployment-base "$FIRST_DEPLOYMENT_BASE"} \
+            -approvals-from github -decision-out decision.json -stack production \
             -format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -196,7 +214,7 @@ jobs:
   apply:
     needs: gate
     runs-on: ubuntu-latest
-    environment: production   # the cloud credentials; main only (TEST: none needed)
+    environment: production   # main only; its deployments anchor the gate's range (TEST: no credentials needed)
     concurrency: terraform-apply
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

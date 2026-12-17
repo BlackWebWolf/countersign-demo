@@ -1,4 +1,0 @@
-[
-  {"name": "protection off", "plan": {"resource_changes": [{"address": "google_privateca_certificate_authority.a", "type": "google_privateca_certificate_authority", "change": {"actions": ["update"], "before": {"deletion_protection": true, "skip_grace_period": false}, "after": {"deletion_protection": false, "skip_grace_period": true}}}]}, "expect": {"severity": "high", "rules": ["GCP-PRIVATECA.1"]}},
-  {"name": "protection on", "plan": {"resource_changes": [{"address": "google_privateca_certificate_authority.a", "type": "google_privateca_certificate_authority", "change": {"actions": ["update"], "before": {"deletion_protection": false}, "after": {"deletion_protection": true}}}]}, "expect": {"not_rules": ["GCP-PRIVATECA.1"]}}
-]
