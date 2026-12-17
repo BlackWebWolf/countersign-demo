@@ -180,7 +180,8 @@ jobs:
   deploy:
     needs: gate
     runs-on: ubuntu-latest
-    environment: production   # the cluster credentials; main only (TEST: none needed, no cluster)
+    # TEST: not "production": its deployments anchor the Terraform gate's range, and a Helm deploy there would move it.
+    environment: production-helm   # the cluster credentials; main only (TEST: none needed, no cluster)
     concurrency: helm-shop
     env:
       BEFORE: ${{ github.event.before }}

@@ -185,7 +185,8 @@ jobs:
   deploy:
     needs: gate
     runs-on: ubuntu-latest
-    environment: production   # the cluster credentials; main only (TEST: none needed, no cluster)
+    # TEST: not "production": its deployments anchor the Terraform gate's range, and a deploy there would move it.
+    environment: production-kustomize   # the cluster credentials; main only (TEST: none needed, no cluster)
     concurrency: kustomize-storefront
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
