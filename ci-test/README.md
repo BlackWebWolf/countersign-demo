@@ -3,7 +3,8 @@
 A test of infra-countersign's shipped GitHub examples, run for real in this repository:
 [examples/github/terraform.yml](https://github.com/BlackWebWolf/infra-countersign/blob/k8s-input/examples/github/terraform.yml)
 and [examples/github/k8s-helm.yml](https://github.com/BlackWebWolf/infra-countersign/blob/k8s-input/examples/github/k8s-helm.yml)
-at branch `k8s-input` (dd59456: the PR gate enforces), as
+at branch `k8s-input` (781a01a: the PR gate enforces; on main the Terraform gate covers every PR merged since the last
+successful apply; built-in control packs; signed decision record), as
 [`.github/workflows/infra-countersign-terraform.yml`](../.github/workflows/infra-countersign-terraform.yml) and
 [`.github/workflows/infra-countersign-helm.yml`](../.github/workflows/infra-countersign-helm.yml). It is separate from
 the scenario recording in the rest of the repository. Everything is synthetic: the Terraform stack uses only the
@@ -14,9 +15,8 @@ the scenario recording in the rest of the repository. Everything is synthetic: t
 
 | Path | What |
 |---|---|
-| `bin/infra-countersign` | static linux/amd64 build of `k8s-input` (dd59456), version `k8s-input-dd59456` |
-| `packs/`, `controls/` | from the same `git archive k8s-input` (the packs reference `../controls`) |
-| `infra-countersign-policy.json`, `team-rules/` | `examples/policy.json` and `examples/rules/`, unchanged |
+| `bin/infra-countersign` | static linux/amd64 build of `k8s-input` (781a01a), version `k8s-input-781a01a` |
+| `infra-countersign-policy.json`, `team-rules/` | `examples/policy.json` (one TEST change, see the test plan) and `examples/rules/` at 781a01a |
 | `versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `.terraform.lock.hcl` | the stack: `random_pet`, `random_id`, `null_resource.bootstrap`, `local_file.inventory`; providers pinned (random 3.7.2, null 3.2.4, local 2.5.3), lock file for linux_amd64 + darwin_arm64 |
 | `deploy/chart`, `deploy/values-production.yaml` | `scripts/k8s/examples/shared/charts/webapp-1.4.0` and its production values |
 | `scripts/k8s/render.sh` | infra-countersign `scripts/k8s/render.sh` at `k8s-input`, unchanged |
@@ -27,10 +27,10 @@ the scenario recording in the rest of the repository. Everything is synthetic: t
 The binary was built with:
 
 ```sh
-git -C infra-countersign archive dd59456 | tar -x -C src
+git -C infra-countersign archive 781a01a | tar -x -C src
 cd src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-  -ldflags "-X main.version=k8s-input-dd59456" -o ci-test/bin/infra-countersign .
-# sha256 dfc6fc32625a8c13b977959efb72b20ffa1a087d47f827207c8102652c29df85
+  -ldflags "-X main.version=k8s-input-781a01a" -o ci-test/bin/infra-countersign .
+# sha256 46fe405c56341b8afcf85ab9b85b3cb4f6069bc12f473f972c26ac64e5f5c096
 ```
 
 ## What each workflow proves
@@ -41,9 +41,13 @@ cd src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
   GitHub API (`-approvals-from github`). The gate job is the required check `countersign-terraform`: red (exit 1)
   while blocked, green once allowed. The verdict goes to the job summary and a PR comment either way (the `comment`
   job is the only one with a write token). A PR outside the stack skips the job: green.
-- push to main: the merged change is attested and signed with the key from the `infra-countersign` environment, the
-  gate re-reads the merged PR's author and reviews and blocks (exit 1) when they are not enough, the `apply` job
-  (environment `production`) runs `verify -tfplan`, then `terraform apply`.
+- push to main: the push is attested and signed with the key from the `infra-countersign` environment. The gate
+  covers every PR merged since the last successful deployment of `production` (`-range-from-deployment production`,
+  token with `deployments: read`): each of them needs, with its own reviews, the approvals the whole range needs, and
+  a commit no merged PR brought fails it (exit 2). It blocks (exit 1) when they are not enough, and writes
+  `decision.json` signed, for stack `production`. The `apply` job (environment `production`) runs `verify -tfplan`,
+  then `terraform apply`; its result is the deployment status the next gate starts from, so a failed or skipped
+  apply leaves the change in the next range.
 
 **infra-countersign-helm** (`scope`, `report` (check `countersign-helm`), `comment`, `gate`, `deploy`; gates PRs
 that change `ci-test/deploy/**`, pushes to main that change it)
@@ -66,10 +70,12 @@ gates PRs that change `ci-test/kustomize/**`; no shipped example, the Helm workf
 | Setting | Where | Value |
 |---|---|---|
 | Environment `infra-countersign` | Settings > Environments | secret `INFRA_COUNTERSIGN_SIGNING_KEY` = contents of `countersign-ci-keys/infra-countersign.key` (kept outside this repository); deployment branches: selected, `main` only |
-| Environment `production` | Settings > Environments | no secrets needed here; deployment branches: `main` only |
+| Environment `production` | Settings > Environments | no secrets needed here; deployment branches: `main` only. Only the Terraform `apply` job deploys to it |
+| Environments `production-helm`, `production-kustomize` | Settings > Environments | created on the first deploy if missing; no secrets; deployment branches: `main` only (optional here) |
+| Repository variable `INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE` | Settings > Secrets and variables > Actions > Variables | **only for the first apply**: the 40-character sha of `main` right after the last setup PR merged (see Bootstrap order); **delete it** once that apply succeeded (the gate refuses it once `production` has a successful deployment) |
 | Repository variable `INFRA_COUNTERSIGN_VERIFY_KEY` | Settings > Secrets and variables > Actions > Variables | contents of `countersign-ci-keys/infra-countersign.pub` |
 | Ruleset on `main` | Settings > Rules > Rulesets | require a pull request with **0** approvals (the gate decides), dismiss stale approvals on push; require status checks `countersign-terraform`, `countersign-helm`, `countersign-kustomize`, source GitHub Actions, **added only after the setup PRs merged** (see Bootstrap order); block force pushes, restrict deletions, empty bypass list. Code owner review: this repository has no CODEOWNERS (the test has one owner), so it is off here; see infra-countersign `docs/branch-rules.md`. Allow merge commits (and squash), not rebase merging: the gate finds the PR by its merge commit |
-| Workflow permissions | Settings > Actions > General | default `GITHUB_TOKEN` read-only is fine: each workflow asks for `contents: read`, `pull-requests: read`, and only `comment` gets `pull-requests: write` |
+| Workflow permissions | Settings > Actions > General | default `GITHUB_TOKEN` read-only is fine: each workflow asks for `contents: read`, `pull-requests: read`; the Terraform `gate` job adds `deployments: read`; only `comment` gets `pull-requests: write` |
 | Approvers | Settings > Collaborators | two GitHub accounts other than the PR author with write access, to review the test PRs |
 
 The shipped example needs no `INFRA_COUNTERSIGN_GITHUB_TOKEN`: there are no approver groups, so `GITHUB_TOKEN`
@@ -87,7 +93,7 @@ Pushing `main` with the commit that adds this test runs both workflows on push. 
 co-author trailer (agent: critical is denied by the policy) and came from no merged PR; nothing applies.
 
 Then push the three branches, one PR each into `main`. **The PR author must press Merge**: the merge commit's author
-is part of `BEFORE..HEAD`, so whoever merges cannot count as an approver.
+is part of the gated range, so whoever merges cannot count as an approver.
 
 Expected outcomes, derived by running the same build (darwin) locally on locally produced plans and renders: the PR
 side with `origin/main` as the base, the main side after a local `git merge --no-ff`, with the identities typed
@@ -99,9 +105,10 @@ locally (`-change-author`, `-approved-by`) in place of the API, since outside CI
 | `agent-risky-change` | removes `null_resource.bootstrap`; trailer `Co-Authored-By: Claude <noreply@anthropic.com>` | PR: `HIGH (1 change, 1 delete)`, `[BASE-CHANGE.1]` removed from configuration, agent-authored, BLOCKED (check red): needs 1 human approval. main: BLOCKED (exit 1) with 0 approvals or only the author's; ALLOWED with 1 approval from an account other than the author and the merger; then verify and apply | as for human-tag-change |
 | `helm-privileged` | `securityContext.privileged: true`, `runAsNonRoot: false` in `deploy/values-production.yaml`; human | no changes: LOW, ALLOWED | PR: `CRITICAL (2 changes, 1 create, 1 update)`, `[K8S-WORKLOAD.5, K8S-WORKLOAD.9] Containers must not run privileged`, BLOCKED (check red): **policy denies critical-severity changes authored by unknown** (see below). main: human-authored, BLOCKED with 0 or 1 approvals, ALLOWED with 2; then re-render, verify, dry run |
 
-Approval counts come from `infra-countersign-policy.json`, which is `examples/policy.json` with one TEST change: high
-needs 1 human approval for a human or an agent change (the example asks 2 for an agent change; the test repos have
-one approver account); critical needs 2 for a human change and is denied for an agent change.
+Approval counts come from `infra-countersign-policy.json`, which is `examples/policy.json` (781a01a) with one TEST
+change: high needs 1 human approval for a human or an agent change (the example asks 2 for an agent change; the test
+repos have one approver account). As in the example, medium needs 1 for a human or an agent change (an agent that
+leaves no trailer is detected as human); critical needs 2 for a human change and is denied for an agent change.
 The create in the Helm change is the chart's pre-upgrade hook Job, created on every upgrade.
 
 The `pull_request_review` trigger re-runs the workflow on each review, so the PR comment shows the approvals as they
@@ -113,9 +120,33 @@ it in SCENARIOS.md). The gate on main still runs before apply, as the backstop.
 
 PR #5 (`ci-test-comment-marker`) and `ci-test-kustomize` change `.github/workflows/*` and are agent-authored, so
 their own gate is critical and denied: `ci-test-kustomize`'s checks are red (PR #5 still runs the report-only
-workflows of its branch). Merge both **before** the required checks exist, then add `countersign-terraform`,
-`countersign-helm` and `countersign-kustomize` to the ruleset, then rebase and open the scenario PRs. A PR opened
-before the rebase has no `countersign-*` job until its next push.
+workflows of its branch). In order (infra-countersign `docs/branch-rules.md`, Bootstrap order):
+
+1. Merge PR #5, then `ci-test-kustomize` (PR #7), **while the `countersign-*` checks are not required**, with merge
+   commits. The Terraform gate on main for that push exits 2 ("no successful deployment of production", the variable
+   is not set yet) or blocks: nothing applies. That is expected.
+2. Set the repository variable `INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE` to the sha of `main` **after** step 1
+   (`git rev-parse origin/main` after a fetch). Not the sha before the setup merged (5abbe5e): the gate's range would
+   then hold the agent-authored, critical setup PRs, which the policy denies, and every later run on main would block
+   until a deployment exists, which it then never would.
+3. Merge the first scenario: `human-tag-change` (TF-1: low, 0 approvals; rebase it onto main first, see SCENARIOS.md).
+   Its push runs the Terraform gate over `<variable>..HEAD`, which is allowed; `apply` succeeds and records the first
+   successful deployment of `production`. The gate notes `FIRST DEPLOYMENT` in its report.
+4. Delete the variable. From now on the range starts at the last successful apply; the gate refuses the variable
+   (exit 2) if it is left set.
+5. Add `countersign-terraform`, `countersign-helm` and `countersign-kustomize` to the ruleset's required checks, then
+   rebase and open the other scenario PRs. A PR opened before the rebase has no `countersign-*` job until its next
+   push.
+
+Before step 1, check that `production` has no successful deployment (checked on 2026-12-17: none, the only
+deployments are of `infra-countersign`): with one, the gate refuses the variable and starts at that deployment.
+
+**A merged change that the gate on main blocks stays in every later range.** Every later push re-rates it with the
+range and every PR in the range must meet the range's requirement with its own reviews, so the Terraform `apply`
+stays blocked (exit 1) until a successful deployment is recorded past it. Do the "merge without approval" checks (TF-4/TF-5, TF-8, TF-9 in
+SCENARIOS.md) last. The test-only way out is to record a successful `production` deployment at the current `main`
+sha by hand (Deployments API: create a deployment, then a `success` status): that is deliberately accepting the
+unapproved change, which is what the gate exists to prevent.
 
 Fixed in infra-countersign before these runs (found while preparing them): the gate reads its rules from a
 subdirectory with `-policy-ref`; a merge request whose commits carry no agent signal is gated as human-authored; the
@@ -130,16 +161,22 @@ change says "only output changes".
 2. **Subdirectory.** The stack is in `ci-test/`: `defaults.run.working-directory: ci-test` (the `comment` jobs run
    at the top level), artifacts are uploaded from and downloaded into `ci-test/`, and the Helm path filter is
    `ci-test/deploy/**`. Workflow files are named `infra-countersign-terraform.yml` and `infra-countersign-helm.yml`.
-3. **Pack.** `-pack packs/base.json` instead of `packs/aws.json` (no AWS resources here).
-4. **`-git-dir ${{ github.workspace }}`** (`$GITDIR`) on the Terraform `attest` and `gate` calls. Run from a
-   subdirectory, `-policy-ref` materialises a `-rules` directory with `git ls-tree` without `--full-tree`
+3. **Kubernetes deploy environments.** The Helm and Kustomize `deploy` jobs use the environments `production-helm`
+   and `production-kustomize`, not `production` as in `examples/github/k8s-helm.yml`: in a repository that also runs
+   the Terraform workflow, a deploy to `production` records a deployment that moves the Terraform gate's range start
+   past an unapplied Terraform change. No `-pack`: the built-in packs load, as in the examples (the vendored
+   `packs/` and `controls/` were removed; the ratings of every scenario are unchanged, see SCENARIOS.md).
+4. **`-git-dir ${{ github.workspace }}`** (`$GITDIR`) on the Terraform `attest` and `gate` calls (on main the gate
+   reads the policy at the range start, the same way). Run from a subdirectory, `-policy-ref` materialises a `-rules` directory with `git ls-tree` without `--full-tree`
    (`internal/gitctx` `Materialise`), which lists nothing below `ci-test/`, and the gate exits 2 ("rules: directory
    ... has no *.json files"). Pointing `-git-dir` at the top level avoids it. Not needed at a repository root.
 5. **`-protect-path ci-test/bin/ -protect-path ci-test/scripts/`** (`$PROTECT`) on every gate call: the committed
    binary and the test scripts configure the gate, so a change to them is critical. Not passed to `attest`.
-6. **Seeded state.** There is no remote state. The plan steps run `scripts/seed-state.sh $BASE`/`$BEFORE`, which
-   applies the base ref's configuration in a temporary directory, so the plan is the diff against base instead of a
-   full create.
+6. **Seeded state.** There is no remote state. The plan steps run `scripts/seed-state.sh <ref>`, which applies that
+   ref's configuration in a temporary directory, so the plan is the diff against it instead of a full create. On a
+   PR the ref is the base branch. On main it is the sha of the last successful `production` deployment (read with
+   `gh api` in the Plan step, the same lookup the gate makes), else `INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE`, else
+   `github.event.before`, so the plan holds every change since the last apply, as a real remote state would.
 7. **Ephemeral apply.** The `gate` job's artifact also carries `terraform.tfstate` and `tf-out/`; `apply` applies the
    verified tfplan to that seeded state. Nothing persists between runs.
 8. **`TF_VAR_out_dir`** = `${{ github.workspace }}/ci-test/tf-out`: `local_file` needs one absolute path for the seed

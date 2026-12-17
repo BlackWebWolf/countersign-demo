@@ -15,6 +15,10 @@ origin/main ── ci-test-comment-marker (PR #5: marker comments + scope jobs)
                                            K4 enforcing PR gate (checks countersign-*)
                                            K5 test binary from infra-countersign dd59456
                                            K6 README + this file: expected PR checks
+                                           K7 test binary from infra-countersign 781a01a
+                                           K8 main gate since the last successful apply; built-in packs
+                                           K9 Kubernetes deploys use their own environments
+                                           K10 README + this file: range on main, bootstrap, medium h1
 origin/main ── K1' (K1 cherry-picked onto origin/main, same patch)
                     └── every new scenario branch (one commit)
                            tf-stale-approval ── tf-stale-approval-followup
@@ -30,7 +34,7 @@ K1' because its patch is already in main:
 
 ```sh
 git fetch origin
-for b in tf-human-medium tf-agent-medium tf-human-high-delete tf-human-critical-tag tf-agent-critical-tag \
+for b in human-tag-change agent-risky-change helm-privileged tf-human-medium tf-agent-medium tf-human-high-delete tf-human-critical-tag tf-agent-critical-tag \
          tf-protected-path tf-stale-approval helm-replicas-zero helm-image-latest helm-pdb-removed helm-agent-high \
          kustomize-networkpolicy-removed kustomize-secret-value kustomize-configmap-generator \
          kustomize-protected-label kustomize-protected-label-agent mixed-helm-terraform; do
@@ -41,7 +45,12 @@ git rebase --onto tf-stale-approval tf-stale-approval-followup~1 tf-stale-approv
 
 A PR opened **before** that contains K1' (agent-authored, `.github/workflows/infra-countersign-kustomize.yml`), and
 every scenario then reads `CRITICAL`, agent-authored, denied. Before PR #5 merges, the workflows on main have no
-`scope` job, so the Terraform workflow also reports on Helm- and Kustomize-only PRs.
+`scope` job, so the Terraform workflow also reports on Helm- and Kustomize-only PRs. `human-tag-change`,
+`agent-risky-change` and `helm-privileged` sit on the old `origin/main`: without the rebase their PRs are behind
+`main`, and `-require-up-to-date` adds a high finding ("branch is behind its target").
+
+Merge the first scenario as step 3 of the README's Bootstrap order (`human-tag-change`, with
+`INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE` set), then delete the variable and make the checks required.
 
 ## How to run each scenario
 
@@ -56,14 +65,36 @@ every scenario then reads `CRITICAL`, agent-authored, denied. Before PR #5 merge
    main still runs as the backstop: exit 1 = blocked (nothing applies/deploys), exit 0 = attested,
    verified, applied (Terraform, ephemeral) or dry-run deployed (Helm/Kustomize).
 
-Approvals come from `infra-countersign-policy.json` (read from the target branch): low h0/a0, medium h0/a1,
+### The Terraform gate on main: every PR since the last successful apply
+
+The Terraform workflow runs on every push to main (no path filter), so every merge, Helm and Kustomize ones
+included, goes through its gate and, when allowed, an `apply` (a no-op plan for a Kubernetes-only merge) that records
+a successful `production` deployment. The gate's range is `<last successful deployment>..HEAD`, normally just the
+PR that was merged. Each PR in the range must have, with its own reviews, the approvals the whole range needs. So:
+
+- Merged with its approvals: main allowed, applied, the next range starts after it.
+- A Terraform-stack PR merged without them (the "merging without B" checks below, which need an admin bypass once
+  the checks are required): main blocked, no deployment; **every later push to
+  main is gated together with it and stays blocked**, even a low one (a low PR in a range rated high needs 1
+  approval of its own). Run these checks last; see the README's Bootstrap order for the test-only way out. A Helm or
+  Kustomize PR merged without its approvals blocks only its own workflow's gate: in the Terraform range it is a no-op
+  plan, rated low.
+- The main report lists every PR of the range (`mergedChanges` in `decision.json`); the decision is signed, stack
+  `production`.
+- The Helm and Kustomize gates on main still gate `BEFORE..HEAD` (infra-countersign's examples do too: Kubernetes
+  is experimental and their range is the last push).
+
+Approvals come from `infra-countersign-policy.json` (read from the target branch): low h0/a0, medium h1/a1,
 high h1/a1, critical h2/agent denied; `medium_at_changes` 10; protected tags `pci=true`,
 `data-classification=restricted`.
 
 ## Matrix: expected and observed locally
 
 Observed = the real tool (darwin build of infra-countersign HEAD `f36de88`; re-checked with a darwin build of `f3f9f07`, the
-committed `ci-test/bin` binary: same severities, controls and verdicts, older report wording) on a real `terraform plan` (Terraform 1.14.1, state seeded with
+committed `ci-test/bin` binary then: same severities, controls and verdicts, older report wording; re-checked
+2026-12-17 with a darwin build of `781a01a`, the committed binary now: `classify` output of TF-1..TF-6, TF-8, H-1..H-5,
+K-1..K-4 identical with the old `-pack` and with the built-in packs, and TF-2, TF-3, K-3 and M-1 gated again under
+medium h1) on a real `terraform plan` (Terraform 1.14.1, state seeded with
 `ci-test/scripts/seed-state.sh` from the branch's parent) or a real `render.sh` render (helm v4.0.4, kubectl kustomize
 v5.7.1, yq v4.50.1), with the CI's flags: `-policy-ref <parent> -git-range <parent>..HEAD -require-up-to-date
 <parent> $PROTECT $GITDIR`, the pack of the stack. Approvals were typed locally (`-change-author <commit author>
@@ -74,7 +105,7 @@ with 0, 1 or 2 distinct approvers other than the author; the author approving th
 | ID | Branch | Author | Expected | Observed severity | Controls / reason | Required | Gate with 0 / 1 / 2 approvals | Match |
 |---|---|---|---|---|---|---|---|---|
 | TF-1 | `human-tag-change` (on main) | human | low, allowed, 0 | low | only output changes | 0 | allow / allow / allow | yes |
-| TF-2 | `tf-human-medium` | human | medium, allowed, 0 required | medium | no control: "10 changes in one plan (threshold 10)" (10 creates via `count`) | 0 | allow / allow / allow | yes |
+| TF-2 | `tf-human-medium` | human | medium, blocked 0 of 1 (medium h1 since 781a01a) | medium | no control: "10 changes in one plan (threshold 10)" (10 creates via `count`) | 1 | block / allow / allow | yes |
 | TF-3 | `tf-agent-medium` | agent | medium, blocked 0 of 1 | medium | as TF-2 (`random_id.shard`, count 10) | 1 | block / allow / allow | yes |
 | TF-4 | `tf-human-high-delete` | human | high, blocked 0 of 1, allowed with 1 | high | `BASE-CHANGE.1` (`null_resource.bootstrap` removed from configuration) | 1 | block / allow / allow | yes |
 | TF-5 | `agent-risky-change` (on main) | agent | high, 1 approval | high | `BASE-CHANGE.1` | 1 | block / allow / allow | yes |
@@ -89,10 +120,10 @@ with 0, 1 or 2 distinct approvers other than the author; the author approving th
 | H-5 | `helm-agent-high` | agent | high, agent | high | `K8S-NETWORK.4` (Service type LoadBalancer) | 1 | block / allow / allow | yes |
 | K-1 | `kustomize-networkpolicy-removed` | human | high | high | `K8S-NETWORK.5` (NetworkPolicy `shop-ingress` deleted) | 1 | block / allow / allow | yes |
 | K-2 | `kustomize-secret-value` | human | high, value redacted | high | no control: "update of an access/network-sensitive resource; kustomize generator name: paired with shop-db-… as one update"; report shows `data.DB_PASSWORD: (sensitive) → (sensitive, changed)` | 1 | block / allow / allow | yes; neither value nor its base64 appears in report.md or the JSON decision |
-| K-3 | `kustomize-configmap-generator` | human | paired update, not delete + create | medium | no control: ConfigMap "in-place update; kustomize generator name: paired with shop-config-… as one update", plus the Deployment's `envFrom` ref update | 0 | allow / allow / allow | yes |
+| K-3 | `kustomize-configmap-generator` | human | paired update, not delete + create; blocked 0 of 1 | medium | no control: ConfigMap "in-place update; kustomize generator name: paired with shop-config-… as one update", plus the Deployment's `envFrom` ref update | 1 | block / allow / allow | yes |
 | K-4 | `kustomize-protected-label` | human | (stand-in for TF-6) critical 0/2 → 2/2 | critical | "update of a resource with protected tag data-classification=restricted" | 2 | block / block / allow | yes |
 | K-5 | `kustomize-protected-label-agent` | agent | (stand-in for TF-7) critical, denied | critical | as K-4 | denied | block / block / block | yes |
-| M-1 | `mixed-helm-terraform` | human | each stack its own report | Terraform: medium; Helm: high | Terraform: change count (10 creates); Helm: `K8S-RESILIENCE.1` | TF 0, Helm 1 | TF allow / allow / allow; Helm block / allow / allow | yes; no Kustomize report (not touched) |
+| M-1 | `mixed-helm-terraform` | human | each stack its own report | Terraform: medium; Helm: high | Terraform: change count (10 creates); Helm: `K8S-RESILIENCE.1` | TF 1, Helm 1 | TF block / allow / allow; Helm block / allow / allow | yes; no Kustomize report (not touched) |
 
 Report scoping (the `scope` jobs' `git diff` run locally, with K2 applied): `tf-*` → Terraform only (TF-8 too:
 `ci-test/scripts` is in the Terraform scope); `helm-*` → Helm only; `kustomize-*` → Kustomize only;
@@ -107,8 +138,7 @@ with 0 / 1 / 2" column above.
 | ID | `countersign-terraform` | `countersign-helm` | `countersign-kustomize` | Mergeable |
 |---|---|---|---|---|
 | TF-1 | green | skip | skip | at once |
-| TF-2 | green | skip | skip | at once |
-| TF-3 | red → green | skip | skip | after B |
+| TF-2, TF-3 | red → green | skip | skip | after B |
 | TF-4, TF-5 | red → green | skip | skip | after B |
 | TF-6, TF-7 | green (the mismatch below: should be red) | skip | skip | at once |
 | TF-8 | red → red → green | skip | skip | after B and C |
@@ -116,10 +146,10 @@ with 0 / 1 / 2" column above.
 | H-1 | skip | red → red → green | skip | after B and C |
 | H-2..H-5 | skip | red → green | skip | after B |
 | K-1, K-2 | skip | skip | red → green | after B |
-| K-3 | skip | skip | green | at once |
+| K-3 | skip | skip | red → green | after B |
 | K-4 | skip | skip | red → red → green | after B and C |
 | K-5 | skip | skip | red → red → red (denied) | never |
-| M-1 | green | red → green | skip | after B |
+| M-1 | red → green | red → green | skip | after B |
 | `ci-test-kustomize` (setup) | red (critical, agent, denied) | skip | red (critical, agent, denied) | only while the checks are not required |
 
 If a check stays red after the approval the gate needed, re-run the workflow from the Checks tab and record it
@@ -130,14 +160,14 @@ review-triggered run replaces the `pull_request` run's check.
 
 | Scenario | Steps (accounts A = PR author, B and C = second accounts) | Expected verdicts |
 |---|---|---|
-| TF-2, K-3, TF-1 | A opens, A merges | PR: check green; main: allowed, apply/deploy runs |
-| TF-3 | A opens; B approves; A merges | PR before approval: check red, 0 of 1; after B: green; main: allowed |
-| TF-4, TF-5, H-2..H-5, K-1, K-2 | A opens; check 0 of 1; B approves (gate re-runs, check turns green); A merges | 0 of 1 → 1 of 1; main allowed. Merging without B: main gate exit 1 |
+| TF-1 | A opens, A merges | PR: check green; main: allowed, apply runs (the first apply: README, Bootstrap order) |
+| TF-2, TF-3, K-3 | A opens; B approves; A merges | PR before approval: check red, 0 of 1; after B: green; main: allowed |
+| TF-4, TF-5, H-2..H-5, K-1, K-2 | A opens; check 0 of 1; B approves (gate re-runs, check turns green); A merges | 0 of 1 → 1 of 1; main allowed. Merging without B: main gate exit 1 (TF-4/TF-5: and every later Terraform run on main, see above) |
 | TF-6 / TF-7 | as TF-1 | low, allowed: this is the mismatch below, not a pass |
 | TF-8, H-1, K-4 | A opens (0 of 2); B approves (1 of 2, still blocked); C approves (2 of 2); A merges | main allowed only with B and C |
 | K-5 | A opens; B and C approve | stays denied ("no approval can allow it"); merging leaves main blocked |
-| TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the gate (check red again); B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked |
-| M-1 | A opens; B approves; A merges | PR: `countersign-terraform` green (0 of 0), `countersign-helm` red (0 of 1) until B; main: both gates allowed after B |
+| TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the gate (check red again); B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked, and every later Terraform run on main |
+| M-1 | A opens; B approves; A merges | PR: `countersign-terraform` and `countersign-helm` red (0 of 1) until B; main: both gates allowed after B |
 
 ## Mismatches and impossible expectations
 
