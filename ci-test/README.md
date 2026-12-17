@@ -3,8 +3,8 @@
 A test of infra-countersign's shipped GitHub examples, run for real in this repository:
 [examples/github/terraform.yml](https://github.com/BlackWebWolf/infra-countersign/blob/k8s-input/examples/github/terraform.yml)
 and [examples/github/k8s-helm.yml](https://github.com/BlackWebWolf/infra-countersign/blob/k8s-input/examples/github/k8s-helm.yml)
-at branch `k8s-input` (781a01a: the PR gate enforces; on main the Terraform gate covers every PR merged since the last
-successful apply; built-in control packs; signed decision record), as
+at branch `k8s-input` (faf18f0: the PR gate enforces; on main the Terraform gate covers every PR merged since the last
+successful apply, with break-glass recovery; built-in control packs; signed decision record), as
 [`.github/workflows/infra-countersign-terraform.yml`](../.github/workflows/infra-countersign-terraform.yml) and
 [`.github/workflows/infra-countersign-helm.yml`](../.github/workflows/infra-countersign-helm.yml). It is separate from
 the scenario recording in the rest of the repository. Everything is synthetic: the Terraform stack uses only the
@@ -15,7 +15,7 @@ the scenario recording in the rest of the repository. Everything is synthetic: t
 
 | Path | What |
 |---|---|
-| `bin/infra-countersign` | static linux/amd64 build of `k8s-input` (781a01a), version `k8s-input-781a01a` |
+| `bin/infra-countersign` | static linux/amd64 build of `k8s-input` (faf18f0), version `k8s-input-faf18f0` |
 | `infra-countersign-policy.json`, `team-rules/` | `examples/policy.json` (one TEST change, see the test plan) and `examples/rules/` at 781a01a |
 | `versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `.terraform.lock.hcl` | the stack: `random_pet`, `random_id`, `null_resource.bootstrap`, `local_file.inventory`; providers pinned (random 3.7.2, null 3.2.4, local 2.5.3), lock file for linux_amd64 + darwin_arm64 |
 | `deploy/chart`, `deploy/values-production.yaml` | `scripts/k8s/examples/shared/charts/webapp-1.4.0` and its production values |
@@ -27,10 +27,10 @@ the scenario recording in the rest of the repository. Everything is synthetic: t
 The binary was built with:
 
 ```sh
-git -C infra-countersign archive 781a01a | tar -x -C src
+git -C infra-countersign archive faf18f0 | tar -x -C src
 cd src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-  -ldflags "-X main.version=k8s-input-781a01a" -o ci-test/bin/infra-countersign .
-# sha256 46fe405c56341b8afcf85ab9b85b3cb4f6069bc12f473f972c26ac64e5f5c096
+  -ldflags "-X main.version=k8s-input-faf18f0" -o ci-test/bin/infra-countersign .
+# sha256 ad825609dabfa3f44b2b39d991d86640febaac1186cfc4273b0e9cd3e049e1ca
 ```
 
 ## What each workflow proves
@@ -48,6 +48,8 @@ cd src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
   `decision.json` signed, for stack `production`. The `apply` job (environment `production`) runs `verify -tfplan`,
   then `terraform apply`; its result is the deployment status the next gate starts from, so a failed or skipped
   apply leaves the change in the next range.
+- manual run on main (Actions > infra-countersign > Run workflow, with a break-glass reason): the same gate with
+  `-break-glass`, the way out of a range blocked by a PR merged without its approvals (scenarios BG-1, BG-2).
 
 **infra-countersign-helm** (`scope`, `report` (check `countersign-helm`), `comment`, `gate`, `deploy`; gates PRs
 that change `ci-test/deploy/**`, pushes to main that change it)
@@ -143,10 +145,11 @@ deployments are of `infra-countersign`): with one, the gate refuses the variable
 
 **A merged change that the gate on main blocks stays in every later range.** Every later push re-rates it with the
 range and every PR in the range must meet the range's requirement with its own reviews, so the Terraform `apply`
-stays blocked (exit 1) until a successful deployment is recorded past it. Do the "merge without approval" checks (TF-4/TF-5, TF-8, TF-9 in
-SCENARIOS.md) last. The test-only way out is to record a successful `production` deployment at the current `main`
-sha by hand (Deployments API: create a deployment, then a `success` status): that is deliberately accepting the
-unapproved change, which is what the gate exists to prevent.
+stays blocked (exit 1) until a successful deployment is recorded past it. The report's next step
+`break-glass-recovery` says how out: merge a new PR approved by 2 accounts that authored no PR in the range (revert
+what must not be applied), then run the workflow by hand on main with a break-glass reason; the new PR's reviews
+then cover the earlier one (scenarios BG-1 and BG-2 in SCENARIOS.md). A policy deny is never lifted. Do the "merge
+without approval" checks (TF-4/TF-5, TF-8, TF-9) last, and follow each with its recovery.
 
 Fixed in infra-countersign before these runs (found while preparing them): the gate reads its rules from a
 subdirectory with `-policy-ref`; a merge request whose commits carry no agent signal is gated as human-authored; the

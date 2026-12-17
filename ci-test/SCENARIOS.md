@@ -19,6 +19,7 @@ origin/main ── ci-test-comment-marker (PR #5: marker comments + scope jobs)
                                            K8 main gate since the last successful apply; built-in packs
                                            K9 Kubernetes deploys use their own environments
                                            K10 README + this file: range on main, bootstrap, medium h1
+                                           K11 test binary from infra-countersign faf18f0; break-glass run on main
 origin/main ── K1' (K1 cherry-picked onto origin/main, same patch)
                     └── every new scenario branch (one commit)
                            tf-stale-approval ── tf-stale-approval-followup
@@ -76,7 +77,7 @@ PR that was merged. Each PR in the range must have, with its own reviews, the ap
 - A Terraform-stack PR merged without them (the "merging without B" checks below, which need an admin bypass once
   the checks are required): main blocked, no deployment; **every later push to
   main is gated together with it and stays blocked**, even a low one (a low PR in a range rated high needs 1
-  approval of its own). Run these checks last; see the README's Bootstrap order for the test-only way out. A Helm or
+  approval of its own). Run these checks last and recover with BG-1 / BG-2 (break-glass, below). A Helm or
   Kustomize PR merged without its approvals blocks only its own workflow's gate: in the Terraform range it is a no-op
   plan, rated low.
 - The main report lists every PR of the range (`mergedChanges` in `decision.json`); the decision is signed, stack
@@ -168,6 +169,8 @@ review-triggered run replaces the `pull_request` run's check.
 | K-5 | A opens; B and C approve | stays denied ("no approval can allow it"); merging leaves main blocked |
 | TF-9 | A pushes `tf-stale-approval`, opens the PR; B approves (1 of 1); then A pushes the follow-up: `git push origin tf-stale-approval-followup:tf-stale-approval` | the new push re-runs the gate (check red again); B's review is on the old head, so it is listed as `ignored approval: B (approved older commit <sha>, not head <sha>)` (or dismissed outright when branch protection dismisses stale approvals); 0 of 1 until B approves again. Merging without re-approval: main blocked, and every later Terraform run on main |
 | M-1 | A opens; B approves; A merges | PR: `countersign-terraform` and `countersign-helm` red (0 of 1) until B; main: both gates allowed after B |
+| BG-1 (after TF-4 merged without B) | main is blocked: TF-4's PR 0 of 1. A opens a new PR from main with a harmless change (an output tag); B and C approve; A merges. Then Actions > infra-countersign > Run workflow on `main`, reason `BG-1 recovery` | push run: still blocked (range high, TF-4's PR short), next step `break-glass-recovery` naming it. Manual run: ALLOWED (break-glass), 2 of 2; TF-4's PR `covered by the break-glass approvals of pull request #<new>`; `BREAK-GLASS RECOVERY` note; `decision.json` has `breakGlass` and `coveredBy`; apply runs and the range moves past both |
+| BG-2 (after TF-8 merged without approvals) | main is blocked: protected path `ci-test/scripts`, critical, TF-8's PR 0 of 2. A opens `git revert -m 1 <TF-8 merge>` as a PR; B and C approve; A merges. Then the manual run with reason `BG-2 recovery` | push run: still blocked (every commit of the range is checked for protected paths, so the reverted edit still counts). Manual run: protected paths checked on the range's net diff, so `ci-test/scripts` no longer counts; ALLOWED (break-glass), TF-8's PR covered by the revert PR. Negative check before the revert: a manual run right after TF-8 stays blocked (critical, 0 approvals on the newest PR) |
 
 ## Mismatches and impossible expectations
 
