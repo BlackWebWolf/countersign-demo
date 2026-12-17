@@ -1,0 +1,208 @@
+# CI TEST: infra-countersign for a Kustomize overlay (ci-test/kustomize/overlays/production). There is no shipped
+# Kustomize example: this is examples/github/k8s-helm.yml (as in infra-countersign-helm.yml) with
+# `render.sh kustomize` and the plain manifest deploy that example's comments describe (verify the gate job's
+# after.json, then kubectl apply that file). Deviations from the Helm workflow are marked "TEST:".
+#
+#   pull request -> render both sides + gate as the required check countersign-kustomize, report as a PR comment
+#                   (no secrets, read-only token); re-runs on every review
+#   push to main -> render both sides, attest (signed), gate on the merged PR's reviews,
+#                   then verify the gated after.json and a DRY-RUN kubectl apply (no cluster exists)
+name: infra-countersign-kustomize
+
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+  push:
+    branches: [main]
+    paths: [ci-test/kustomize/**]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # TEST: no release exists yet; the binary is committed at ci-test/bin/ (built from k8s-input, see README).
+  INFRA_COUNTERSIGN_VERSION: k8s-input
+  # The set name; the overlay sets the namespace of every object, so no -k8s-namespace.
+  KSET: storefront
+  KUSTOMIZE_DIR: kustomize/overlays/production
+  POLICY: -policy infra-countersign-policy.json
+  # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
+  PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
+
+# TEST: the overlay lives in ci-test/ of this repository, not at its root.
+defaults:
+  run:
+    working-directory: ci-test
+
+jobs:
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
+  scope:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: diff
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test/kustomize'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
+  report:
+    name: countersign-kustomize
+    needs: scope
+    if: >-
+      github.event_name != 'push' && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.event.pull_request.base.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      # TEST: instead of setup-go + `go install github.com/blackwebwolf/infra-countersign@${INFRA_COUNTERSIGN_VERSION}`.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - run: infra-countersign version
+      # render.sh kustomize runs `kubectl kustomize` and yq (both on ubuntu-latest) and reads BASE with git archive.
+      # render.sh itself is read from BASE, so the change under review cannot alter how its before side is rendered.
+      - name: Render
+        run: |
+          kubectl version --client
+          git archive --prefix=base/ "$BASE" scripts/k8s | tar -x
+          if git cat-file -e "$BASE:ci-test/$KUSTOMIZE_DIR/kustomization.yaml" 2>/dev/null; then
+            sh base/scripts/k8s/render.sh kustomize -out render -dir "$KUSTOMIZE_DIR" -base "$BASE"
+          else
+            # TEST: first install (BASE has no overlay): render.sh has no "no before side" mode, so render the
+            # overlay on both sides and replace before.json with [] (a first install has a before of []).
+            sh base/scripts/k8s/render.sh kustomize -out render -before-dir "$KUSTOMIZE_DIR" -after-dir "$KUSTOMIZE_DIR"
+            echo "[]" > render/before.json
+          fi
+      - name: Gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          infra-countersign gate $POLICY $PROTECT -policy-ref "$BASE" \
+            -k8s-before "$KSET=render/before.json" -k8s-after "$KSET=render/after.json" \
+            -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
+            -approvals-from github -format markdown > report.md || status=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report
+          path: ci-test/report.md
+
+  comment:
+    if: >-
+      always() && github.event_name != 'push' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
+    needs: report
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # One comment per workflow, found by its marker: --edit-last would let a second workflow overwrite it.
+          marker="<!-- infra-countersign: $GITHUB_WORKFLOW -->"
+          { echo "$marker"; cat report.md; } > comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
+
+  gate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: infra-countersign
+    env:
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # TEST: instead of setup-go + go install.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - run: infra-countersign version
+      - name: Render
+        run: |
+          git archive --prefix=base/ "$BEFORE" scripts/k8s | tar -x
+          if git cat-file -e "$BEFORE:ci-test/$KUSTOMIZE_DIR/kustomization.yaml" 2>/dev/null; then
+            sh base/scripts/k8s/render.sh kustomize -out render -dir "$KUSTOMIZE_DIR" -base "$BEFORE"
+          else
+            # TEST: first install, as in the report job.
+            sh base/scripts/k8s/render.sh kustomize -out render -before-dir "$KUSTOMIZE_DIR" -after-dir "$KUSTOMIZE_DIR"
+            echo "[]" > render/before.json
+          fi
+      - name: Attest and gate
+        env:
+          INFRA_COUNTERSIGN_SIGNING_KEY: ${{ secrets.INFRA_COUNTERSIGN_SIGNING_KEY }}
+          INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          SET="-k8s-before $KSET=render/before.json -k8s-after $KSET=render/after.json"
+          infra-countersign attest $SET $POLICY -policy-ref "$BEFORE" \
+            -git-range "${BEFORE}..HEAD" -out attestation.json
+          infra-countersign gate $SET $POLICY $PROTECT -policy-ref "$BEFORE" \
+            -attestation attestation.json -require-attestation \
+            -git-range "${BEFORE}..HEAD" \
+            -approvals-from github -decision-out decision.json \
+            -format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      # A plain manifest set deploys the gate job's own render, so after.json travels with the attestation.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: infra-countersign
+          path: |
+            ci-test/attestation.json
+            ci-test/decision.json
+            ci-test/render/after.json
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    # TEST: not "production": its deployments anchor the Terraform gate's range, and a deploy there would move it.
+    environment: production-kustomize   # the cluster credentials; main only (TEST: none needed, no cluster)
+    concurrency: kustomize-storefront
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # TEST: instead of setup-go + go install.
+      - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: infra-countersign
+          path: ci-test   # TEST: the artifact was uploaded from ci-test/
+      - name: Verify and deploy (DRY RUN)
+        env:
+          INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+        run: |
+          # What applies must be exactly the attested after set.
+          infra-countersign verify -attestation attestation.json -verify-key "$INFRA_COUNTERSIGN_VERIFY_KEY" \
+            -k8s-after "$KSET=render/after.json"
+          # TEST: DRY RUN. No cluster exists; a real workflow runs here:
+          #   kubectl apply -f render/after.json
+          echo "DRY RUN: would run: kubectl apply -f render/after.json"

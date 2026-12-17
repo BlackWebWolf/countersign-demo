@@ -1,7 +1,0 @@
-{
-  "name": "vcs",
-  "version": "0.3.0",
-  "description": "GitHub and GitLab controls: branch protection, rulesets, approvals, environments, CI files, Actions and CI/CD policy, repository visibility and admin access",
-  "include": ["VCS-*"],
-  "paths": ["../controls/vcs"]
-}

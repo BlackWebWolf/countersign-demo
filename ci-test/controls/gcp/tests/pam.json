@@ -1,4 +1,0 @@
-[
-  {"name": "entitlement created", "plan": {"resource_changes": [{"address": "google_privileged_access_manager_entitlement.a", "type": "google_privileged_access_manager_entitlement", "change": {"actions": ["create"], "before": null, "after": {"entitlement_id": "e", "max_request_duration": "3600s"}}}]}, "expect": {"severity": "high", "rules": ["GCP-PAM.1"]}},
-  {"name": "entitlement deleted", "plan": {"resource_changes": [{"address": "google_privileged_access_manager_entitlement.a", "type": "google_privileged_access_manager_entitlement", "change": {"actions": ["delete"], "before": {"entitlement_id": "e"}, "after": null}}]}, "expect": {"not_rules": ["GCP-PAM.1"]}}
-]

@@ -1,7 +1,0 @@
-{
-  "name": "kubernetes",
-  "version": "0.3.0",
-  "description": "Kubernetes and Helm controls: RBAC and cluster admin, privileged and host-level workloads, system namespaces, Pod Security, storage, network exposure, admission control and Helm releases",
-  "include": ["K8S-*"],
-  "paths": ["../controls/kubernetes"]
-}

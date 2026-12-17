@@ -1,7 +1,0 @@
-{
-  "name": "observability",
-  "version": "0.3.0",
-  "description": "Alerting, on-call and monitoring controls for New Relic, Datadog, PagerDuty, Opsgenie and Grafana: alerts disabled, muted or re-routed, detection and audit weakened, access widened",
-  "include": ["OBS-*"],
-  "paths": ["../controls/observability"]
-}

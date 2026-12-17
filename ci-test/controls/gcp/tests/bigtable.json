@@ -1,5 +1,0 @@
-[
-  {"name": "table deleted", "plan": {"resource_changes": [{"address": "google_bigtable_table.a", "type": "google_bigtable_table", "change": {"actions": ["delete"], "before": {"name": "t"}, "after": null}}]}, "expect": {"severity": "critical", "rules": ["GCP-BIGTABLE.1"]}},
-  {"name": "table unprotected", "plan": {"resource_changes": [{"address": "google_bigtable_table.a", "type": "google_bigtable_table", "change": {"actions": ["update"], "before": {"name": "t", "deletion_protection": "PROTECTED"}, "after": {"name": "t", "deletion_protection": "UNPROTECTED"}}}]}, "expect": {"severity": "high", "rules": ["GCP-BIGTABLE.2"], "not_rules": ["GCP-BIGTABLE.1"]}},
-  {"name": "instance protected", "plan": {"resource_changes": [{"address": "google_bigtable_instance.a", "type": "google_bigtable_instance", "change": {"actions": ["update"], "before": {"name": "i", "deletion_protection": false}, "after": {"name": "i", "deletion_protection": true}}}]}, "expect": {"not_rules": ["GCP-BIGTABLE.1", "GCP-BIGTABLE.2"]}}
-]

@@ -1,4 +1,0 @@
-[
-  {"name": "rule disabled", "plan": {"resource_changes": [{"address": "google_chronicle_rule_deployment.a", "type": "google_chronicle_rule_deployment", "change": {"actions": ["update"], "before": {"enabled": true, "alerting": true}, "after": {"enabled": false, "alerting": true}}}]}, "expect": {"severity": "high", "rules": ["GCP-CHRONICLE.1"]}},
-  {"name": "rule enabled", "plan": {"resource_changes": [{"address": "google_chronicle_rule_deployment.a", "type": "google_chronicle_rule_deployment", "change": {"actions": ["update"], "before": {"enabled": false, "alerting": false}, "after": {"enabled": true, "alerting": true}}}]}, "expect": {"not_rules": ["GCP-CHRONICLE.1"]}}
-]

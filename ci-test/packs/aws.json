@@ -1,1 +1,0 @@
-{"name":"aws","version":"0.3.0","description":"AWS controls","include":["AWS-*"],"paths":["../controls/aws"]}

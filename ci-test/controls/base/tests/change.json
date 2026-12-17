@@ -1,4 +1,0 @@
-[
-  {"name": "deleted because removed from config", "plan": {"resource_changes": [{"address": "aws_sqs_queue.a", "type": "aws_sqs_queue", "change": {"actions": ["delete"], "before": {"name": "q"}, "after": null}, "action_reason": "delete_because_no_resource_config"}]}, "expect": {"severity": "high", "rules": ["BASE-CHANGE.1"]}},
-  {"name": "ordinary delete", "plan": {"resource_changes": [{"address": "aws_sqs_queue.a", "type": "aws_sqs_queue", "change": {"actions": ["delete"], "before": {"name": "q"}, "after": null}}]}, "expect": {"severity": "high", "not_rules": ["BASE-CHANGE.1"]}}
-]

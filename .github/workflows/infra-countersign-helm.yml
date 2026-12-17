@@ -1,14 +1,14 @@
 # CI TEST of infra-countersign's shipped examples/github/k8s-helm.yml (branch k8s-input), run on the synthetic
 # chart in ci-test/deploy/. Deviations are marked "TEST:" and listed in ci-test/README.md.
 #
-#   pull request -> render both sides + report-only gate, as a PR comment (no secrets, read-only token)
+#   pull request -> render both sides + gate as the required check countersign-helm, report as a PR comment
+#                   (no secrets, read-only token); re-runs on every review
 #   push to main -> render both sides, attest (signed), gate on the merged PR's reviews,
 #                   then re-render, verify and a DRY-RUN deploy (no cluster exists)
 name: infra-countersign-helm
 
 on:
   pull_request:
-    paths: [ci-test/deploy/**]   # TEST: deploy/ lives in ci-test/
   pull_request_review:
     types: [submitted, dismissed]
   push:
@@ -26,7 +26,7 @@ env:
   KUBE_VERSION: "1.34.0"   # the target cluster's version: helm upgrade renders against it
   RELEASE: shop
   NAMESPACE: shop
-  POLICY: -policy infra-countersign-policy.json -pack packs/kubernetes.json
+  POLICY: -policy infra-countersign-policy.json
   # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
   PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
 
@@ -36,8 +36,32 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  report:
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
+  scope:
     if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: diff
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test/deploy'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
+  report:
+    name: countersign-helm
+    needs: scope
+    if: >-
+      github.event_name != 'push' && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -59,7 +83,7 @@ jobs:
             -kube-version "$KUBE_VERSION" \
             -before-chart base/deploy/chart -before-values base/deploy/values-production.yaml \
             -after-chart deploy/chart -after-values deploy/values-production.yaml
-      - name: Report
+      - name: Gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -67,15 +91,19 @@ jobs:
             -k8s-before "$RELEASE=render/before.json" -k8s-after "$RELEASE=render/after.json" \
             -k8s-namespace "$RELEASE=$NAMESPACE" -k8s-release "$RELEASE=render/release.json" \
             -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
-            -approvals-from github -report-only -format markdown > report.md
+            -approvals-from github -format markdown > report.md || status=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: report
           path: ci-test/report.md
 
   comment:
-    if: github.event_name != 'push'
+    if: >-
+      always() && github.event_name != 'push' &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
     needs: report
     runs-on: ubuntu-latest
     permissions:
@@ -91,8 +119,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report.md ||
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          # One comment per workflow, found by its marker: --edit-last would let a second workflow overwrite it.
+          marker="<!-- infra-countersign: $GITHUB_WORKFLOW -->"
+          { echo "$marker"; cat report.md; } > comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
 
   gate:
     if: github.event_name == 'push'
@@ -144,7 +180,8 @@ jobs:
   deploy:
     needs: gate
     runs-on: ubuntu-latest
-    environment: production   # the cluster credentials; main only (TEST: none needed, no cluster)
+    # TEST: not "production": its deployments anchor the Terraform gate's range, and a Helm deploy there would move it.
+    environment: production-helm   # the cluster credentials; main only (TEST: none needed, no cluster)
     concurrency: helm-shop
     env:
       BEFORE: ${{ github.event.before }}

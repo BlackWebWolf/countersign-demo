@@ -1,4 +1,0 @@
-[
-  {"name": "logging block removed", "plan": {"resource_changes": [{"address": "aws_s3_bucket.a", "type": "aws_s3_bucket", "change": {"actions": ["update"], "before": {"logging": [{"target_bucket": "logs"}]}, "after": {"logging": []}}}]}, "expect": {"severity": "high", "rules": ["BASE-LOGGING.1"]}},
-  {"name": "logging block added", "plan": {"resource_changes": [{"address": "aws_s3_bucket.a", "type": "aws_s3_bucket", "change": {"actions": ["update"], "before": {"logging": []}, "after": {"logging": [{"target_bucket": "logs"}]}}}]}, "expect": {"not_rules": ["BASE-LOGGING.1"]}}
-]

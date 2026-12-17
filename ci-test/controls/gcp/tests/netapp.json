@@ -1,4 +1,0 @@
-[
-  {"name": "volume deleted", "plan": {"resource_changes": [{"address": "google_netapp_volume.a", "type": "google_netapp_volume", "change": {"actions": ["delete"], "before": {"name": "v"}, "after": null}}]}, "expect": {"severity": "critical", "rules": ["GCP-NETAPP.1"]}},
-  {"name": "volume created", "plan": {"resource_changes": [{"address": "google_netapp_volume.a", "type": "google_netapp_volume", "change": {"actions": ["create"], "before": null, "after": {"name": "v"}}}]}, "expect": {"not_rules": ["GCP-NETAPP.1"]}}
-]

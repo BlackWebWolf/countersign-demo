@@ -1,4 +1,0 @@
-[
-  {"name": "API token created", "plan": {"resource_changes": [{"address": "cloudflare_api_token.a", "type": "cloudflare_api_token", "change": {"actions": ["create"], "before": null, "after": {"name": "ci", "policies": [{"effect": "allow", "permission_groups": [{"id": "x"}], "resources": "{}"}]}}}]}, "expect": {"severity": "high", "rules": ["CF-ACCOUNT.1"]}},
-  {"name": "user profile changed", "plan": {"resource_changes": [{"address": "cloudflare_user.a", "type": "cloudflare_user", "change": {"actions": ["update"], "before": {"first_name": "a"}, "after": {"first_name": "b"}}}]}, "expect": {"not_rules": ["CF-ACCOUNT.1"]}}
-]

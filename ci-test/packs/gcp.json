@@ -1,1 +1,0 @@
-{"name":"gcp","version":"0.3.0","description":"Google Cloud controls","include":["GCP-*"],"paths":["../controls/gcp"]}

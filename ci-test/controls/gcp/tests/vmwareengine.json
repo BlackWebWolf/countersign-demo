@@ -1,4 +1,0 @@
-[
-  {"name": "world rule", "plan": {"resource_changes": [{"address": "google_vmwareengine_external_access_rule.a", "type": "google_vmwareengine_external_access_rule", "change": {"actions": ["create"], "before": null, "after": {"action": "ALLOW", "ip_protocol": "TCP", "destination_ports": ["22"], "source_ip_ranges": [{"ip_address_range": "0.0.0.0/0"}]}}}]}, "expect": {"severity": "critical", "rules": ["GCP-VMWAREENGINE.1"]}},
-  {"name": "office rule", "plan": {"resource_changes": [{"address": "google_vmwareengine_external_access_rule.a", "type": "google_vmwareengine_external_access_rule", "change": {"actions": ["create"], "before": null, "after": {"action": "ALLOW", "ip_protocol": "TCP", "destination_ports": ["22"], "source_ip_ranges": [{"ip_address_range": "198.51.100.0/24"}]}}}]}, "expect": {"not_rules": ["GCP-VMWAREENGINE.1"]}}
-]

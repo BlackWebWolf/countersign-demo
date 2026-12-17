@@ -7,7 +7,7 @@
   "high_at_changes": 25,
   "approvals": {
     "low":      {"human": 0, "agent": 0},
-    "medium":   {"human": 0, "agent": 1},
+    "medium":   {"human": 1, "agent": 1},
     "high":     {"human": 1, "agent": 1},
     "critical": {"human": 2, "agent": -1}
   },

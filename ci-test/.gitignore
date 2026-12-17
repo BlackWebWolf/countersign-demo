@@ -9,3 +9,4 @@ terraform.tfstate*
 /deploy-render/
 /base/
 /tf-out/
+/render-kustomize/

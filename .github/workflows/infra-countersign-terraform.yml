@@ -1,11 +1,14 @@
 # CI TEST of infra-countersign's shipped examples/github/terraform.yml (branch k8s-input), run on the synthetic
 # stack in ci-test/. Deviations are marked "TEST:" and listed in ci-test/README.md.
 #
-#   pull request -> plan + report-only gate, as a PR comment (no secrets, read-only token)
-#   push to main -> plan, attest (signed), gate on the merged PR's reviews, verify the tfplan, apply
+#   pull request -> plan + gate as the required check countersign-terraform, report as a PR comment (no secrets,
+#                   read-only token); re-runs on every review
+#   push to main -> plan, attest (signed), gate every PR merged since the last successful apply on its own
+#                   reviews, verify the tfplan, apply
 #
 # Setup (ci-test/README.md): environment "infra-countersign" with secret INFRA_COUNTERSIGN_SIGNING_KEY, environment
-# "production" (no secrets needed here), both limited to main; repository variable INFRA_COUNTERSIGN_VERIFY_KEY.
+# "production" (no secrets needed here), both limited to main; repository variable INFRA_COUNTERSIGN_VERIFY_KEY;
+# repository variable INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE for the very first apply only.
 name: infra-countersign
 
 on:
@@ -14,21 +17,25 @@ on:
     types: [submitted, dismissed]
   push:
     branches: [main]
+  workflow_dispatch:   # break-glass recovery (ci-test/README.md); run it on main
+    inputs:
+      break_glass:
+        description: Break-glass reason (recorded in the decision)
+        required: true
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: terraform-${{ github.event_name == 'push' && 'main' || github.event.pull_request.number }}
+  group: terraform-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: false
 
 env:
   # TEST: no release exists yet; the binary is committed at ci-test/bin/ (built from k8s-input, see README).
   INFRA_COUNTERSIGN_VERSION: k8s-input
   TERRAFORM_VERSION: 1.14.6
-  # TEST: packs/base.json instead of packs/aws.json (the stack has no AWS resources).
-  POLICY: -policy infra-countersign-policy.json -rules team-rules/ -pack packs/base.json
+  POLICY: -policy infra-countersign-policy.json -rules team-rules/
   # TEST: the committed binary and the test scripts configure the gate, so changing them is critical.
   PROTECT: -protect-path ci-test/bin/ -protect-path ci-test/scripts/
   # TEST: workaround for running from a subdirectory: -policy-ref reads a -rules directory with `git ls-tree`
@@ -44,9 +51,32 @@ defaults:
     working-directory: ci-test
 
 jobs:
-  # Pull request: what the gate would say, as a PR comment. Report-only, never blocks, holds no secret.
+  # Gate only PRs that change this workflow's stack, so a PR touching another stack gets no "low, allowed"
+  # report from here. A job, not an `on:` paths filter: pull_request_review events cannot be filtered by path.
+  scope:
+    if: startsWith(github.event_name, 'pull_request')
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: diff
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          if git diff --quiet "$BASE...HEAD" -- ':(top)ci-test' ':(top,exclude)ci-test/deploy' ':(top,exclude)ci-test/kustomize'; then echo changed=false; else echo changed=true; fi >> "$GITHUB_OUTPUT"
+
+  # Pull request: the gate as a required check, holding no secret. Skipped (a passing check) when the PR does not
+  # touch the stack; run anyway if scope itself failed, so an error never passes.
   report:
-    if: github.event_name != 'push'
+    name: countersign-terraform
+    needs: scope
+    if: >-
+      startsWith(github.event_name, 'pull_request') && !cancelled() &&
+      (needs.scope.result == 'failure' || needs.scope.outputs.changed == 'true')
     runs-on: ubuntu-latest
     env:
       BASE: origin/${{ github.event.pull_request.base.ref }}
@@ -69,22 +99,26 @@ jobs:
           terraform init -input=false
           terraform plan -input=false -lock=false -out=tfplan
           terraform show -json tfplan > plan.json
-      - name: Report
+      - name: Gate
         env:
           GITHUB_TOKEN: ${{ github.token }}   # reads the PR and its reviews
         run: |
           infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BASE" \
             -git-range "${BASE}..HEAD" -require-up-to-date "$BASE" \
-            -approvals-from github -report-only -format markdown > report.md
+            -approvals-from github -format markdown > report.md || status=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: report
           path: ci-test/report.md
 
-  # The only job with write access, and it only writes the comment.
+  # The only job with write access, and it only writes the comment, blocked or allowed.
   comment:
-    if: github.event_name != 'push'
+    if: >-
+      always() && startsWith(github.event_name, 'pull_request') &&
+      (needs.report.result == 'success' || needs.report.result == 'failure')
     needs: report
     runs-on: ubuntu-latest
     permissions:
@@ -100,16 +134,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --body-file report.md ||
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          # One comment per workflow, found by its marker: --edit-last would let a second workflow overwrite it.
+          marker="<!-- infra-countersign: $GITHUB_WORKFLOW -->"
+          { echo "$marker"; cat report.md; } > comment.md
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
 
-  # main: sign what was merged and gate it on the merged PR's reviews.
+  # main: sign what was merged and gate every PR merged since the last successful apply on its own reviews.
   gate:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     environment: infra-countersign   # holds the signing key; main only
+    permissions:
+      contents: read
+      pull-requests: read
+      deployments: read   # -range-from-deployment reads the production deployments
     env:
-      BEFORE: ${{ github.event.before }}   # main before this push: the change is BEFORE..HEAD
+      PUSH_BEFORE: ${{ github.event.before }}   # main before this push; empty on workflow_dispatch
+      FIRST_DEPLOYMENT_BASE: ${{ vars.INFRA_COUNTERSIGN_FIRST_DEPLOYMENT_BASE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,10 +168,20 @@ jobs:
       # TEST: instead of setup-go + go install.
       - run: echo "$GITHUB_WORKSPACE/ci-test/bin" >> "$GITHUB_PATH"
       - run: infra-countersign version
+      - run: echo "BEFORE=${PUSH_BEFORE:-$(git rev-parse HEAD^)}" >> "$GITHUB_ENV"
       - name: Plan
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # TEST: seed the state of main before this push (see the report job).
-          sh scripts/seed-state.sh "$BEFORE"
+          # TEST: no remote state. Seed the state of the last successful apply (where the gate's range starts), so
+          # the plan holds every change merged since then; else the first-deployment base, else main before this push.
+          SEED=
+          for d in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=100" --jq '.[] | "\(.id):\(.sha)"'); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/deployments/${d%%:*}/statuses?per_page=1" --jq '.[0].state')" = success ]; then
+              SEED=${d#*:}; break
+            fi
+          done
+          sh scripts/seed-state.sh "${SEED:-${FIRST_DEPLOYMENT_BASE:-$BEFORE}}"
           terraform init -input=false
           terraform plan -input=false -out=tfplan
           terraform show -json tfplan > plan.json
@@ -136,15 +193,19 @@ jobs:
             -git-range "${BEFORE}..HEAD" -out attestation.json
       - name: Gate
         env:
-          GITHUB_TOKEN: ${{ github.token }}   # finds the merged PR by its merge commit and reads its reviews
+          GITHUB_TOKEN: ${{ github.token }}   # reads deployments, the merged PRs, their reviews and reviewer access
           INFRA_COUNTERSIGN_VERIFY_KEY: ${{ vars.INFRA_COUNTERSIGN_VERIFY_KEY }}
+          # Signs decision.json, which the evidence log requires; -stack names its chain.
+          INFRA_COUNTERSIGN_SIGNING_KEY: ${{ secrets.INFRA_COUNTERSIGN_SIGNING_KEY }}
+          BREAK_GLASS: ${{ inputs.break_glass }}
         run: |
+          # The range and the gate configuration (-policy-ref) default to the last successful deployment.
           set -o pipefail
-          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT -policy-ref "$BEFORE" \
+          infra-countersign gate -plan plan.json $POLICY $GITDIR $PROTECT \
             -attestation attestation.json -require-attestation \
-            -git-range "${BEFORE}..HEAD" \
-            -approvals-from github -decision-out decision.json \
-            -format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+            -range-from-deployment production ${FIRST_DEPLOYMENT_BASE:+-first-deployment-base "$FIRST_DEPLOYMENT_BASE"} \
+            -approvals-from github -decision-out decision.json -stack production \
+            ${BREAK_GLASS:+-break-glass "$BREAK_GLASS"} -format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -160,7 +221,7 @@ jobs:
   apply:
     needs: gate
     runs-on: ubuntu-latest
-    environment: production   # the cloud credentials; main only (TEST: none needed)
+    environment: production   # main only; its deployments anchor the gate's range (TEST: no credentials needed)
     concurrency: terraform-apply
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
